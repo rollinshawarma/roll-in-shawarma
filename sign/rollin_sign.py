@@ -13,7 +13,8 @@ usual messages, all set in Staff portal -> LED sign.
 Settings come from /etc/rollin-sign.env (written by install.sh):
   SUPABASE_URL, SUPABASE_ANON_KEY (public key), SIGN_KEY (from the staff portal),
   SIGN_ADDRESS (optional, e.g. AA:BB:CC:DD:EE:FF), SIGN_NAME (optional, e.g. CoolLEDX),
-  SIGN_FONT (optional .ttf), POLL_SECONDS (default 3), SCROLL_PX_PER_SEC (optional calibration)
+  SIGN_FONT (optional .ttf), POLL_SECONDS (default 3), SCROLL_PX_PER_SEC (optional calibration),
+  SIGN_WIDTH / SIGN_HEIGHT (optional; only used when the sign doesn't advertise its size)
 
 Only order numbers (and first names if you turn that on) reach this device. Nothing is stored.
 """
@@ -28,7 +29,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -89,6 +90,17 @@ class CoolLedSign:
                 raise RuntimeError("No CoolLED sign found nearby (is it switched on and the phone app closed?)")
             self.address, name = found[0]["address"], found[0]["name"]
         self.client = Client(address=self.address, device_name=name or "CoolLEDX", connection_timeout=12, connection_retries=4)
+        # The driver only accepts signs whose advertisement carries their size (CoolLEDX/M).
+        # Some models (CoolLEDUX) don't, so we find the sign ourselves and hand it over.
+        addr, want = self.address, name
+
+        async def discover():
+            dev, adv = await find_sign(addr, want, 12)
+            if dev is None:
+                return None, 0, 0
+            w, h = sign_size(adv)
+            return dev, h, w
+        self.client._discover_device = discover
         await self.client.connect()
         # coolledx (abf781b) reads the sign size from its Bluetooth advertisement
         self.width = int(getattr(self.client, "width", 0) or 96)
@@ -138,13 +150,44 @@ class CoolLedSign:
         await self.client.send_command(SetMode(Mode.LEFT if scroll else Mode.STATIC))
 
 
+def sign_size(adv) -> tuple[int, int]:
+    """(width, height) from the advertisement if it carries them, else SIGN_WIDTH/HEIGHT or 96x16."""
+    try:
+        value = next(iter((adv.manufacturer_data or {}).values()))
+        h, w = value[6], value[8]
+        if 8 <= h <= 64 and 16 <= w <= 512:
+            return w, h
+    except (StopIteration, IndexError, AttributeError, TypeError):
+        pass
+    return int(env("SIGN_WIDTH") or 96), int(env("SIGN_HEIGHT") or 16)
+
+
+async def find_sign(address: str | None, name: str | None, seconds: int = 12):
+    """The sign by address (or name, or the first CoolLED one), with its advertisement."""
+    from bleak import BleakScanner
+    found = await BleakScanner.discover(timeout=seconds, return_adv=True)
+    best = None
+    for dev, adv in found.values():
+        if address:
+            ok = dev.address.lower() == address.lower()
+        elif name:
+            ok = (dev.name or "") == name
+        else:
+            ok = (dev.name or "").startswith(("CoolLED", "iLedBike"))
+        if ok and (best is None or adv.rssi > best[1].rssi):
+            best = (dev, adv)
+    return best if best else (None, None)
+
+
 async def scan(seconds: int = 8) -> list[dict]:
     from bleak import BleakScanner
     found = await BleakScanner.discover(timeout=seconds, return_adv=True)
     out = []
     for dev, adv in found.values():
         if dev.name and dev.name.startswith(("CoolLED", "iLedBike")):
-            out.append({"name": dev.name, "address": dev.address, "rssi": adv.rssi})
+            w, h = sign_size(adv)
+            out.append({"name": dev.name, "address": dev.address, "rssi": adv.rssi, "size": f"{w}x{h}",
+                        "adv": " ".join(f"{k}:{bytes(v).hex()}" for k, v in (adv.manufacturer_data or {}).items())})
     return sorted(out, key=lambda d: -d["rssi"])
 
 
@@ -260,7 +303,7 @@ async def main_async(args: list[str]) -> int:
         if not found:
             print("No CoolLED signs found. Switch the sign on, close the CoolLED1248 app on your phone, and try again.")
         for d in found:
-            print(f"{d['name']:12s} {d['address']}  signal {d['rssi']} dBm")
+            print(f"{d['name']:12s} {d['address']}  signal {d['rssi']} dBm  size {d['size']}  data {d['adv'] or 'none'}")
         return 0
     url, anon, key = env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), env("SIGN_KEY")
     if not (url and anon and key):
