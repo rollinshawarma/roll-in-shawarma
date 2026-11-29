@@ -9,6 +9,7 @@ APP=/opt/rollin-sign
 ENV=/etc/rollin-sign.env
 SRC=https://rollinshawarma.com/sign/rollin_sign.py
 DRIVER_COMMIT=abf781b671b7a89571711127be0094b308e7f722   # coolledx, pinned (newer versions are mid-rewrite)
+UX_COMMIT=9289b00c1f6f81cbe2dd4e1364e8c99a8fb02a5d       # coolledux-tools (CoolLEDUX panels), pinned, MIT
 SUPABASE_URL=https://njcmcaoyzujijiyfardx.supabase.co
 
 [ "$(id -u)" = 0 ] || { echo "Run with sudo."; exit 1; }
@@ -40,6 +41,15 @@ sed -i 's/response=expect_response,/response=False,/' "$SITE/coolledx/client.py"
 "$APP/venv/bin/python" -c "from coolledx.client import Client; from coolledx.commands import SetText" \
   || { echo "Driver did not load."; exit 1; }
 
+echo "== Installing the CoolLEDUX driver (coolledux-tools @ ${UX_COMMIT:0:7})"
+TMP=$(mktemp -d)
+curl -fsSL "https://codeload.github.com/hobsone/coolledux-tools/tar.gz/$UX_COMMIT" | tar -xz -C "$TMP"
+rm -rf "$SITE/coolledux"
+cp -r "$TMP"/coolledux-tools-*/src/coolledux "$SITE/coolledux"
+rm -rf "$TMP"
+"$APP/venv/bin/python" -c "from coolledux import Panel, Frame, plan, programs" \
+  || { echo "CoolLEDUX driver did not load."; exit 1; }
+
 echo "== Downloading the gateway"
 curl -fsSL "$SRC" -o "$APP/rollin_sign.py.new"
 "$APP/venv/bin/python" -m py_compile "$APP/rollin_sign.py.new"
@@ -56,7 +66,7 @@ SUPABASE_URL=$SUPABASE_URL
 SUPABASE_ANON_KEY=$ANON
 SIGN_KEY=$KEY
 # SIGN_ADDRESS=AA:BB:CC:DD:EE:FF   (set this if more than one sign is nearby; find it with --scan)
-# SIGN_NAME=CoolLEDX
+# SIGN_NAME=CoolLEDX               (CoolLEDUX for the full-colour panels)
 # SCROLL_PX_PER_SEC=40             (fine-tune how long scrolling messages stay up)
 POLL_SECONDS=3
 EOF
