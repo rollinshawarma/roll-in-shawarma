@@ -65,8 +65,14 @@ if [ ! -f "$ENV" ]; then
 SUPABASE_URL=$SUPABASE_URL
 SUPABASE_ANON_KEY=$ANON
 SIGN_KEY=$KEY
-# SIGN_ADDRESS=AA:BB:CC:DD:EE:FF   (set this if more than one sign is nearby; find it with --scan)
-# SIGN_NAME=CoolLEDX               (CoolLEDUX for the full-colour panels)
+# Two signs on one Pi: MAIN_SIGN_* (everything) and ORDER_SIGN_* (order tracking).
+# Find them with --scan (add --all if a sign was renamed in the CoolLED app). For one sign, set MAIN_ only.
+# MAIN_SIGN_ADDRESS=AA:BB:CC:DD:EE:FF
+# MAIN_SIGN_TYPE=ux                (ux = full-colour CoolLEDUX panels; leave out for CoolLEDX/M)
+# MAIN_SIGN_PIN=123456             (CoolLEDUX: the password set in the CoolLED app)
+# ORDER_SIGN_ADDRESS=AA:BB:CC:DD:EE:FF
+# ORDER_SIGN_TYPE=ux
+# ORDER_SIGN_PIN=123456
 # SCROLL_PX_PER_SEC=40             (fine-tune how long scrolling messages stay up)
 POLL_SECONDS=3
 EOF
