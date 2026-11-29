@@ -31,7 +31,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -192,6 +192,7 @@ class UxSign:
         self.panel = None
         self._fonts: dict = {}
         self._size = None
+        self._bright_kind = None
 
     async def connect(self) -> None:
         from coolledux import Panel
@@ -303,7 +304,24 @@ class UxSign:
         return await self.panel.upload(progs)
 
     async def brightness(self, v: int) -> None:
-        await self.panel.set_brightness(max(5, min(255, round(int(v) * 255 / 100))))
+        """Brightness never stops the sign: firmware versions differ (0x04 in coolledux-tools;
+        some panels answer the older 0x08 instead), so try both and carry on if neither is confirmed."""
+        from coolledux import PanelError
+        from coolledux import protocol as p
+        level = max(5, min(255, round(int(v) * 255 / 100)))
+        ack, self.panel.ack_timeout = self.panel.ack_timeout, 3.0
+        try:
+            for kind in ((0x04,) if self._bright_kind is None else (self._bright_kind,)) + ((0x08,) if self._bright_kind is None else ()):
+                try:
+                    await self.panel._send(p.wrap(bytes([kind, level])))
+                    await self.panel._ack(kind, "brightness")
+                    self._bright_kind = kind
+                    return
+                except PanelError:
+                    continue
+            LOG.warning("Sign didn't confirm brightness; leaving it as set on the sign")
+        finally:
+            self.panel.ack_timeout = ack
 
 
 def sign_size(adv) -> tuple[int, int]:
