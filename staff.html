@@ -2949,8 +2949,6 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   .pp-check input{ width:auto; margin:0; }
   .pp-warn{ color:var(--ds-red-ink, #b42318); font-weight:600; }
   .pp-link{ border:0; background:none; padding:0; font:inherit; color:inherit; text-decoration:underline; text-underline-offset:2px; cursor:pointer; text-align:left; }
-  .pp-flags{ display:none; }
-  @media (max-width: 720px){ .pp-flags{ display:block; color:var(--ds-amber-ink); } }
 
   /* dialogs */
   .pp-dialog{ position:fixed; inset:0; margin:auto; height:fit-content; border:0; border-radius:18px; padding:0; width:min(640px, calc(100vw - 24px)); max-height:calc(100vh - 32px); background:var(--panel); color:inherit; box-shadow:0 24px 60px rgba(0,0,0,.3); }
@@ -3015,6 +3013,19 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   .pp-sq .pr-row{ flex-wrap:wrap; }
   .pp-sq select{ max-width:220px; }
   @media (max-width: 640px){ .pp-list{ grid-template-columns:1fr; } .pp-dlg-body{ padding:16px; } .pp-stub-t th, .pp-stub-t td{ font-size:12.5px; padding:6px 2px; } .pp-stub-t th{ font-size:11px; } }
+
+  /* layout fixes from preview */
+  #panelPeople .pp-list .pp-card{ text-align:left; align-items:stretch; }
+  #panelPeople .pp-card-top, #panelPeople .pp-card small{ text-align:left; }
+  #panelPeople .pp-tags{ justify-content:flex-start; }
+  #panelPeople .pp-bar .btn-small, #ppAlerts .btn-small, #panelPeople #ppAdmin .btn-small{ width:auto; display:inline-flex; }
+  .pp-checklink{ text-decoration:none; }
+  .pp-checks{ margin:12px 0 4px; padding:12px 14px; border-radius:12px; background:var(--panel-2); font-size:13.5px; }
+  .pp-check-p{ margin-top:8px; display:grid; grid-template-columns:minmax(110px, 160px) 1fr; gap:10px; }
+  .pp-check-p span{ font-weight:600; }
+  .pp-check-p ul{ margin:0; padding-left:18px; color:var(--muted); }
+  @media (max-width: 640px){ .pp-check-p{ grid-template-columns:1fr; gap:2px; } }
+  .pp-todo li > span{ flex:1 1 180px; min-width:0; }
 </style>
 </head>
 <body>
@@ -4830,7 +4841,10 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       #panelSign .ls-kind{ margin-left:auto; color:var(--ds-text-3); font-weight:400; font-size:12px; }
       #panelSign .ls-row{ display:flex; gap:8px; align-items:center; margin-bottom:8px; }
       #panelSign .ls-row input[type=text]{ flex:1; min-width:0; font-family:var(--ds-mono); letter-spacing:.02em; }
-      #panelSign #lsStatText{ flex:1; min-width:0; }
+      #panelSign .ls-st-text{ flex:1; min-width:0; }
+      #panelSign .ls-stat + .ls-stat{ margin-top:-6px; }
+      #panelSign .ls-h{ font-size:15px; margin:0 0 10px; }
+      #panelSign .ls-when{ display:flex; align-items:center; gap:8px; justify-content:flex-end; margin:0 0 10px; font-size:13px; color:var(--ds-text-3); }
       #panelSign .ls-row input[type=date]{ flex:1; min-width:0; }
       #panelSign .ls-col{ width:38px; height:38px; flex:none; border:1px solid var(--ds-border-strong); border-radius:var(--ds-r); padding:0; background:none; cursor:pointer; }
       #panelSign .ls-ib{ width:36px; height:36px; min-height:36px; flex:none; padding:0; border:1px solid var(--ds-border); background:var(--ds-surface); color:var(--ds-text-2); border-radius:var(--ds-r); font-size:15px; line-height:1; }
@@ -4867,21 +4881,29 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
     </style>
     <div class="page-head">
       <h2>LED sign</h2>
-      <p class="hint">What the scrolling sign on the truck shows. Ready order numbers jump to the front by themselves; the rest takes turns.</p>
+      <p class="hint">Two signs on the truck. The Main Display shows specials, events, holidays and messages. The Order Display shows only order tracking: ready numbers, or OPEN NOW / CLOSED.</p>
     </div>
-    <div class="ls-stat" id="lsStat"><span class="ls-dot"></span><span id="lsStatText">Checking the sign&hellip;</span></div>
+    <div class="ls-stat" id="lsStat"><span class="ls-dot"></span><span class="ls-st-text" id="lsStatText">Checking the signs&hellip;</span></div>
+    <div class="ls-stat" id="lsOStat"><span class="ls-dot"></span><span class="ls-st-text"></span></div>
     <div id="lsMsg"></div>
 
+    <div class="ls-when"><span>Preview</span><input type="datetime-local" id="lsAt" aria-label="Preview another time" style="min-height:36px;font-size:13px;padding:4px 8px;width:auto"> <button type="button" class="btn-ghost btn-small" id="lsAtNow">Now</button></div>
     <div class="card">
-      <div class="ls-board"><canvas id="lsCanvas" width="96" height="16" aria-label="Preview of the LED sign"></canvas></div>
-      <div class="ls-under"><span id="lsMode">Showing now</span>
-        <span><input type="datetime-local" id="lsAt" aria-label="Preview another time" style="min-height:36px;font-size:13px;padding:4px 8px;width:auto"> <button type="button" class="btn-ghost btn-small" id="lsAtNow">Now</button></span></div>
+      <h2 class="ls-h">Order Display</h2>
+      <div class="ls-board"><canvas id="lsOCanvas" width="96" height="16" aria-label="Preview of the Order Display"></canvas></div>
+      <div class="ls-under"><span id="lsOMode">Showing now</span></div>
+      <ul class="ls-queue" id="lsOQueue"></ul>
+    </div>
+    <div class="card">
+      <h2 class="ls-h">Main Display</h2>
+      <div class="ls-board"><canvas id="lsCanvas" width="96" height="16" aria-label="Preview of the Main Display"></canvas></div>
+      <div class="ls-under"><span id="lsMode">Showing now</span></div>
       <ul class="ls-queue" id="lsQueue"></ul>
     </div>
 
     <div class="card ls-quick">
       <h2 style="font-size:17px;margin:0 0 4px">Quick message</h2>
-      <p class="hint" style="margin:0 0 10px">Goes first in line until it runs out, for things like &ldquo;Sold out of falafel&rdquo; or &ldquo;Back in 10 minutes&rdquo;.</p>
+      <p class="hint" style="margin:0 0 10px">On the Main Display, first in line until it runs out, for things like &ldquo;Sold out of falafel&rdquo; or &ldquo;Back in 10 minutes&rdquo;. Test shows on both signs.</p>
       <textarea id="lsQText" maxlength="160" placeholder="BACK IN 10 MINUTES"></textarea>
       <div class="ls-sw" id="lsQSw"></div>
       <div class="ls-btns">
@@ -4895,9 +4917,26 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
 
     <div id="lsSettings">
       <details open>
-        <summary><span>Order tickets<small>Ready numbers, now cooking, thank you</small></span></summary>
+        <summary><span>Order Display<small>Order tracking: ready numbers, open, closed</small></span></summary>
         <div class="ls-body">
-          <div class="ls-line"><span>Show ready orders</span><button type="button" class="switch" role="switch" data-ls="ready.on" aria-label="Show ready orders"></button></div>
+          <div class="ls-line"><span>Order Display on</span><button type="button" class="switch" role="switch" data-ls="orders_sign.on" aria-label="Order Display on"></button></div>
+          <div class="ls-field">When an order is ready</div>
+          <div class="ls-row"><input type="text" maxlength="160" data-ls="orders_sign.ready_template" aria-label="Ready message"><input type="color" class="ls-col" data-ls="orders_sign.ready_color" aria-label="Ready color"></div>
+          <div class="ls-tags"><code>{n}</code> order number, like 001. Several ready at once take turns.</div>
+          <div class="ls-line"><span>Digits in the number</span><select data-ls="orders_sign.digits" style="width:auto" aria-label="Digits in the order number"><option value="2">2 (01)</option><option value="3">3 (001)</option><option value="4">4 (0001)</option></select></div>
+          <div class="ls-field">Seconds per ready order</div><div class="ls-range"><input type="range" min="2" max="15" data-ls="orders_sign.seconds" aria-label="Seconds per ready order"><output></output></div>
+          <div class="ls-field">While open, nothing ready</div>
+          <div class="ls-row"><input type="text" maxlength="160" data-ls="orders_sign.idle_text" aria-label="Open message"><input type="color" class="ls-col" data-ls="orders_sign.idle_color" aria-label="Open color"></div>
+          <div class="ls-tags">A dash with spaces ( - ) starts a new page on the sign.</div>
+          <div class="ls-field">When closed</div>
+          <div class="ls-row"><input type="text" maxlength="160" data-ls="orders_sign.closed_text" aria-label="Closed message"><input type="color" class="ls-col" data-ls="orders_sign.closed_color" aria-label="Closed color"></div>
+          <div class="ls-tags">Leave it empty to turn the Order Display off when closed. Quiet hours turn it off too.</div>
+        </div>
+      </details>
+      <details>
+        <summary><span>Orders on the Main Display<small>Ready numbers, now cooking, thank you</small></span></summary>
+        <div class="ls-body">
+          <div class="ls-line"><span>Show orders on the Main Display<small style="display:block;color:var(--ds-text-3);font-size:12px">Off: orders only on the Order Display.</small></span><button type="button" class="switch" role="switch" data-ls="ready.on" aria-label="Show orders on the Main Display"></button></div>
           <div class="ls-field">Ready message</div>
           <div class="ls-row"><input type="text" maxlength="160" data-ls="ready.template"><input type="color" class="ls-col" data-ls="ready.color" aria-label="Ready color"></div>
           <div class="ls-tags"><code>{n}</code> order number</div>
@@ -4954,10 +4993,10 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
         <div class="ls-body"><div data-list="holidays"></div><button type="button" class="btn-ghost btn-small" data-add="holidays">Add a holiday</button></div>
       </details>
       <details>
-        <summary><span>Display<small>Brightness, speed, on/off</small></span></summary>
+        <summary><span>Display<small>Brightness, speed, Main Display on/off</small></span></summary>
         <div class="ls-body">
-          <div class="ls-line"><span>Sign on</span><button type="button" class="switch" role="switch" data-ls="enabled" aria-label="Sign on"></button></div>
-          <div class="ls-field">Brightness</div><div class="ls-range"><input type="range" min="5" max="100" data-ls="brightness" aria-label="Brightness"><output></output></div>
+          <div class="ls-line"><span>Main Display on</span><button type="button" class="switch" role="switch" data-ls="enabled" aria-label="Sign on"></button></div>
+          <div class="ls-field">Brightness (both signs)</div><div class="ls-range"><input type="range" min="5" max="100" data-ls="brightness" aria-label="Brightness"><output></output></div>
           <div class="ls-field">Scroll speed</div><div class="ls-range"><input type="range" min="0" max="100" data-ls="speed" aria-label="Scroll speed"><output></output></div>
           <div class="ls-field">Seconds per message (at least)</div><div class="ls-range"><input type="range" min="3" max="30" data-ls="min_seconds" aria-label="Seconds per message"><output></output></div>
         </div>
@@ -5366,14 +5405,10 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       <h2>Payroll</h2>
       <p class="hint">Approve each pay period here, send the hours to Square Payroll, and every person gets a pay stub under My pay. Workweeks run Monday&ndash;Sunday in truck time; overtime is 1.5&times; after 40 hours.</p>
     </div>
-    <div class="pr-bar">
-      <button type="button" class="pr-nav" id="prPrev" aria-label="Previous week">&lsaquo;</button>
-      <select id="prWeek" aria-label="Week"></select>
-      <button type="button" class="pr-nav" id="prNext" aria-label="Next week">&rsaquo;</button>
-    </div>
     <div id="prLegacy" class="hidden"><div class="card"><p class="hint" id="prLegacyNote"></p><div id="payrollWeeksContainer"></div></div></div>
     <div id="prMain">
     <div id="ppPeriod" class="hidden">
+      <div class="section-title" style="margin-top:4px;">Pay period</div>
       <div class="pr-bar">
         <button type="button" class="pr-nav" id="ppPerPrev" aria-label="Earlier pay period">&lsaquo;</button>
         <select id="ppPer" aria-label="Pay period"></select>
@@ -5386,6 +5421,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
           <thead><tr><th>Employee</th><th>Hours</th><th>Gross</th><th>Taxes (est.)</th><th>Cash tips paid</th><th>Net (est.)</th><th>Check</th></tr></thead>
           <tbody id="ppPerLines"><tr><td colspan="7">Loading&hellip;</td></tr></tbody>
         </table></div>
+        <div id="ppChecks"></div>
         <div class="pr-actions">
           <button type="button" class="btn-primary btn-small" id="ppApprove">Approve paychecks</button>
           <button type="button" class="btn-export btn-small" id="ppPerCsv">Export (CSV)</button>
@@ -5400,6 +5436,12 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
         <div class="card pr-card" id="ppYear"></div>
       </div>
       <div class="section-title" style="margin-top:22px;">Week by week</div>
+      <p class="hint" style="margin-top:-4px;">Approve shifts, see overtime and tips for one workweek, and enter the cash tip jar.</p>
+    </div>
+    <div class="pr-bar">
+      <button type="button" class="pr-nav" id="prPrev" aria-label="Previous week">&lsaquo;</button>
+      <select id="prWeek" aria-label="Week"></select>
+      <button type="button" class="pr-nav" id="prNext" aria-label="Next week">&rsaquo;</button>
     </div>
       <div id="prAlerts"></div>
       <div class="pr-kpis" id="prKpis"></div>
@@ -16447,7 +16489,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
 })();
 </script>
 <script id="sign-js">
-/* LED sign: settings, live preview, quick message, pairing (led-sign.sql + sign/rollin_sign.py on the Pi). */
+/* LED signs: Main Display + Order Display. Settings, live previews, quick message, pairing (led-sign.sql, sign-two-displays.sql, sign/rollin_sign.py on the Pi). */
 (function(){
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -16463,18 +16505,30 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   function get(o, p){ return p.split('.').reduce(function(a, k){ return a == null ? undefined : a[k]; }, o); }
   function set(o, p, v){ var ks = p.split('.'), last = ks.pop(); ks.forEach(function(k){ if (o[k] == null || typeof o[k] !== 'object') o[k] = {}; o = o[k]; }); o[last] = v; }
   function ago(t){ var s = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 1000)); return s < 60 ? s + ' s ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; }
-  function size(){ var st = (ls.data && ls.data.status) || {}; return { w: Math.max(32, Math.min(512, +st.width || 154)), h: Math.max(8, Math.min(64, +st.height || 16)) }; }   // until the Pi reports the real grid: 77" x 8" sign = about 154 x 16 dots
+  // Two signs: the Main Display (everything) and the Order Display (OPEN NOW / 001 READY / CLOSED).
+  var BOARDS = {
+    main:   { cv: 'lsCanvas',  q: 'lsQueue',  mode: 'lsMode',  w: 154, now: function(){ return (ls.data && ls.data.now) || {}; },        st: function(){ return (ls.data && ls.data.status) || {}; } },
+    orders: { cv: 'lsOCanvas', q: 'lsOQueue', mode: 'lsOMode', w: 96,  now: function(){ return (ls.data && ls.data.orders_now) || {}; }, st: function(){ var s = (ls.data && ls.data.status) || {}; return s.orders || {}; }, pages: true }
+  };
+  function size(b){ var st = b.st(); return { w: Math.max(32, Math.min(512, +st.width || b.w)), h: Math.max(8, Math.min(64, +st.height || 16)) }; }   // until the Pi reports the real grid
 
   // ---------- status ----------
-  function paintStatus(){
-    var d = ls.data || {}, el = $('lsStat'), t = $('lsStatText'), st = d.status || {};
+  function paintOne(id, name, st, fresh, d){
+    var el = $(id), t = el.querySelector('.ls-st-text');
     el.classList.remove('on', 'off');
-    if (!d.paired) { t.innerHTML = '<b>Not set up yet.</b> ' + (d.is_admin ? 'Pair the Raspberry Pi at the bottom of this page.' : 'Ask an admin to pair the Raspberry Pi.'); return; }
-    if (!d.last_seen) { t.innerHTML = '<b>Paired</b>, waiting for the Pi to check in (key ending ' + esc(d.key_hint || '') + ').'; return; }
-    var fresh = Date.now() - new Date(d.last_seen).getTime() < 30000;
-    if (fresh && st.connected) { el.classList.add('on'); t.innerHTML = '<b>Sign online</b> · ' + esc((st.width || '?') + '×' + (st.height || '?')) + (st.showing ? ' · showing ' + esc(String(st.showing).split('|').slice(1).join('|')) : ''); }
-    else if (fresh) { el.classList.add('off'); t.innerHTML = '<b>Pi online, sign not connected.</b> ' + esc(st.error || 'Is the sign switched on? Close the CoolLED app on any phone.'); }
-    else { el.classList.add('off'); t.innerHTML = '<b>Offline</b> · last seen ' + esc(ago(d.last_seen)) + '. Check the Pi has power and internet.'; }
+    if (!d.paired) { t.innerHTML = '<b>' + name + ':</b> ' + (d.is_admin ? 'pair the Raspberry Pi at the bottom of this page.' : 'ask an admin to pair the Raspberry Pi.'); return; }
+    if (!d.last_seen) { t.innerHTML = '<b>' + name + ':</b> paired, waiting for the Pi to check in (key ending ' + esc(d.key_hint || '') + ').'; return; }
+    if (!fresh) { el.classList.add('off'); t.innerHTML = '<b>' + name + ' offline</b> · Pi last seen ' + esc(ago(d.last_seen)) + '. Check the Pi has power and internet.'; return; }
+    if (st.configured === false) { t.innerHTML = '<b>' + name + ':</b> not set up on the Pi yet.'; return; }
+    if (st.connected) { el.classList.add('on'); t.innerHTML = '<b>' + name + ' online</b> · ' + esc((st.width || '?') + '×' + (st.height || '?')) + (st.showing ? ' · ' + esc(st.showing) : ''); }
+    else { el.classList.add('off'); t.innerHTML = '<b>' + name + ': Pi online, sign not connected.</b> ' + esc(st.error || 'Is the sign switched on? Close the CoolLED app on any phone.'); }
+  }
+  function paintStatus(){
+    var d = ls.data || {}, st = d.status || {}, fresh = d.last_seen && Date.now() - new Date(d.last_seen).getTime() < 30000;
+    paintOne('lsStat', 'Main Display', st, fresh, d);
+    var old = fresh && !st.orders && st.connected != null;   // a Pi from before two signs
+    paintOne('lsOStat', 'Order Display', st.orders || (old ? { configured: false } : {}), fresh, d);
+    if (old) $('lsOStat').querySelector('.ls-st-text').innerHTML = '<b>Order Display:</b> update the Pi to drive a second sign.';
   }
 
   // ---------- dot-matrix preview ----------
@@ -16488,8 +16542,22 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
     for (var i = 0; i < w * h; i++) bits[i] = px[i * 4] > 110 ? 1 : 0;
     return { w: w, h: h, bits: bits };
   }
-  function draw(item, shift){
-    var cv = $('lsCanvas'), sz = size(), cell = 6, W = sz.w * cell, H = sz.h * cell;
+  function textW(text, h){ offx.font = 'bold ' + (h - (h <= 16 ? 1 : 2)) + 'px "DejaVu Sans", Verdana, Arial, sans-serif'; return offx.measureText(text).width; }
+  // The Order Display (full-colour CoolLEDUX) shows long text as pages of whole words; " - " starts a page.
+  function pagesOf(text, sz){
+    var out = [];
+    text.split(/\s+[-|–—·]\s+/).forEach(function(part){
+      var cur = '';
+      part.split(/\s+/).filter(Boolean).forEach(function(wd){
+        var tr = cur ? cur + ' ' + wd : wd;
+        if (textW(tr, sz.h) <= sz.w || !cur) cur = tr; else { out.push(cur); cur = wd; }
+      });
+      if (cur) out.push(cur);
+    });
+    return out.length ? out : [''];
+  }
+  function draw(b, item, shift){
+    var cv = $(b.cv), sz = size(b), cell = 6, W = sz.w * cell, H = sz.h * cell;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     var x = cv.getContext('2d'); x.fillStyle = '#050505'; x.fillRect(0, 0, W, H);
     var bm = item && item.bm, col = (item && item.color) || '#ffffff', ox = 0;
@@ -16502,28 +16570,40 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   }
   function startPlay(){
     if (ls.timer) { cancelAnimationFrame(ls.timer); ls.timer = null; }
-    var now = (ls.data && ls.data.now) || {}, items = (now.power === false ? [] : (now.items || [])), sz = size(), cfg = ls.cfg || {};
-    ls.play = { items: items.map(function(it){ var t = String(it.text || '').toUpperCase(); return { text: t, color: it.color, kind: it.kind, bm: textBitmap(t, sz.h) }; }), i: 0, t0: performance.now() };
-    var pxps = 8 + (+cfg.speed || 55) * 0.45, minS = +cfg.min_seconds || 6;
-    paintQueue(now);
-    if (!ls.play.items.length) { draw(null, 0); return; }
-    function dur(it){ return it.bm.w > sz.w ? Math.max(minS, (it.bm.w + sz.w) / pxps + 0.5) : minS; }
+    var cfg = ls.cfg || {}, pxps = 8 + (+cfg.speed || 55) * 0.45, pageS = Math.max(1, 3.2 - (+cfg.speed || 55) * 0.02);
+    ls.play = {};
+    Object.keys(BOARDS).forEach(function(k){
+      var b = BOARDS[k], now = b.now(), sz = size(b), items = (now.power === false ? [] : (now.items || [])), list = [];
+      var minS = k === 'orders' ? (+get(cfg, 'orders_sign.seconds') || 4) : (+cfg.min_seconds || 6);
+      items.forEach(function(it, qi){
+        var t = String(it.text || '').toUpperCase();
+        if (b.pages) { var pg = pagesOf(t, sz); pg.forEach(function(p){ list.push({ text: p, color: it.color, q: qi, bm: textBitmap(p, sz.h), dur: pg.length > 1 ? pageS : minS }); }); }
+        else { var bm = textBitmap(t, sz.h); list.push({ text: t, color: it.color, q: qi, bm: bm, dur: bm.w > sz.w ? Math.max(minS, (bm.w + sz.w) / pxps + 0.5) : minS }); }
+      });
+      ls.play[k] = { items: list, i: 0, t0: performance.now(), sz: sz };
+      paintQueue(b, now, items);
+      if (!list.length) draw(b, null, 0);
+      markQueue(b, ls.play[k]);
+    });
     function frame(ts){
-      if ($('panelSign').classList.contains('hidden')) { ls.timer = requestAnimationFrame(frame); return; }
-      var p = ls.play, it = p.items[p.i], el = (ts - p.t0) / 1000;
-      if (el > dur(it) && p.items.length > 1) { p.i = (p.i + 1) % p.items.length; p.t0 = ts; it = p.items[p.i]; el = 0; markQueue(); }
-      var shift = it.bm.w > sz.w ? Math.floor(el * pxps) % (it.bm.w + sz.w) : 0;
-      draw(it, shift);
+      if (!$('panelSign').classList.contains('hidden')) Object.keys(BOARDS).forEach(function(k){
+        var b = BOARDS[k], p = ls.play[k]; if (!p.items.length) return;
+        var it = p.items[p.i], el = (ts - p.t0) / 1000;
+        if (el > it.dur && p.items.length > 1) { p.i = (p.i + 1) % p.items.length; p.t0 = ts; it = p.items[p.i]; el = 0; markQueue(b, p); }
+        draw(b, it, it.bm.w > p.sz.w ? Math.floor(el * pxps) % (it.bm.w + p.sz.w) : 0);
+      });
       ls.timer = requestAnimationFrame(frame);
     }
-    markQueue(); ls.timer = requestAnimationFrame(frame);
+    ls.timer = requestAnimationFrame(frame);
   }
-  function paintQueue(now){
-    var m = now.mode, label = now.power === false ? (MODE[m] || 'The sign is off') : m === 'ready' ? MODE.ready : m === 'test' ? MODE.test : now.open === false ? 'Closed' : 'Open';
-    $('lsMode').textContent = (ls.at ? 'Preview for ' + new Date(ls.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Showing now') + ' · ' + label;
-    $('lsQueue').innerHTML = (ls.play.items || []).map(function(it, i){ return '<li data-q="' + i + '"><i style="background:' + esc(it.color || '#fff') + '"></i>' + esc(it.text) + '<span class="ls-kind">' + esc(KIND[it.kind] || '') + '</span></li>'; }).join('');
+  var OMODE = { ready: 'Orders ready: each number takes a turn', open: 'Open', closed: 'Closed', quiet: 'Quiet hours: the sign is off', off: 'The Order Display is switched off', test: 'Test message' };
+  function paintQueue(b, now, items){
+    var m = now.mode, label = b === BOARDS.orders ? (OMODE[m] || (now.power === false ? 'Off' : 'Open'))
+      : now.power === false ? (MODE[m] || 'The sign is off') : m === 'ready' ? MODE.ready : m === 'test' ? MODE.test : now.open === false ? 'Closed' : 'Open';
+    $(b.mode).textContent = (ls.at ? 'Preview for ' + new Date(ls.at).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'Showing now') + ' · ' + label;
+    $(b.q).innerHTML = items.map(function(it, i){ return '<li data-q="' + i + '"><i style="background:' + esc(it.color || '#fff') + '"></i>' + esc(String(it.text || '').toUpperCase()) + '<span class="ls-kind">' + esc(KIND[it.kind] || '') + '</span></li>'; }).join('');
   }
-  function markQueue(){ document.querySelectorAll('#lsQueue li').forEach(function(li){ li.classList.toggle('now', +li.getAttribute('data-q') === ls.play.i); }); }
+  function markQueue(b, p){ var cur = p.items[p.i]; document.querySelectorAll('#' + b.q + ' li').forEach(function(li){ li.classList.toggle('now', !!cur && +li.getAttribute('data-q') === cur.q); }); }
 
   // ---------- settings form ----------
   function listRow(path, it, i, n){
@@ -16549,7 +16629,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
     document.querySelectorAll('#lsSettings [data-ls]').forEach(function(el){
       var v = get(ls.cfg, el.getAttribute('data-ls'));
       if (el.classList.contains('switch')) el.setAttribute('aria-checked', String(v !== false && v != null && v !== '' ? !!v : false));
-      else if (el.type === 'range') { el.value = v; el.nextElementSibling.textContent = el.getAttribute('data-ls') === 'min_seconds' ? v + ' s' : v + '%'; }
+      else if (el.type === 'range') { el.value = v; el.nextElementSibling.textContent = /seconds/.test(el.getAttribute('data-ls')) ? v + ' s' : v + '%'; }
       else el.value = v == null ? '' : v;
     });
     paintLists(); dirty();
@@ -16558,9 +16638,9 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   function onInput(e){
     var el = e.target, p = el.getAttribute('data-ls'), li = el.getAttribute('data-li');
     if (p) {
-      var v = el.type === 'range' ? +el.value : el.type === 'text' ? up(el.value) : el.value;
+      var v = el.type === 'range' || (el.tagName === 'SELECT' && /^\d+$/.test(el.value)) ? +el.value : el.type === 'text' ? up(el.value) : el.value;
       set(ls.cfg, p, v);
-      if (el.type === 'range') el.nextElementSibling.textContent = p === 'min_seconds' ? v + ' s' : v + '%';
+      if (el.type === 'range') el.nextElementSibling.textContent = /seconds/.test(p) ? v + ' s' : v + '%';
     } else if (li) {
       var a = li.split(':'), arr = get(ls.cfg, a[0]), f = a[2];
       arr[+a[1]][f] = (f === 'text') ? up(el.value) : el.value;
@@ -16905,7 +16985,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       return '<li class="' + (i.done ? 'done' : i.overdue ? 'late' : '') + '"><label>' +
         (canTick ? '<input type="checkbox" data-ob="' + esc(i.key) + '"' + (i.done ? ' checked' : '') + '>' : '<span class="pp-dot">' + (i.done ? '✓' : '') + '</span>') +
         '<span><b>' + esc(i.label) + '</b>' + (i.due ? '<small>' + (i.done ? 'done ' + esc(when(i.done_at)) + (i.by ? ' by ' + esc(i.by) : '') : (i.overdue ? 'overdue, was due ' : 'due ') + esc(d8(i.due))) + '</small>' : '') +
-        (!canTick && !i.done ? '<small>' + (i.policy_key ? 'They sign it under My pay.' : i.who === 'employee' ? 'They fill it in under My pay.' : 'Ticks itself when done.') + '</small>' : '') +
+        (!canTick && !i.done && !i.detail ? '<small>' + (i.policy_key ? 'They sign it under My pay.' : i.who === 'employee' ? 'They fill it in under My pay.' : 'Ticks itself when done.') + '</small>' : '') +
         (i.detail ? '<small class="pp-det">' + esc(i.detail) + '</small>' : '') + '</span></label></li>'; }).join('') + '</ul>' +
       (!p.hire_date ? '<p class="hint">Set a hire date below to get due dates.</p>' : ob.length && !ob[0].tracked ? '<p class="hint">Hired before this checklist started, so nothing shows as overdue. Tick what you already have on file.</p>' : '') + '</div>';
     // Job
@@ -17135,8 +17215,11 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
         '<td data-label="Taxes (est.)">' + money(l.total_taxes) + '</td>' +
         '<td data-label="Cash tips paid">' + (Number(l.tips_cash_paid) ? money(l.tips_cash_paid) : '—') + '</td>' +
         '<td data-label="Net (est.)"><b>' + money(l.net) + '</b></td>' +
-        '<td data-label="Check">' + (flags.length ? '<span class="pr-pill warn" title="' + esc(flags.join('\n')) + '">' + flags.length + ' to check</span><small class="pp-flags">' + flags.map(esc).join('<br>') + '</small>' : '<span class="pr-pill ok">OK</span>') + '</td></tr>';
+        '<td data-label="Check">' + (flags.length ? '<a class="pr-pill warn pp-checklink" href="#ppChecks">' + flags.length + ' to check</a>' : '<span class="pr-pill ok">OK</span>') + '</td></tr>';
     }).join('') : '<tr><td colspan="7">No hours to pay in this period' + (ended ? '.' : ' yet.') + '</td></tr>';
+    var fl = lines.filter(function(l){ return (l.flags || []).length; });
+    $('ppChecks').innerHTML = fl.length ? '<div class="pp-checks"><b>Check before approving</b>' + fl.map(function(l){
+      return '<div class="pp-check-p"><span>' + esc(l.name) + '</span><ul>' + l.flags.map(function(f){ return '<li>' + esc(f) + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div>' : '';
     var owed = lines.some(function(l){ return Math.abs(Number(l.gross)) >= 0.01; });
     var btn = $('ppApprove');
     btn.disabled = !ended || !owed;
