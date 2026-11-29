@@ -29,7 +29,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -80,6 +80,7 @@ class CoolLedSign:
         self.client = None
         self.width, self.height = 96, 16
         self._pil = None
+        self._no_ack_logged = False
 
     async def connect(self) -> None:
         from coolledx.client import Client  # imported here so --once works without Bluetooth
@@ -108,6 +109,31 @@ class CoolLedSign:
         self._pil = None
         LOG.info("Connected to sign %s (%dx%d)", self.address or name, self.width, self.height)
 
+    async def send(self, command) -> None:
+        """Send one driver command. The driver waits 1 s for the sign to confirm each chunk and
+        fails with TimeoutError if it doesn't; some models (CoolLEDUX) confirm late or never.
+        So we write the chunks ourselves, wait up to 2 s for a confirmation (0.3 s once it has missed one), and go on without one."""
+        c = self.client
+        await c.force_connected()
+        command.set_dimensions(height=c.height or self.height, width=c.width or self.width)
+        command.set_hardware(c.hardware)
+        for chunk in command.get_command_chunks():
+            loop = asyncio.get_running_loop()
+            c.current_command = command
+            command.set_future(loop.create_future())
+            await c.write_raw(chunk, expect_response=False)
+            if command.expect_notify() and command.future:
+                try:
+                    await asyncio.wait_for(asyncio.shield(command.future), timeout=0.3 if self._no_ack_logged else 2.0)
+                except asyncio.TimeoutError:
+                    if not self._no_ack_logged:
+                        LOG.info("Sign didn't confirm a command; carrying on without confirmations")
+                        self._no_ack_logged = True
+                    await asyncio.sleep(0.05)
+            else:
+                await asyncio.sleep(0.02)
+        c.current_command = None
+
     async def close(self) -> None:
         try:
             if self.client:
@@ -130,24 +156,24 @@ class CoolLedSign:
 
     async def power(self, on: bool) -> None:
         from coolledx.commands import TurnOnOffApp
-        await self.client.send_command(TurnOnOffApp(on))
+        await self.send(TurnOnOffApp(on))
 
     async def brightness(self, v: int) -> None:
         from coolledx.commands import SetBrightness
-        await self.client.send_command(SetBrightness(scale255(v, 8)))
+        await self.send(SetBrightness(scale255(v, 8)))
 
     async def speed(self, v: int) -> None:
         from coolledx.commands import SetSpeed
-        await self.client.send_command(SetSpeed(scale255(v)))
+        await self.send(SetSpeed(scale255(v)))
 
     async def show(self, text: str, color: str, scroll: bool) -> None:
         from coolledx import HorizontalAlignment, Mode, VerticalAlignment
         from coolledx.commands import SetMode, SetText
-        await self.client.send_command(SetText(
+        await self.send(SetText(
             text, default_color=color or "#ffffff", background_color="black", font=self.font, font_height=self.font_size(),
             render_as_text=False, horizontal_alignment=HorizontalAlignment.NONE if scroll else HorizontalAlignment.CENTER,
             vertical_alignment=VerticalAlignment.CENTER))
-        await self.client.send_command(SetMode(Mode.LEFT if scroll else Mode.STATIC))
+        await self.send(SetMode(Mode.LEFT if scroll else Mode.STATIC))
 
 
 def sign_size(adv) -> tuple[int, int]:
