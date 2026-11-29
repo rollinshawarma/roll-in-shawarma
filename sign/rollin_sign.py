@@ -3,7 +3,8 @@
 Roll-In Shawarma LED sign gateway (Raspberry Pi in the truck).
 
 Every few seconds it asks Supabase (sign_feed) what the sign should show, then sends it to
-the CoolLED1248 sign over Bluetooth: order-ready numbers, events, holiday greetings and the
+the CoolLED sign over Bluetooth (CoolLEDX/M signs via coolledx, full-colour CoolLEDUX panels via
+coolledux-tools): order-ready numbers, events, holiday greetings and the
 usual messages, all set in Staff portal -> LED sign.
 
   python3 rollin_sign.py          run (systemd does this)
@@ -14,7 +15,8 @@ Settings come from /etc/rollin-sign.env (written by install.sh):
   SUPABASE_URL, SUPABASE_ANON_KEY (public key), SIGN_KEY (from the staff portal),
   SIGN_ADDRESS (optional, e.g. AA:BB:CC:DD:EE:FF), SIGN_NAME (optional, e.g. CoolLEDX),
   SIGN_FONT (optional .ttf), POLL_SECONDS (default 3), SCROLL_PX_PER_SEC (optional calibration),
-  SIGN_WIDTH / SIGN_HEIGHT (optional; only used when the sign doesn't advertise its size)
+  SIGN_WIDTH / SIGN_HEIGHT (optional; only used when the sign doesn't advertise its size),
+  SIGN_TYPE (optional: ux or x; normally worked out from the sign's name)
 
 Only order numbers (and first names if you turn that on) reach this device. Nothing is stored.
 """
@@ -29,7 +31,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "1.0.2"
+VERSION = "1.1.0"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -176,11 +178,139 @@ class CoolLedSign:
         await self.send(SetMode(Mode.LEFT if scroll else Mode.STATIC))
 
 
+class UxSign:
+    """Full-colour CoolLEDUX panels. They ignore the coolledx commands and instead play a
+    playlist of frames uploaded to them (coolledux-tools, hardware-tested protocol). We
+    upload every message at once and only again when something changes; the panel loops
+    it on its own. Long messages are shown as pages (one frame each), so an upload stays
+    small (about 1-2 s) instead of a frame-by-frame scroll (15 s+)."""
+    playlist = True
+
+    def __init__(self, address: str | None, name: str | None, font: str) -> None:
+        self.address, self.name, self.font = address or None, name or None, font
+        self.width, self.height = 96, 16
+        self.panel = None
+        self._fonts: dict = {}
+        self._size = None
+
+    async def connect(self) -> None:
+        from coolledux import Panel
+        dev, adv = await find_sign(self.address, self.name, 12)
+        if dev is None:
+            raise RuntimeError("Sign not seen nearby (is it switched on, and the phone app closed?)")
+        self.width, self.height = sign_size(adv)
+        self._size = None
+        self.panel = Panel(dev, log=LOG.debug)
+        await self.panel.__aenter__()
+        LOG.info("Connected to CoolLEDUX sign %s (%dx%d)", dev.address, self.width, self.height)
+
+    def alive(self) -> bool:
+        c = getattr(self.panel, "_client", None)
+        return bool(c and c.is_connected)
+
+    async def close(self) -> None:
+        try:
+            if self.panel:
+                await self.panel.__aexit__(None, None, None)
+        except Exception:  # noqa: BLE001
+            pass
+        self.panel = None
+
+    # ---- drawing ----
+    def font_size(self) -> int:
+        """Largest size whose letters, tails included (g, y, p), fit the sign's height."""
+        if getattr(self, "_size", None) is None:
+            self._size = 8
+            for size in range(self.height + 2, 7, -1):
+                try:
+                    a, d = self._font(size).getmetrics()
+                except Exception:  # noqa: BLE001
+                    break
+                if a + d <= self.height + 1:
+                    self._size = size
+                    break
+        return self._size
+
+    def _font(self, size: int):
+        from PIL import ImageFont
+        if size not in self._fonts:
+            try:
+                self._fonts[size] = ImageFont.truetype(self.font, size)
+            except Exception:  # noqa: BLE001
+                self._fonts[size] = ImageFont.load_default()
+        return self._fonts[size]
+
+    def text_px(self, text: str) -> int:
+        return int(self._font(self.font_size()).getlength(text))
+
+    def pages(self, text: str) -> list[str]:
+        """Split text into pieces that each fit the sign: whole words where possible."""
+        f, w = self._font(self.font_size()), self.width
+        out, cur = [], ""
+        for word in text.split():
+            while f.getlength(word) > w:                  # a word longer than the sign: cut it
+                cut = len(word)
+                while cut > 1 and f.getlength(word[:cut]) > w:
+                    cut -= 1
+                if cur:
+                    out.append(cur)
+                    cur = ""
+                out.append(word[:cut])
+                word = word[cut:]
+            trial = f"{cur} {word}".strip()
+            if f.getlength(trial) <= w:
+                cur = trial
+            else:
+                out.append(cur)
+                cur = word
+        if cur:
+            out.append(cur)
+        return out or [""]
+
+    def frame(self, text: str, color: str):
+        from PIL import Image, ImageDraw, ImageColor
+        img = Image.new("RGBA", (self.width, self.height), (0, 0, 0, 255))
+        if text:
+            d = ImageDraw.Draw(img)
+            d.fontmode = "1"                              # crisp pixels, no grey edges
+            try:
+                fill = ImageColor.getrgb(color or "#ffffff")
+            except ValueError:
+                fill = (255, 255, 255)
+            d.text((self.width / 2, self.height / 2), text, font=self._font(self.font_size()), fill=fill, anchor="mm")
+        return img
+
+    def build(self, items: list[tuple[str, str]], min_seconds: float, speed: int) -> list:
+        """Frames for the whole playlist: (image, ms). Speed 0-100 sets how fast pages flip."""
+        from coolledux import Frame
+        page_ms = int(max(1000, 3200 - int(speed) * 20))          # speed 55 -> about 2.1 s a page
+        frames = []
+        for text, color in items:
+            pages = self.pages(text)
+            if len(pages) == 1:
+                frames.append(Frame(self.frame(pages[0], color), int(max(1.0, min_seconds) * 1000)))
+            else:
+                frames += [Frame(self.frame(pg, color), page_ms) for pg in pages]
+        if not frames:
+            frames = [Frame(self.frame("", "#000000"), 60000)]   # blank (sign "off")
+        return frames
+
+    async def show_playlist(self, items: list[tuple[str, str]], min_seconds: float, speed: int) -> list[str]:
+        from coolledux import plan, programs
+        frames = await asyncio.to_thread(self.build, items, min_seconds, speed)
+        frames = frames[:360]                                       # 9 slots x 40 frames
+        progs = await asyncio.to_thread(lambda: programs(plan(frames, self.width, self.height)))
+        return await self.panel.upload(progs)
+
+    async def brightness(self, v: int) -> None:
+        await self.panel.set_brightness(max(5, min(255, round(int(v) * 255 / 100))))
+
+
 def sign_size(adv) -> tuple[int, int]:
     """(width, height) from the advertisement if it carries them, else SIGN_WIDTH/HEIGHT or 96x16."""
     try:
         value = next(iter((adv.manufacturer_data or {}).values()))
-        h, w = value[6], value[8]
+        h, w = value[6], int.from_bytes(bytes(value[7:9]), "big")
         if 8 <= h <= 64 and 16 <= w <= 512:
             return w, h
     except (StopIteration, IndexError, AttributeError, TypeError):
@@ -227,6 +357,7 @@ class Gateway:
         self.showing = ""
         self.last_ok = 0.0
         self.applied = {"power": None, "brightness": None, "speed": None}
+        self.showing_key = ""
 
     # ---- what to show ----
     def items(self) -> list[dict]:
@@ -290,7 +421,7 @@ class Gateway:
                     await self.sign.connect()
                     self.connected, self.error, backoff = True, "", 3
                     self.applied = {"power": None, "brightness": None, "speed": None}
-                    self.showing = ""
+                    self.showing, self.showing_key = "", ""
                 await self.run_playlist()
             except asyncio.CancelledError:
                 raise
@@ -302,7 +433,33 @@ class Gateway:
                 await asyncio.sleep(backoff)
                 backoff = min(backoff * 2, 60)
 
+    async def run_playlist_ux(self) -> None:
+        """Panels that loop an uploaded playlist: upload when something changes, then wait."""
+        self.changed.clear()
+        items = self.items()
+        on = bool(self.data.get("power", True)) and bool(items)
+        b = int(self.data.get("brightness") or 0)
+        if on and self.applied["brightness"] != b:
+            await self.sign.brightness(b)
+            self.applied["brightness"] = b
+        shown = [(clean(i.get("text")), i.get("color") or "#ffffff") for i in items] if on else []
+        min_s, speed = float(self.data.get("min_seconds") or 6), int(self.data.get("speed") or 55)
+        key = json.dumps([shown, min_s, speed])
+        if key != self.showing_key:
+            t = time.time()
+            result = await self.sign.show_playlist(shown, min_s, speed)
+            self.showing_key = key
+            self.showing = " | ".join(x[0] for x in shown)[:80]
+            LOG.info("Sign updated: %d message(s) in %.1fs (%s)", len(shown), time.time() - t, ", ".join(result))
+        while True:
+            if await self.wait(15):
+                return
+            if not self.sign.alive():
+                raise RuntimeError("Sign disconnected")
+
     async def run_playlist(self) -> None:
+        if getattr(self.sign, "playlist", False):
+            return await self.run_playlist_ux()
         self.changed.clear()
         await self.apply_settings()
         items = self.items()
@@ -320,6 +477,23 @@ class Gateway:
             if await self.wait(self.seconds_for(text, scroll) if len(items) > 1 else 30):
                 return                                     # new orders / settings: start over at once
             await self.apply_settings()
+
+
+async def pick_sign(address: str, name: str, font: str):
+    """CoolLEDUX panels speak their own protocol; everything else uses coolledx."""
+    kind = env("SIGN_TYPE").lower()
+    if not kind and not name:
+        try:
+            found = await scan(8)
+            if address:
+                found = [d for d in found if d["address"].lower() == address.lower()]
+            name = found[0]["name"] if found else ""
+        except Exception as e:  # noqa: BLE001
+            LOG.warning("Couldn't scan to pick the sign type: %s", e)
+    if kind == "ux" or (not kind and "UX" in (name or "").upper()[len("COOLLED"):]):
+        LOG.info("Using the CoolLEDUX protocol")
+        return UxSign(address, name, font)
+    return CoolLedSign(address, name, font)
 
 
 async def main_async(args: list[str]) -> int:
@@ -340,7 +514,7 @@ async def main_async(args: list[str]) -> int:
         d = feed.fetch({"v": VERSION, "connected": False, "note": "--once"})
         print(json.dumps(d, indent=2))
         return 0
-    sign = CoolLedSign(env("SIGN_ADDRESS"), env("SIGN_NAME"), find_font())
+    sign = await pick_sign(env("SIGN_ADDRESS"), env("SIGN_NAME"), find_font())
     pxps = float(env("SCROLL_PX_PER_SEC") or 0) or None
     gw = Gateway(feed, sign, float(env("POLL_SECONDS") or 3), pxps)
     await asyncio.gather(gw.poll_loop(), gw.display_loop())
