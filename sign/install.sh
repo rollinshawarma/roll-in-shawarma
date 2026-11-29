@@ -34,6 +34,9 @@ SITE=$("$APP/venv/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()[
 rm -rf "$SITE/coolledx"
 cp -r "$TMP"/coolledx-driver-*/src/coolledx "$SITE/coolledx"
 rm -rf "$TMP"
+# CoolLEDUX signs (and others) only allow "write without response" on fff1; the driver
+# asks for a response on some commands and the sign refuses ("Write not permitted").
+sed -i 's/response=expect_response,/response=False,/' "$SITE/coolledx/client.py"
 "$APP/venv/bin/python" -c "from coolledx.client import Client; from coolledx.commands import SetText" \
   || { echo "Driver did not load."; exit 1; }
 
