@@ -8,8 +8,13 @@ coolledux-tools): order-ready numbers, events, holiday greetings and the
 usual messages, all set in Staff portal -> LED sign.
 
   python3 rollin_sign.py          run (systemd does this)
-  python3 rollin_sign.py --scan   list CoolLED signs nearby (name + address)
+  python3 rollin_sign.py --scan   list CoolLED signs nearby (name + address); add --all for every
+                                 named Bluetooth device (a sign renamed in the CoolLED app)
   python3 rollin_sign.py --once   fetch once and print what would show (no Bluetooth)
+
+Two signs: the Main Display (everything) and the Order Display (OPEN NOW / 001 READY / CLOSED).
+One Pi drives both. Each sign has its own settings, MAIN_SIGN_* and ORDER_SIGN_* (ADDRESS, NAME,
+PIN, TYPE); the older SIGN_* names mean the Main Display. Set only one of them for a single sign.
 
 Settings come from /etc/rollin-sign.env (written by install.sh):
   SUPABASE_URL, SUPABASE_ANON_KEY (public key), SIGN_KEY (from the staff portal),
@@ -28,12 +33,13 @@ import json
 import logging
 import os
 import random
+import re
 import sys
 import time
 import urllib.error
 import urllib.request
 
-VERSION = "1.2.0"
+VERSION = "2.0.0"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -188,8 +194,8 @@ class UxSign:
     small (about 1-2 s) instead of a frame-by-frame scroll (15 s+)."""
     playlist = True
 
-    def __init__(self, address: str | None, name: str | None, font: str) -> None:
-        self.address, self.name, self.font = address or None, name or None, font
+    def __init__(self, address: str | None, name: str | None, font: str, pin: str = "") -> None:
+        self.address, self.name, self.font, self.pin = address or None, name or None, font, pin
         self.width, self.height = 96, 16
         self.panel = None
         self._fonts: dict = {}
@@ -217,7 +223,7 @@ class UxSign:
         await pn._client.connect()
         await pn._client.start_notify(p.CHAR_UUID, pn._on_notify)
         await asyncio.sleep(0.2)
-        for attempt, payload in enumerate(pin_payloads(env("SIGN_PIN"))):
+        for attempt, payload in enumerate(pin_payloads(self.pin)):
             await pn._send(p.wrap(payload))
             reply = await pn._ack(0x0D, "password")
             if len(reply) < 2 or reply[1] == 0:
@@ -225,7 +231,7 @@ class UxSign:
                     LOG.info("Password accepted (format %d)", attempt + 1)
                 return
         raise RuntimeError("The sign refused the password. Put the CoolLED app password in "
-                           "/etc/rollin-sign.env as SIGN_PIN=123456 and restart.")
+                           "/etc/rollin-sign.env (ORDER_SIGN_PIN or MAIN_SIGN_PIN) and restart.")
 
     def alive(self) -> bool:
         c = getattr(self.panel, "_client", None)
@@ -269,6 +275,13 @@ class UxSign:
     def pages(self, text: str) -> list[str]:
         """Split text into pieces that each fit the sign: whole words where possible."""
         f, w = self._font(self.font_size()), self.width
+        out = []
+        for part in re.split(r"\s+[-|\u2013\u2014\u00b7]\s+", text):   # " - " starts a new page
+            out += [x for x in self._wrap(part, f, w) if x]
+        return out or [""]
+
+    @staticmethod
+    def _wrap(text: str, f, w: int) -> list[str]:
         out, cur = [], ""
         for word in text.split():
             while f.getlength(word) > w:                  # a word longer than the sign: cut it
@@ -391,12 +404,12 @@ async def find_sign(address: str | None, name: str | None, seconds: int = 12):
     return best if best else (None, None)
 
 
-async def scan(seconds: int = 8) -> list[dict]:
+async def scan(seconds: int = 8, everything: bool = False) -> list[dict]:
     from bleak import BleakScanner
     found = await BleakScanner.discover(timeout=seconds, return_adv=True)
     out = []
     for dev, adv in found.values():
-        if dev.name and dev.name.startswith(("CoolLED", "iLedBike")):
+        if dev.name and (everything or dev.name.startswith(("CoolLED", "iLedBike"))):
             w, h = sign_size(adv)
             out.append({"name": dev.name, "address": dev.address, "rssi": adv.rssi, "size": f"{w}x{h}",
                         "adv": " ".join(f"{k}:{bytes(v).hex()}" for k, v in (adv.manufacturer_data or {}).items())})
@@ -404,8 +417,10 @@ async def scan(seconds: int = 8) -> list[dict]:
 
 
 class Gateway:
-    def __init__(self, feed: Feed, sign, poll: float = 3.0, px_per_sec: float | None = None) -> None:
-        self.feed, self.sign, self.poll, self.px_per_sec = feed, sign, poll, px_per_sec
+    """One sign. The Hub polls the feed and hands each sign its part (take)."""
+
+    def __init__(self, feed: Feed | None, sign, poll: float = 3.0, px_per_sec: float | None = None, role: str = "main") -> None:
+        self.feed, self.sign, self.poll, self.px_per_sec, self.role = feed, sign, poll, px_per_sec, role
         self.data: dict = {"power": True, "items": [], "brightness": 80, "speed": 55, "min_seconds": 6, "version": ""}
         self.changed = asyncio.Event()
         self.connected = False
@@ -429,26 +444,27 @@ class Gateway:
         pxps = self.px_per_sec or (8 + float(self.data.get("speed") or 55) * 0.45)   # rough; calibrate with SCROLL_PX_PER_SEC
         return max(min_s, (self.sign.text_px(text) + self.sign.width) / pxps + 0.5)
 
+    def status(self) -> dict:
+        return {"configured": True, "connected": self.connected, "width": self.sign.width, "height": self.sign.height,
+                "showing": self.showing[:80], "error": self.error[:200], "at": int(time.time())}
+
+    def take(self, d: dict) -> None:
+        """New feed data for this sign."""
+        self.last_ok = time.time()
+        if d.get("version") != self.data.get("version"):
+            self.data = d
+            self.changed.set()
+        else:
+            self.data.update({k: d[k] for k in ("brightness", "speed", "min_seconds") if k in d})
+
+    def lost_feed(self) -> None:
+        if self.last_ok and time.time() - self.last_ok > OFFLINE_AFTER:
+            self.changed.set()
+
     # ---- loops ----
     async def poll_loop(self) -> None:
-        while True:
-            status = {"v": VERSION, "connected": self.connected, "width": self.sign.width, "height": self.sign.height,
-                      "showing": self.showing[:80], "error": self.error[:200], "at": int(time.time())}
-            try:
-                d = await asyncio.to_thread(self.feed.fetch, status)
-                self.last_ok = time.time()
-                if d.get("version") != self.data.get("version"):
-                    self.data = d
-                    self.changed.set()
-                else:
-                    self.data.update({k: d[k] for k in ("brightness", "speed", "min_seconds") if k in d})
-            except urllib.error.HTTPError as e:
-                LOG.warning("Feed refused (%s). Is the sign key right? Pair again in the staff portal if needed.", e.code)
-            except Exception as e:  # noqa: BLE001
-                LOG.warning("Feed not reachable: %s", e)
-                if self.last_ok and time.time() - self.last_ok > OFFLINE_AFTER:
-                    self.changed.set()
-            await asyncio.sleep(self.poll)
+        """Single-sign use (tests, older setups): poll the feed for this sign only."""
+        await Hub(self.feed, {self.role: self}, self.poll).poll_loop()
 
     async def wait(self, seconds: float) -> bool:
         """Sleep, but wake early when the playlist changes. True if it changed."""
@@ -535,9 +551,66 @@ class Gateway:
             await self.apply_settings()
 
 
-async def pick_sign(address: str, name: str, font: str):
+def view(role: str, d: dict) -> dict:
+    """The part of the feed for one sign."""
+    if role == "orders":
+        o = dict(d.get("orders") or {"power": False, "items": [], "version": "none"})
+        o.setdefault("brightness", d.get("brightness", 80))
+        o.setdefault("speed", d.get("speed", 55))
+        return o
+    return d
+
+
+class Hub:
+    """Polls the feed once for all signs and reports each sign's status."""
+
+    def __init__(self, feed: Feed, gateways: dict, poll: float = 3.0) -> None:
+        self.feed, self.gateways, self.poll = feed, gateways, poll
+
+    def status(self) -> dict:
+        main = self.gateways.get("main")
+        st = main.status() if main else {"configured": False, "connected": False}
+        st["v"] = VERSION
+        orders = self.gateways.get("orders")
+        st["orders"] = orders.status() if orders else {"configured": False, "connected": False}
+        return st
+
+    async def poll_loop(self) -> None:
+        while True:
+            try:
+                d = await asyncio.to_thread(self.feed.fetch, self.status())
+                for role, gw in self.gateways.items():
+                    gw.take(view(role, d))
+            except urllib.error.HTTPError as e:
+                LOG.warning("Feed refused (%s). Is the sign key right? Pair again in the staff portal if needed.", e.code)
+            except Exception as e:  # noqa: BLE001
+                LOG.warning("Feed not reachable: %s", e)
+                for gw in self.gateways.values():
+                    gw.lost_feed()
+            await asyncio.sleep(self.poll)
+
+
+def sign_roles() -> dict:
+    """Which signs this Pi drives, from the env file: {"main": {...}, "orders": {...}}."""
+    def read(prefix: str) -> dict:
+        return {k: env(prefix + k) for k in ("ADDRESS", "NAME", "PIN", "TYPE")}
+    main = read("MAIN_SIGN_")
+    for k, v in read("SIGN_").items():
+        main[k] = main[k] or v
+    orders = read("ORDER_SIGN_")
+    roles = {}
+    if any(main.values()):
+        roles["main"] = main
+    if any(orders.values()):
+        roles["orders"] = orders
+    if not roles:
+        roles["main"] = main   # nothing set: one sign, found by scanning
+    return roles
+
+
+async def pick_sign(address: str, name: str, font: str, kind: str = "", pin: str = ""):
     """CoolLEDUX panels speak their own protocol; everything else uses coolledx."""
-    kind = env("SIGN_TYPE").lower()
+    kind = (kind or "").lower()
     if not kind and not name:
         try:
             found = await scan(8)
@@ -548,14 +621,14 @@ async def pick_sign(address: str, name: str, font: str):
             LOG.warning("Couldn't scan to pick the sign type: %s", e)
     if kind == "ux" or (not kind and "UX" in (name or "").upper()[len("COOLLED"):]):
         LOG.info("Using the CoolLEDUX protocol")
-        return UxSign(address, name, font)
+        return UxSign(address, name, font, pin)
     return CoolLedSign(address, name, font)
 
 
 async def main_async(args: list[str]) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if "--scan" in args:
-        found = await scan(10)
+        found = await scan(10, "--all" in args)
         if not found:
             print("No CoolLED signs found. Switch the sign on, close the CoolLED1248 app on your phone, and try again.")
         for d in found:
@@ -570,10 +643,14 @@ async def main_async(args: list[str]) -> int:
         d = feed.fetch({"v": VERSION, "connected": False, "note": "--once"})
         print(json.dumps(d, indent=2))
         return 0
-    sign = await pick_sign(env("SIGN_ADDRESS"), env("SIGN_NAME"), find_font())
     pxps = float(env("SCROLL_PX_PER_SEC") or 0) or None
-    gw = Gateway(feed, sign, float(env("POLL_SECONDS") or 3), pxps)
-    await asyncio.gather(gw.poll_loop(), gw.display_loop())
+    poll = float(env("POLL_SECONDS") or 3)
+    gateways = {}
+    for role, cfg in sign_roles().items():
+        sign = await pick_sign(cfg["ADDRESS"], cfg["NAME"], find_font(), cfg["TYPE"], cfg["PIN"])
+        gateways[role] = Gateway(feed, sign, poll, pxps, role)
+        LOG.info("%s: %s %s", "Order Display" if role == "orders" else "Main Display", type(sign).__name__, cfg["ADDRESS"] or cfg["NAME"] or "(scan)")
+    await asyncio.gather(Hub(feed, gateways, poll).poll_loop(), *(g.display_loop() for g in gateways.values()))
     return 0
 
 
