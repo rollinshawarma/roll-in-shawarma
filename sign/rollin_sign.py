@@ -39,7 +39,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -205,13 +205,22 @@ class UxSign:
     async def connect(self) -> None:
         from coolledux import Panel
         dev, adv = await find_sign(self.address, self.name, 12)
+        if dev is None and self.address:
+            # A sign that is still connected (to this Pi's Bluetooth from before a restart) doesn't
+            # advertise, so a scan can't see it. Let go of any old link, look again, and if it's
+            # still not seen, connect straight to its address.
+            await release(self.address)
+            dev, adv = await find_sign(self.address, self.name, 8)
+            if dev is None:
+                LOG.info("Sign not seen in the scan; connecting straight to %s", self.address)
+                dev = self.address
         if dev is None:
             raise RuntimeError("Sign not seen nearby (is it switched on, and the phone app closed?)")
-        self.width, self.height = sign_size(adv)
+        self.width, self.height = sign_size(adv) if adv is not None else (int(env("SIGN_WIDTH") or 96), int(env("SIGN_HEIGHT") or 16))
         self._size = None
         self.panel = Panel(dev, log=LOG.debug)
         await self._login()
-        LOG.info("Connected to CoolLEDUX sign %s (%dx%d)", dev.address, self.width, self.height)
+        LOG.info("Connected to CoolLEDUX sign %s (%dx%d)", getattr(dev, "address", dev), self.width, self.height)
 
     async def _login(self) -> None:
         """Connect and pass the sign's password check (replaces Panel.__aenter__'s fixed login)."""
@@ -359,6 +368,17 @@ class UxSign:
             self.panel.ack_timeout = ack
 
 
+async def release(address: str) -> None:
+    """Drop any Bluetooth link BlueZ still holds to this address (e.g. left from before a restart)."""
+    try:
+        p = await asyncio.create_subprocess_exec("bluetoothctl", "disconnect", address,
+                                                 stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+        await asyncio.wait_for(p.wait(), 6)
+        await asyncio.sleep(2)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def pin_payloads(pin: str) -> list[bytes]:
     """CoolLEDUX password check (0x0D): a random byte, each digit XOR that byte, then an XOR
     checksum. The app's no-password login (0d 55x7 00) is PIN 000000 with byte 0x55 and the
@@ -411,7 +431,8 @@ async def scan(seconds: int = 8, everything: bool = False) -> list[dict]:
     for dev, adv in found.values():
         if dev.name and (everything or dev.name.startswith(("CoolLED", "iLedBike"))):
             w, h = sign_size(adv)
-            out.append({"name": dev.name, "address": dev.address, "rssi": adv.rssi, "size": f"{w}x{h}",
+            cool = dev.name.startswith(("CoolLED", "iLedBike")) or any(len(v) == 11 and v[1:3] == b"\x09\x08" for v in (adv.manufacturer_data or {}).values())
+            out.append({"name": dev.name, "address": dev.address, "rssi": adv.rssi, "size": f"{w}x{h}" if cool else "-",
                         "adv": " ".join(f"{k}:{bytes(v).hex()}" for k, v in (adv.manufacturer_data or {}).items())})
     return sorted(out, key=lambda d: -d["rssi"])
 
@@ -650,7 +671,20 @@ async def main_async(args: list[str]) -> int:
         sign = await pick_sign(cfg["ADDRESS"], cfg["NAME"], find_font(), cfg["TYPE"], cfg["PIN"])
         gateways[role] = Gateway(feed, sign, poll, pxps, role)
         LOG.info("%s: %s %s", "Order Display" if role == "orders" else "Main Display", type(sign).__name__, cfg["ADDRESS"] or cfg["NAME"] or "(scan)")
-    await asyncio.gather(Hub(feed, gateways, poll).poll_loop(), *(g.display_loop() for g in gateways.values()))
+    import signal
+    task = asyncio.ensure_future(asyncio.gather(Hub(feed, gateways, poll).poll_loop(), *(g.display_loop() for g in gateways.values())))
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            asyncio.get_running_loop().add_signal_handler(sig, task.cancel)
+        except (NotImplementedError, RuntimeError):
+            pass
+    try:
+        await task
+    except asyncio.CancelledError:
+        LOG.info("Stopping: letting go of the signs")
+    finally:
+        for g in gateways.values():   # disconnect cleanly, so the signs advertise again for the next start
+            await g.sign.close()
     return 0
 
 
