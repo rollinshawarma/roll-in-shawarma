@@ -16,7 +16,8 @@ Settings come from /etc/rollin-sign.env (written by install.sh):
   SIGN_ADDRESS (optional, e.g. AA:BB:CC:DD:EE:FF), SIGN_NAME (optional, e.g. CoolLEDX),
   SIGN_FONT (optional .ttf), POLL_SECONDS (default 3), SCROLL_PX_PER_SEC (optional calibration),
   SIGN_WIDTH / SIGN_HEIGHT (optional; only used when the sign doesn't advertise its size),
-  SIGN_TYPE (optional: ux or x; normally worked out from the sign's name)
+  SIGN_TYPE (optional: ux or x; normally worked out from the sign's name),
+  SIGN_PIN (CoolLEDUX only: the 6-digit password set in the CoolLED app; default 000000)
 
 Only order numbers (and first names if you turn that on) reach this device. Nothing is stored.
 """
@@ -26,12 +27,13 @@ import asyncio
 import json
 import logging
 import os
+import random
 import sys
 import time
 import urllib.error
 import urllib.request
 
-VERSION = "1.1.1"
+VERSION = "1.2.0"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -202,8 +204,28 @@ class UxSign:
         self.width, self.height = sign_size(adv)
         self._size = None
         self.panel = Panel(dev, log=LOG.debug)
-        await self.panel.__aenter__()
+        await self._login()
         LOG.info("Connected to CoolLEDUX sign %s (%dx%d)", dev.address, self.width, self.height)
+
+    async def _login(self) -> None:
+        """Connect and pass the sign's password check (replaces Panel.__aenter__'s fixed login)."""
+        from coolledux import protocol as p
+        pn = self.panel
+        pn._acks = asyncio.Queue()
+        from coolledux import ble
+        pn._client = ble.BleakClient(pn.address, timeout=pn.timeout)
+        await pn._client.connect()
+        await pn._client.start_notify(p.CHAR_UUID, pn._on_notify)
+        await asyncio.sleep(0.2)
+        for attempt, payload in enumerate(pin_payloads(env("SIGN_PIN"))):
+            await pn._send(p.wrap(payload))
+            reply = await pn._ack(0x0D, "password")
+            if len(reply) < 2 or reply[1] == 0:
+                if attempt:
+                    LOG.info("Password accepted (format %d)", attempt + 1)
+                return
+        raise RuntimeError("The sign refused the password. Put the CoolLED app password in "
+                           "/etc/rollin-sign.env as SIGN_PIN=123456 and restart.")
 
     def alive(self) -> bool:
         c = getattr(self.panel, "_client", None)
@@ -322,6 +344,22 @@ class UxSign:
             LOG.warning("Sign didn't confirm brightness; leaving it as set on the sign")
         finally:
             self.panel.ack_timeout = ack
+
+
+def pin_payloads(pin: str) -> list[bytes]:
+    """CoolLEDUX password check (0x0D): a random byte, each digit XOR that byte, then an XOR
+    checksum. The app's no-password login (0d 55x7 00) is PIN 000000 with byte 0x55 and the
+    checksum over the scrambled digits; the other two checksum readings are fallbacks."""
+    digits = [int(c) for c in (pin or "000000") if c.isdigit()][:6]
+    digits += [0] * (6 - len(digits))
+    nonce = random.randint(0x10, 0xFE)
+    enc = bytes(d ^ nonce for d in digits)
+    x = 0
+    for b in enc:
+        x ^= b
+    return [bytes([0x0D, nonce]) + enc + bytes([x]),
+            bytes([0x0D, nonce]) + enc + bytes([x ^ nonce]),
+            bytes([0x0D, nonce]) + enc + bytes([x ^ nonce ^ 0x0D])]
 
 
 def sign_size(adv) -> tuple[int, int]:
