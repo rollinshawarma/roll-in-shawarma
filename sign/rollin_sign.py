@@ -39,7 +39,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "2.2.0"
+VERSION = "2.3.0"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -331,21 +331,32 @@ class UxSign:
             d.text((self.width / 2, self.height / 2), text, font=self._font(self.font_size()), fill=fill, anchor="mm")
         return img
 
-    def strip_frames(self, text: str, color: str, step: int, ms: int) -> list:
-        """A message sliding in from the right and out to the left, `step` dots per frame."""
+    def strip_frames(self, text: str, color: str, step: int, ms: int, hold_ms: int = 1500) -> list:
+        """A message too long for the sign: starts left-aligned (readable at once), holds, slides
+        `step` dots per frame until its end is on the sign, holds, then the playlist moves on.
+        Only the hidden part travels, so it needs far fewer frames than sliding the whole text
+        in and out (each frame costs ~650 B on a 96-dot sign, ~1.3 KB on a 192-dot one)."""
         from coolledux import Frame
         from PIL import Image, ImageDraw, ImageColor
         f = self._font(self.font_size())
-        tw = int(f.getlength(text)) + 1
-        strip = Image.new("RGBA", (tw + 2 * self.width, self.height), (0, 0, 0, 255))
+        tw = int(f.getlength(text)) + 2
+        strip = Image.new("RGBA", (max(tw, self.width), self.height), (0, 0, 0, 255))
         d = ImageDraw.Draw(strip)
         d.fontmode = "1"
         try:
             fill = ImageColor.getrgb(color or "#ffffff")
         except ValueError:
             fill = (255, 255, 255)
-        d.text((self.width, self.height / 2), text, font=f, fill=fill, anchor="lm")
-        return [Frame(strip.crop((x, 0, x + self.width, self.height)), ms) for x in range(0, tw + self.width + 1, step)]
+        d.text((1, self.height / 2), text, font=f, fill=fill, anchor="lm")
+        end = max(0, strip.width - self.width)
+        xs = list(range(0, end, step)) + [end]
+        frames = [Frame(strip.crop((x, 0, x + self.width, self.height)), ms) for x in xs]
+        frames[0] = Frame(frames[0].image, hold_ms)
+        frames[-1] = Frame(frames[-1].image, hold_ms)
+        return frames
+
+    def travel(self, text: str) -> int:
+        return max(0, int(self._font(self.font_size()).getlength(text)) + 2 - self.width)
 
     def build(self, items: list, min_seconds: float, speed: int, scroll: bool = False) -> list:
         """Frames for the whole playlist. Messages that fit stand still for min_seconds. Longer ones
@@ -359,16 +370,22 @@ class UxSign:
         for it in items:
             text, color = it[0], it[1]
             kind = it[2] if len(it) > 2 else ""
+            if f.getlength(text) <= self.width:                     # fits: stands still
+                plan_.append(("still", text, color))
+                continue
             pages = self.pages(text)
             if len(pages) == 1 and f.getlength(pages[0]) <= self.width:
-                plan_.append(("still", text, color))
+                plan_.append(("still", pages[0], color))
             elif scroll and kind != "ready":
                 plan_.append(("scroll", text, color))
             else:
                 plan_.append(("pages", pages, color))
         fixed = sum(1 if k == "still" else (len(x) if k == "pages" else 0) for k, x, _ in plan_)
-        travel = sum(int(f.getlength(x)) + self.width for k, x, _ in plan_ if k == "scroll")
-        budget = max(40, 340 - fixed)                               # the panel holds 360 frames
+        travel = sum(self.travel(x) for k, x, _ in plan_ if k == "scroll")
+        # Frames cost ~4 bytes per dot of width once packed, and the sign takes ~0.1 s a chunk, so
+        # keep a scroll to ~90 KB (about 35 s to load once; the sign keeps it after that):
+        # 2 dots a step on a 96-dot sign, 3 on a 192-dot one.
+        budget = max(40, min(340 - fixed, 90000 // (self.width * 4)))
         step = max(2, -(-travel // budget)) if travel else 2
         frame_ms = max(20, round(step * 1000 / pxps))
         frames = []
@@ -674,7 +691,8 @@ class Gateway:
             ch.cancel()
             result = up.result()
             self.showing_key = key
-            LOG.info("Sign updated: %d message(s) in %.1fs (%s)", len(shown), time.time() - t, ", ".join(result))
+            LOG.info("Sign updated: %d message(s) in %.1fs (%s)%s%s", len(shown), time.time() - t, ", ".join(result),
+                     ", scrolling" if scroll else ", pages", ", upside down" if flip else "")
         while True:
             if await self.wait(15):
                 return
