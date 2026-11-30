@@ -4898,6 +4898,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       #panelSign .ls-test input[type=text]{ text-transform:uppercase; }
       #panelSign .ls-title{ font-size:22px; font-weight:600; margin:2px 0 4px; color:var(--ds-text); }
       #panelSign .ls-title-hint{ margin:0 0 14px; }
+      #panelSign .ls-sub{ display:block; color:var(--ds-text-3); font-size:12px; font-weight:400; line-height:1.4; margin-top:2px; max-width:46ch; }
 </style>
 
     <!-- LED signs: choose a sign -->
@@ -4989,7 +4990,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
             <div class="ls-body">
               <div class="ls-field">While serving</div>
               <div class="ls-row"><input type="text" maxlength="160" data-ls="orders_sign.idle_text" aria-label="Open message"><input type="color" class="ls-col" data-ls="orders_sign.idle_color" aria-label="Open color"></div>
-              <div class="ls-tags">A dash with spaces ( - ) starts a new page on the sign.</div>
+              <div class="ls-tags">When scrolling is off, a dash with spaces ( - ) starts a new page on the sign.</div>
               <p class="hint" style="margin:4px 0 8px">Counts as serving during store hours, a confirmed event, a company event or an On Location stop, while the kitchen board has orders, and for 30 minutes after the last pickup.</p>
               <div class="ls-field">When closed</div>
               <div class="ls-row"><input type="text" maxlength="160" data-ls="orders_sign.closed_text" aria-label="Closed message"><input type="color" class="ls-col" data-ls="orders_sign.closed_color" aria-label="Closed color"></div>
@@ -4997,9 +4998,11 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
             </div>
           </details>
           <details open>
-            <summary><span>Display<small>On/off and brightness</small></span></summary>
+            <summary><span>Display<small>On/off, scrolling, brightness</small></span></summary>
             <div class="ls-body">
               <div class="ls-line"><span>Order Display on</span><button type="button" class="switch" role="switch" data-ls="orders_sign.on" aria-label="Order Display on"></button></div>
+              <div class="ls-line"><span>Scroll long messages<small class="ls-sub">Off: long text shows as pages of whole words. Ready numbers always show right away. A new scrolling text takes 10&ndash;30 s to load onto the sign (pages show meanwhile).</small></span><button type="button" class="switch" role="switch" data-ls="orders_sign.scroll" aria-label="Scroll long messages"></button></div>
+              <div class="ls-field">Scroll speed (shared with the Main Display)</div><div class="ls-range"><input type="range" min="0" max="100" data-ls="speed" aria-label="Scroll speed"><output></output></div>
               <div class="ls-field">Brightness</div><div class="ls-range"><input type="range" min="5" max="100" data-ls="orders_sign.brightness" aria-label="Order Display brightness"><output></output></div>
             </div>
           </details>
@@ -5068,6 +5071,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
         <summary><span>Display<small>Brightness, speed, Main Display on/off</small></span></summary>
         <div class="ls-body">
           <div class="ls-line"><span>Main Display on</span><button type="button" class="switch" role="switch" data-ls="enabled" aria-label="Sign on"></button></div>
+          <div class="ls-line"><span>Scroll long messages<small class="ls-sub">For full-colour signs. Off: long text shows as pages of whole words. Other signs always scroll.</small></span><button type="button" class="switch" role="switch" data-ls="scroll" aria-label="Scroll long messages"></button></div>
           <div class="ls-field">Brightness</div><div class="ls-range"><input type="range" min="5" max="100" data-ls="brightness" aria-label="Brightness"><output></output></div>
           <div class="ls-field">Scroll speed</div><div class="ls-range"><input type="range" min="0" max="100" data-ls="speed" aria-label="Scroll speed"><output></output></div>
           <div class="ls-field">Seconds per message (at least)</div><div class="ls-range"><input type="range" min="3" max="30" data-ls="min_seconds" aria-label="Seconds per message"><output></output></div>
@@ -16667,8 +16671,9 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       var minS = b.key() === 'orders' ? (+get(cfg, 'orders_sign.seconds') || 4) : (+cfg.min_seconds || 6);
       items.forEach(function(it, qi){
         var t = String(it.text || '').toUpperCase();
-        if (sg.pages) { var pg = pagesOf(t, sz); pg.forEach(function(p){ list.push({ text: p, color: it.color, q: qi, bm: textBitmap(p, sz.h), dur: pg.length > 1 ? pageS : minS }); }); }
-        else { var bm = textBitmap(t, sz.h); list.push({ text: t, color: it.color, q: qi, bm: bm, dur: bm.w > sz.w ? Math.max(minS, (bm.w + sz.w) / pxps + 0.5) : minS }); }
+        var bm = textBitmap(t, sz.h), scroll = b.key() === 'orders' ? get(cfg, 'orders_sign.scroll') !== false && it.kind !== 'ready' : cfg.scroll !== false || !sg.pages;
+        if (bm.w > sz.w && !scroll) { var pg = pagesOf(t, sz); pg.forEach(function(p){ list.push({ text: p, color: it.color, q: qi, bm: textBitmap(p, sz.h), dur: pg.length > 1 ? pageS : minS }); }); }
+        else list.push({ text: t, color: it.color, q: qi, bm: bm, dur: bm.w > sz.w ? (bm.w + sz.w) / pxps : minS });
       });
       ls.play[k] = { items: list, i: 0, t0: performance.now(), sz: sz, b: b };
       if (b.q) paintQueue(b, b.key(), now, items);
