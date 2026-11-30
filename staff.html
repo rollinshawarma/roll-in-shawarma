@@ -5009,7 +5009,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
             <div class="ls-body">
               <div class="ls-line"><span>Order Display on</span><button type="button" class="switch" role="switch" data-ls="orders_sign.on" aria-label="Order Display on"></button></div>
               <div class="ls-line"><span>Mounted upside down<small class="ls-sub">The Pi turns the picture around so it reads the right way up. The preview here shows what customers see.</small></span><button type="button" class="switch" role="switch" data-ls="orders_sign.flip" aria-label="Order Display mounted upside down"></button></div>
-              <div class="ls-line"><span>Scroll long messages<small class="ls-sub">Off: long text shows as pages of whole words. Ready numbers always show right away. A new scrolling text takes 10&ndash;30 s to load onto the sign (pages show meanwhile).</small></span><button type="button" class="switch" role="switch" data-ls="orders_sign.scroll" aria-label="Scroll long messages"></button></div>
+              <div class="ls-line"><span>Scroll long messages<small class="ls-sub">Long text starts at the left, slides to show the rest, then repeats. Off: pages of whole words. Ready numbers always show right away. A new scrolling text takes about 15 s to load the first time (pages show meanwhile).</small></span><button type="button" class="switch" role="switch" data-ls="orders_sign.scroll" aria-label="Scroll long messages"></button></div>
               <div class="ls-field">Scroll speed (shared with the Main Display)</div><div class="ls-range"><input type="range" min="0" max="100" data-ls="speed" aria-label="Scroll speed"><output></output></div>
               <div class="ls-field">Brightness</div><div class="ls-range"><input type="range" min="5" max="100" data-ls="orders_sign.brightness" aria-label="Order Display brightness"><output></output></div>
             </div>
@@ -5080,7 +5080,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
         <div class="ls-body">
           <div class="ls-line"><span>Main Display on</span><button type="button" class="switch" role="switch" data-ls="enabled" aria-label="Sign on"></button></div>
           <div class="ls-line"><span>Mounted upside down<small class="ls-sub">For full-colour signs. The Pi turns the picture around so it reads the right way up.</small></span><button type="button" class="switch" role="switch" data-ls="flip" aria-label="Main Display mounted upside down"></button></div>
-          <div class="ls-line"><span>Scroll long messages<small class="ls-sub">For full-colour signs. Off: long text shows as pages of whole words. Other signs always scroll.</small></span><button type="button" class="switch" role="switch" data-ls="scroll" aria-label="Scroll long messages"></button></div>
+          <div class="ls-line"><span>Scroll long messages<small class="ls-sub">Long text starts at the left, slides to show the rest, then repeats. Off: pages of whole words. A new scrolling text takes up to a minute to load on this wide sign the first time (pages show meanwhile).</small></span><button type="button" class="switch" role="switch" data-ls="scroll" aria-label="Scroll long messages"></button></div>
           <div class="ls-field">Brightness</div><div class="ls-range"><input type="range" min="5" max="100" data-ls="brightness" aria-label="Brightness"><output></output></div>
           <div class="ls-field">Scroll speed</div><div class="ls-range"><input type="range" min="0" max="100" data-ls="speed" aria-label="Scroll speed"><output></output></div>
           <div class="ls-field">Seconds per message (at least)</div><div class="ls-range"><input type="range" min="3" max="30" data-ls="min_seconds" aria-label="Seconds per message"><output></output></div>
@@ -16677,7 +16677,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     var x = cv.getContext('2d'); x.fillStyle = '#050505'; x.fillRect(0, 0, W, H);
     var bm = item && item.bm, col = (item && item.color) || '#ffffff', ox = 0;
-    if (bm) ox = bm.w > sz.w ? sz.w - shift : Math.floor((sz.w - bm.w) / 2);
+    if (bm) ox = item.marquee ? 1 - shift : bm.w > sz.w ? sz.w - shift : Math.floor((sz.w - bm.w) / 2);
     for (var r = 0; r < sz.h; r++) for (var c = 0; c < sz.w; c++) {
       var bx = c - ox, lit = bm && bx >= 0 && bx < bm.w && r < bm.h && bm.bits[r * bm.w + bx];
       x.fillStyle = lit ? col : '#161616';
@@ -16696,7 +16696,11 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
         var t = String(it.text || '').toUpperCase();
         var bm = textBitmap(t, sz.h), scroll = b.key() === 'orders' ? get(cfg, 'orders_sign.scroll') !== false && it.kind !== 'ready' : cfg.scroll !== false || !sg.pages;
         if (bm.w > sz.w && !scroll) { var pg = pagesOf(t, sz); pg.forEach(function(p){ list.push({ text: p, color: it.color, q: qi, bm: textBitmap(p, sz.h), dur: pg.length > 1 ? pageS : minS }); }); }
-        else list.push({ text: t, color: it.color, q: qi, bm: bm, dur: bm.w > sz.w ? (bm.w + sz.w) / pxps : minS });
+        else if (bm.w > sz.w) {   // full-colour signs: start left-aligned, hold, slide to the end, hold
+          var slide = bm.w + 2 - sz.w;
+          list.push({ text: t, color: it.color, q: qi, bm: bm, marquee: true, slide: slide, dur: 3 + slide / pxps });
+        }
+        else list.push({ text: t, color: it.color, q: qi, bm: bm, dur: minS });
       });
       ls.play[k] = { items: list, i: 0, t0: performance.now(), sz: sz, b: b };
       if (b.q) paintQueue(b, b.key(), now, items);
@@ -16708,7 +16712,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
         var p = ls.play[k]; if (!p.items.length) return;
         var it = p.items[p.i], el = (ts - p.t0) / 1000;
         if (el > it.dur && p.items.length > 1) { p.i = (p.i + 1) % p.items.length; p.t0 = ts; it = p.items[p.i]; el = 0; if (p.b.q) markQueue(p.b, p); }
-        draw(p.b.cv, p.sz, it, it.bm.w > p.sz.w ? Math.floor(el * pxps) % (it.bm.w + p.sz.w) : 0);
+        draw(p.b.cv, p.sz, it, it.marquee ? Math.floor(Math.min(it.slide, Math.max(0, (el - 1.5) * pxps))) : it.bm.w > p.sz.w ? Math.floor(el * pxps) % (it.bm.w + p.sz.w) : 0);
       });
       ls.timer = requestAnimationFrame(frame);
     }
