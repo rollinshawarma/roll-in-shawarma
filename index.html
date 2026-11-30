@@ -2369,6 +2369,23 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
   </div>
 </section>
 
+<!-- Scroll-driven sauce pour (Higgsfield video). The sauce pours as you scroll down and the cup
+     is full at the bottom of the page. Stays hidden until sauce-pour.mp4 loads. -->
+<section id="sauce" class="sp member-hide" aria-label="Our signature white sauce" hidden>
+  <div class="sp-pin">
+    <div class="sp-wrap">
+      <div class="sp-copy">
+        <h2 class="sp-title">Our signature <span>white sauce.</span></h2>
+        <p class="sp-sub">Creamy, garlicky, and rolled into every shawarma.</p>
+        <a class="sp-btn" href="#menu" data-order-cat="Shawarma">Order a shawarma</a>
+      </div>
+      <div class="sp-media">
+        <span class="sp-vbox"><video id="spVid" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video></span>
+      </div>
+    </div>
+  </div>
+</section>
+
 <footer>
   <div class="wrap">
     <div class="foot-top">
@@ -8341,6 +8358,111 @@ body{ background:var(--bg); color:var(--ink); }
   }, 400);
 
   setList(list);
+})();
+</script>
+<style id="saucePour">/* =====================================================================
+   SAUCE POUR (Nov 30). Last section before the footer. The section is
+   taller than the screen; its inside sticks while you scroll, and the
+   video is moved frame by frame with the scroll (scripts/12-saucepourjs.js).
+   --sp-bg matches the video's own backdrop so the edges disappear.
+   ===================================================================== */
+.sp{ --sp-bg:#E9D1BC; position:relative; height:230vh; background:var(--sp-bg); color:var(--ink, #241A12); }
+.sp-pin{ position:sticky; top:0; height:100vh; height:100svh; overflow:hidden; display:flex; align-items:center; }
+.sp-wrap{
+  width:100%; max-width:1180px; margin:0 auto; box-sizing:border-box; display:grid; align-items:center;
+  grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:40px;
+  padding-left:max(24px, env(safe-area-inset-left, 0px)); padding-right:max(24px, env(safe-area-inset-right, 0px));
+}
+.sp-title{
+  margin:0; font-family:var(--display); font-weight:500; letter-spacing:-.03em; line-height:.98;
+  font-size:clamp(44px, 5.4vw, 76px); text-wrap:balance;
+}
+.sp-title span{ display:block; font-style:italic; font-weight:600; }
+.sp-sub{ margin:16px 0 0; font-size:18px; line-height:1.5; color:var(--ink-2, #4A3D31); max-width:34ch; }
+.sp-btn{
+  display:inline-flex; align-items:center; min-height:50px; margin-top:26px; padding:0 26px; border-radius:999px;
+  background:#2A1F16; color:#FBF6EC; font-weight:700; font-size:16px; text-decoration:none; transition:transform .15s;
+}
+.sp-btn:hover{ text-decoration:none; filter:brightness(1.12); }
+.sp-btn:active{ transform:scale(.97); }
+.sp-btn:focus-visible{ outline:3px solid #2A1F16; outline-offset:3px; }
+.sp-media{ position:relative; display:flex; justify-content:center; min-width:0; }
+.sp-vbox{ position:relative; display:block; max-width:100%; }
+.sp-media video{ display:block; width:auto; height:min(78svh, 720px); max-width:100%; aspect-ratio:3 / 4; object-fit:cover; background:var(--sp-bg); }
+/* the video's edges dissolve into the section color; the stream fades in from above */
+.sp-vbox::after{
+  content:""; position:absolute; inset:-1px; pointer-events:none;
+  background:radial-gradient(ellipse 56% 56% at 50% 54%, rgba(233,209,188,0) 50%, var(--sp-bg) 92%);
+}
+
+@media (max-width:860px){
+  .sp{ height:210vh; }
+  .sp-wrap{ grid-template-columns:1fr; gap:6px; text-align:center; padding-block:12px; }
+  .sp-copy{ order:-1; }
+  .sp-sub{ margin:10px auto 0; font-size:16px; }
+  .sp-btn{ margin-top:16px; }
+  .sp-title{ font-size:clamp(34px, 9vw, 52px); }
+  .sp-media video{ height:min(56svh, 560px); }
+  .sp-vbox{ display:inline-block; }
+}
+@media (max-width:640px){
+  /* the phone tab bar covers the bottom of the screen */
+  .sp-pin{ height:calc(100svh - var(--tabbar-h, 62px) - var(--safe-b, 0px)); }
+  .sp-title span{ display:inline; }
+  .sp-btn{ min-height:46px; font-size:15px; }
+}
+/* calm version: no scrolling scene, just the full cup */
+@media (prefers-reduced-motion:reduce){
+  .sp{ height:auto; }
+  .sp-pin{ position:relative; height:auto; padding-block:64px; }
+}
+</style>
+<script id="saucePourJs">
+/* Sauce pour: the video follows the scroll. It starts when the section comes
+   up from the bottom of the screen and the cup is full when you reach the end.
+   Scroll back up and it "un-pours". The section stays hidden if the video
+   can't load, so nothing breaks before sauce-pour.mp4 is uploaded. */
+(function(){
+  var sec = document.getElementById('sauce'), v = document.getElementById('spVid');
+  if (!sec || !v) return;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var dur = 0, want = 0, shown = -1, raf = 0, primed = false, near = false;
+
+  function progress(){
+    var r = sec.getBoundingClientRect(), vh = window.innerHeight;
+    var total = r.height;                       // from "top enters at the bottom" to "bottom reaches the bottom"
+    return Math.min(1, Math.max(0, (vh - r.top) / total));
+  }
+  function tick(){
+    raf = 0; if (!dur) return;
+    var target = (still ? 1 : progress()) * (dur - 0.05);
+    want += (target - want) * 0.35;             // a little easing so fast flicks stay smooth
+    if (Math.abs(target - want) < 0.004) want = target;
+    if (Math.abs(want - shown) > 0.015) { try { v.currentTime = want; shown = want; } catch (e) {} }
+    if (Math.abs(target - want) > 0.004) raf = requestAnimationFrame(tick);
+  }
+  function kick(){ if (!raf) raf = requestAnimationFrame(tick); }
+  // iPhones only show video frames after a (muted) play has started once.
+  function prime(){
+    if (primed) return; primed = true;
+    var p = v.play(); if (p && p.then) p.then(function(){ v.pause(); kick(); }, function(){}); else { v.pause(); kick(); }
+  }
+  function load(){
+    if (v.getAttribute('src')) return;
+    v.src = 'sauce-pour.mp4?v=1';
+    v.addEventListener('loadedmetadata', function(){ dur = v.duration || 5; sec.hidden = false; v.pause(); kick(); });
+    v.addEventListener('error', function(){ sec.hidden = true; });
+    v.load();
+  }
+  // Load the video once the visitor is a few screens away from the bottom.
+  if ('IntersectionObserver' in window) {
+    var foot = document.querySelector('footer') || sec;
+    new IntersectionObserver(function(es){ if (es[0].isIntersecting) { near = true; load(); } }, { rootMargin:'0px 0px 2500px 0px' }).observe(foot);
+    new IntersectionObserver(function(es){ if (es[0].isIntersecting) prime(); }, { rootMargin:'0px 0px 300px 0px' }).observe(sec);
+  } else { load(); }
+  window.addEventListener('scroll', function(){ if (dur) kick(); }, { passive:true });
+  window.addEventListener('resize', kick);
+  ['touchstart', 'pointerdown', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ if (near) prime(); }, { passive:true, once:false }); });
 })();
 </script>
 <script id="primeOfferJs">
