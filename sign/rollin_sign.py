@@ -39,7 +39,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "2.0.1"
+VERSION = "2.1.0"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -201,6 +201,7 @@ class UxSign:
         self._fonts: dict = {}
         self._size = None
         self._bright_kind = None
+        self._packed: dict = {}
 
     async def connect(self) -> None:
         from coolledux import Panel
@@ -325,27 +326,122 @@ class UxSign:
             d.text((self.width / 2, self.height / 2), text, font=self._font(self.font_size()), fill=fill, anchor="mm")
         return img
 
-    def build(self, items: list[tuple[str, str]], min_seconds: float, speed: int) -> list:
-        """Frames for the whole playlist: (image, ms). Speed 0-100 sets how fast pages flip."""
+    def strip_frames(self, text: str, color: str, step: int, ms: int) -> list:
+        """A message sliding in from the right and out to the left, `step` dots per frame."""
+        from coolledux import Frame
+        from PIL import Image, ImageDraw, ImageColor
+        f = self._font(self.font_size())
+        tw = int(f.getlength(text)) + 1
+        strip = Image.new("RGBA", (tw + 2 * self.width, self.height), (0, 0, 0, 255))
+        d = ImageDraw.Draw(strip)
+        d.fontmode = "1"
+        try:
+            fill = ImageColor.getrgb(color or "#ffffff")
+        except ValueError:
+            fill = (255, 255, 255)
+        d.text((self.width, self.height / 2), text, font=f, fill=fill, anchor="lm")
+        return [Frame(strip.crop((x, 0, x + self.width, self.height)), ms) for x in range(0, tw + self.width + 1, step)]
+
+    def build(self, items: list, min_seconds: float, speed: int, scroll: bool = False) -> list:
+        """Frames for the whole playlist. Messages that fit stand still for min_seconds. Longer ones
+        scroll (if `scroll`) or show as pages of whole words. Ready order numbers never scroll, so
+        they always load in a second or two. Speed 0-100 sets scroll speed / how fast pages flip."""
         from coolledux import Frame
         page_ms = int(max(1000, 3200 - int(speed) * 20))          # speed 55 -> about 2.1 s a page
-        frames = []
-        for text, color in items:
+        pxps = 8 + int(speed) * 0.45                                # same as the portal preview
+        f = self._font(self.font_size())
+        plan_ = []
+        for it in items:
+            text, color = it[0], it[1]
+            kind = it[2] if len(it) > 2 else ""
             pages = self.pages(text)
-            if len(pages) == 1:
-                frames.append(Frame(self.frame(pages[0], color), int(max(1.0, min_seconds) * 1000)))
+            if len(pages) == 1 and f.getlength(pages[0]) <= self.width:
+                plan_.append(("still", text, color))
+            elif scroll and kind != "ready":
+                plan_.append(("scroll", text, color))
             else:
-                frames += [Frame(self.frame(pg, color), page_ms) for pg in pages]
+                plan_.append(("pages", pages, color))
+        fixed = sum(1 if k == "still" else (len(x) if k == "pages" else 0) for k, x, _ in plan_)
+        travel = sum(int(f.getlength(x)) + self.width for k, x, _ in plan_ if k == "scroll")
+        budget = max(40, 340 - fixed)                               # the panel holds 360 frames
+        step = max(2, -(-travel // budget)) if travel else 2
+        frame_ms = max(20, round(step * 1000 / pxps))
+        frames = []
+        for k, x, color in plan_:
+            if k == "still":
+                frames.append(Frame(self.frame(x, color), int(max(1.0, min_seconds) * 1000)))
+            elif k == "scroll":
+                frames += self.strip_frames(x, color, step, frame_ms)
+            else:
+                frames += [Frame(self.frame(pg, color), page_ms) for pg in x]
         if not frames:
             frames = [Frame(self.frame("", "#000000"), 60000)]   # blank (sign "off")
-        return frames
+        return frames[:360]                                         # 9 slots x 40 frames
 
-    async def show_playlist(self, items: list[tuple[str, str]], min_seconds: float, speed: int) -> list[str]:
+    def _prepare(self, frames: list) -> list[tuple[bytes, bytes]]:
+        """(program, compressed) per slot. Compressing is slow in Python (seconds on a Pi 3),
+        so it runs off the main loop and each result is kept for next time."""
         from coolledux import plan, programs
-        frames = await asyncio.to_thread(self.build, items, min_seconds, speed)
-        frames = frames[:360]                                       # 9 slots x 40 frames
-        progs = await asyncio.to_thread(lambda: programs(plan(frames, self.width, self.height)))
-        return await self.panel.upload(progs)
+        from coolledux import protocol as p
+        out = []
+        for prog in programs(plan(frames, self.width, self.height)):
+            key = hash(prog)
+            if key not in self._packed:
+                if len(self._packed) > 40:
+                    self._packed.clear()
+                self._packed[key] = p.lzss_compress(prog)
+            out.append((prog, self._packed[key]))
+        return out
+
+    async def _send_slots(self, slots: list[tuple[bytes, bytes]]) -> list[str]:
+        """The coolledux upload steps (start, chunks, acks), with compression already done."""
+        from coolledux import PanelError
+        from coolledux import protocol as p
+        pn, count, results = self.panel, len(slots), []
+        for index, (program, packed) in enumerate(slots):
+            await pn._send(p.start_packet(program, index=index, count=count, show_count=1))
+            ack = await pn._ack(0x02, f"slot {index + 1} start")
+            status = ack[1] if len(ack) >= 2 else 0
+            if status == 1:                                     # the panel already has this slot
+                results.append("cached")
+                await asyncio.sleep(0.2)
+                continue
+            if status not in (0, 3):
+                raise PanelError(f"panel rejected slot {index + 1} (status {status:02x})")
+            for ci, chunk in enumerate(p.chunks(packed)):
+                await pn._send(p.chunk_packet(packed, ci, chunk))
+                ack = await pn._ack(0x03, f"slot {index + 1} chunk {ci + 1}")
+                if len(ack) >= 2 and ack[1] != 0:
+                    raise PanelError(f"slot {index + 1} chunk {ci + 1} rejected: {ack.hex(' ')}")
+                await asyncio.sleep(0.03)
+            results.append("sent")
+            await asyncio.sleep(0.2)
+        await asyncio.sleep(1.0)                                    # let the panel switch over
+        return results
+
+    async def _upload(self, frames: list) -> list[str]:
+        slots = await asyncio.to_thread(self._prepare, frames)
+        try:
+            return await self._send_slots(slots)
+        except asyncio.CancelledError:
+            # stopped halfway (something new to show): drop acks that may still arrive
+            await asyncio.sleep(0.4)
+            q = getattr(self.panel, "_acks", None)
+            while q is not None and not q.empty():
+                q.get_nowait()
+            raise
+
+    async def show_playlist(self, items: list, min_seconds: float, speed: int, scroll: bool = False) -> list[str]:
+        """Upload the playlist. With scrolling messages, the paged version goes up first (1-2 s),
+        then the scrolling one (10-20 s). The gateway can stop the second step if something changes."""
+        quick = await asyncio.to_thread(self.build, items, min_seconds, speed, False)
+        if not scroll:
+            return await self._upload(quick)
+        full = await asyncio.to_thread(self.build, items, min_seconds, speed, True)
+        if len(full) == len(quick):                                # nothing scrolls
+            return await self._upload(quick)
+        await self._upload(quick)
+        return await self._upload(full)
 
     async def brightness(self, v: int) -> None:
         """Brightness never stops the sign: firmware versions differ (0x04 in coolledux-tools;
@@ -535,14 +631,28 @@ class Gateway:
         if on and self.applied["brightness"] != b:
             await self.sign.brightness(b)
             self.applied["brightness"] = b
-        shown = [(clean(i.get("text")), i.get("color") or "#ffffff") for i in items] if on else []
+        shown = [(clean(i.get("text")), i.get("color") or "#ffffff", i.get("kind") or "") for i in items] if on else []
         min_s, speed = float(self.data.get("min_seconds") or 6), int(self.data.get("speed") or 55)
-        key = json.dumps([shown, min_s, speed])
+        scroll = bool(self.data.get("scroll", False))
+        key = json.dumps([shown, min_s, speed, scroll])
         if key != self.showing_key:
             t = time.time()
-            result = await self.sign.show_playlist(shown, min_s, speed)
-            self.showing_key = key
+            self.showing_key = ""
             self.showing = " | ".join(x[0] for x in shown)[:80]
+            up = asyncio.ensure_future(self.sign.show_playlist(shown, min_s, speed, scroll))
+            ch = asyncio.ensure_future(self.changed.wait())
+            done, _ = await asyncio.wait({up, ch}, return_when=asyncio.FIRST_COMPLETED)
+            if up not in done:                     # a new order is ready (or settings changed): show that first
+                up.cancel()
+                try:
+                    await up
+                except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                    pass
+                LOG.info("Sign update stopped after %.1fs: something new to show", time.time() - t)
+                return
+            ch.cancel()
+            result = up.result()
+            self.showing_key = key
             LOG.info("Sign updated: %d message(s) in %.1fs (%s)", len(shown), time.time() - t, ", ".join(result))
         while True:
             if await self.wait(15):
