@@ -39,7 +39,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -112,7 +112,8 @@ class CoolLedSign:
             w, h = sign_size(adv)
             return dev, h, w
         self.client._discover_device = discover
-        await self.client.connect()
+        async with BT_LOCK:
+            await self.client.connect()
         # coolledx (abf781b) reads the sign size from its Bluetooth advertisement
         self.width = int(getattr(self.client, "width", 0) or 96)
         self.height = int(getattr(self.client, "height", 0) or 16)
@@ -204,6 +205,10 @@ class UxSign:
         self._packed: dict = {}
 
     async def connect(self) -> None:
+        async with BT_LOCK:                 # one Bluetooth search/connect at a time (two signs, one radio)
+            await self._connect()
+
+    async def _connect(self) -> None:
         from coolledux import Panel
         dev, adv = await find_sign(self.address, self.name, 12)
         if dev is None and self.address:
@@ -464,6 +469,11 @@ class UxSign:
             self.panel.ack_timeout = ack
 
 
+# The Pi has one Bluetooth radio, and BlueZ runs one search at a time ("Operation already in
+# progress"), so the two signs take turns to search and connect.
+BT_LOCK = asyncio.Lock()
+
+
 async def release(address: str) -> None:
     """Drop any Bluetooth link BlueZ still holds to this address (e.g. left from before a restart)."""
     try:
@@ -522,7 +532,8 @@ async def find_sign(address: str | None, name: str | None, seconds: int = 12):
 
 async def scan(seconds: int = 8, everything: bool = False) -> list[dict]:
     from bleak import BleakScanner
-    found = await BleakScanner.discover(timeout=seconds, return_adv=True)
+    async with BT_LOCK:
+        found = await BleakScanner.discover(timeout=seconds, return_adv=True)
     out = []
     for dev, adv in found.values():
         if dev.name and (everything or dev.name.startswith(("CoolLED", "iLedBike"))):
