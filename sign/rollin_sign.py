@@ -39,7 +39,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "2.4.0"
+VERSION = "2.5.0"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -364,7 +364,6 @@ class UxSign:
         they always load in a second or two. Speed 0-100 sets scroll speed / how fast pages flip."""
         from coolledux import Frame
         page_ms = int(max(1000, 3200 - int(speed) * 20))          # speed 55 -> about 2.1 s a page
-        pxps = 8 + int(speed) * 0.45                                # same as the portal preview
         f = self._font(self.font_size())
         plan_ = []
         for it in items:
@@ -380,15 +379,18 @@ class UxSign:
                 plan_.append(("scroll", text, color))
             else:
                 plan_.append(("pages", pages, color))
-        fixed = sum(1 if k == "still" else (len(x) if k == "pages" else 0) for k, x, _ in plan_)
-        travel = sum(self.travel(x) for k, x, _ in plan_ if k == "scroll")
-        # Smooth = 1 dot a frame (~33 frames a second at speed 55); bigger jumps read as judder.
-        # Frames cost ~4 bytes per dot of width once packed and the sign takes ~0.1 s a chunk, so
-        # keep one scroll set to ~130 KB (about a minute to load once; the sign keeps it after
-        # that). Within that, 1 dot a step; only very long text on a wide sign steps 2.
-        budget = max(40, min(340 - fixed, 130000 // (self.width * 4)))
-        step = max(1, -(-travel // budget)) if travel else 1
-        frame_ms = max(20, round(step * 1000 / pxps))
+        # Always 1 dot a frame: tested on the real sign, 2-dot steps read as judder and strain the
+        # eyes. Frame time is a multiple of the panel's 20 ms clock (see scroll_ms). If the
+        # playlist is too long for the panel (360 frames), the longest scrolling messages show as
+        # pages instead of moving in bigger steps.
+        def count(pl):
+            return sum(1 if k == "still" else len(x) if k == "pages" else self.travel(x) + 2 for k, x, _ in pl)
+        while count(plan_) > 340 and any(k == "scroll" for k, _, _ in plan_):
+            i = max((i for i, (k, _, _) in enumerate(plan_) if k == "scroll"), key=lambda i: self.travel(plan_[i][1]))
+            k, x, color = plan_[i]
+            plan_[i] = ("pages", self.pages(x), color)
+            LOG.info("Long playlist: %r shows as pages so the rest can scroll smoothly", x[:40])
+        step, frame_ms = 1, scroll_ms(speed)
         frames = []
         for k, x, color in plan_:
             if k == "still":
@@ -499,6 +501,13 @@ class UxSign:
 # The Pi has one Bluetooth radio, and BlueZ runs one search at a time ("Operation already in
 # progress"), so the two signs take turns to search and connect.
 BT_LOCK = asyncio.Lock()
+
+
+def scroll_ms(speed: int) -> int:
+    """Time per 1-dot scroll step, in step with the panel's 20 ms clock (31 ms frames came out
+    uneven). Speed 55 (default) -> 40 ms = 25 dots a second, the one picked on the real sign."""
+    speed = int(speed)
+    return 20 if speed >= 80 else 40 if speed >= 40 else 60 if speed >= 20 else 80
 
 
 async def release(address: str) -> None:
