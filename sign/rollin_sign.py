@@ -39,7 +39,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "2.3.0"
+VERSION = "2.4.0"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -331,8 +331,8 @@ class UxSign:
             d.text((self.width / 2, self.height / 2), text, font=self._font(self.font_size()), fill=fill, anchor="mm")
         return img
 
-    def strip_frames(self, text: str, color: str, step: int, ms: int, hold_ms: int = 1500) -> list:
-        """A message too long for the sign: starts left-aligned (readable at once), holds, slides
+    def strip_frames(self, text: str, color: str, step: int, ms: int, hold_ms: int = 2500) -> list:
+        """A message too long for the sign: starts left-aligned (readable at once), holds 2.5 s, slides
         `step` dots per frame until its end is on the sign, holds, then the playlist moves on.
         Only the hidden part travels, so it needs far fewer frames than sliding the whole text
         in and out (each frame costs ~650 B on a 96-dot sign, ~1.3 KB on a 192-dot one)."""
@@ -382,11 +382,12 @@ class UxSign:
                 plan_.append(("pages", pages, color))
         fixed = sum(1 if k == "still" else (len(x) if k == "pages" else 0) for k, x, _ in plan_)
         travel = sum(self.travel(x) for k, x, _ in plan_ if k == "scroll")
-        # Frames cost ~4 bytes per dot of width once packed, and the sign takes ~0.1 s a chunk, so
-        # keep a scroll to ~90 KB (about 35 s to load once; the sign keeps it after that):
-        # 2 dots a step on a 96-dot sign, 3 on a 192-dot one.
-        budget = max(40, min(340 - fixed, 90000 // (self.width * 4)))
-        step = max(2, -(-travel // budget)) if travel else 2
+        # Smooth = 1 dot a frame (~33 frames a second at speed 55); bigger jumps read as judder.
+        # Frames cost ~4 bytes per dot of width once packed and the sign takes ~0.1 s a chunk, so
+        # keep one scroll set to ~130 KB (about a minute to load once; the sign keeps it after
+        # that). Within that, 1 dot a step; only very long text on a wide sign steps 2.
+        budget = max(40, min(340 - fixed, 130000 // (self.width * 4)))
+        step = max(1, -(-travel // budget)) if travel else 1
         frame_ms = max(20, round(step * 1000 / pxps))
         frames = []
         for k, x, color in plan_:
@@ -575,6 +576,7 @@ class Gateway:
 
     def __init__(self, feed: Feed | None, sign, poll: float = 3.0, px_per_sec: float | None = None, role: str = "main") -> None:
         self.feed, self.sign, self.poll, self.px_per_sec, self.role = feed, sign, poll, px_per_sec, role
+        self.label = "Order Display" if role == "orders" else "Main Display"
         self.data: dict = {"power": True, "items": [], "brightness": 80, "speed": 55, "min_seconds": 6, "version": ""}
         self.changed = asyncio.Event()
         self.connected = False
@@ -653,7 +655,7 @@ class Gateway:
                 raise
             except Exception as e:  # noqa: BLE001
                 self.error = str(e) or e.__class__.__name__
-                LOG.warning("Sign problem: %s (retrying in %ss)", self.error, backoff)
+                LOG.warning("%s problem: %s (retrying in %ss)", self.label, self.error, backoff)
                 self.connected = False
                 await self.sign.close()
                 await asyncio.sleep(backoff)
@@ -686,12 +688,12 @@ class Gateway:
                     await up
                 except (asyncio.CancelledError, Exception):  # noqa: BLE001
                     pass
-                LOG.info("Sign update stopped after %.1fs: something new to show", time.time() - t)
+                LOG.info("%s update stopped after %.1fs: something new to show", self.label, time.time() - t)
                 return
             ch.cancel()
             result = up.result()
             self.showing_key = key
-            LOG.info("Sign updated: %d message(s) in %.1fs (%s)%s%s", len(shown), time.time() - t, ", ".join(result),
+            LOG.info("%s updated: %d message(s) in %.1fs (%s)%s%s", self.label, len(shown), time.time() - t, ", ".join(result),
                      ", scrolling" if scroll else ", pages", ", upside down" if flip else "")
         while True:
             if await self.wait(15):
