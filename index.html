@@ -1674,6 +1674,23 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
   </div>
 </section>
 
+<!-- Scroll-driven sauce pour (Higgsfield video). The sauce pours as you scroll past it, right after
+     the menu, and the bowl is full by the time the section ends. Stays hidden until sauce-pour.mp4 loads. -->
+<section id="sauce" class="sp member-hide" aria-label="Our signature white sauce" hidden>
+  <div class="sp-pin">
+    <div class="sp-wrap">
+      <div class="sp-copy">
+        <h2 class="sp-title">Our signature <span>white sauce.</span></h2>
+        <p class="sp-sub">Creamy, garlicky, and rolled into every shawarma.</p>
+        <a class="sp-btn" href="#menu" data-order-cat="Shawarma">Order a shawarma</a>
+      </div>
+      <div class="sp-media">
+        <span class="sp-vbox"><video id="spVid" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video></span>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- New on the menu: shows "Coming soon" before launch and "New" for 30
      days after (Staff portal -> Menu -> New menu). Hidden when there's
      nothing new to show. -->
@@ -2364,23 +2381,6 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
         <div class="cal-detail" id="calDetail">
           <p class="cal-empty-hint">Select a highlighted day to see event details.</p>
         </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Scroll-driven sauce pour (Higgsfield video). The sauce pours as you scroll down and the cup
-     is full at the bottom of the page. Stays hidden until sauce-pour.mp4 loads. -->
-<section id="sauce" class="sp member-hide" aria-label="Our signature white sauce" hidden>
-  <div class="sp-pin">
-    <div class="sp-wrap">
-      <div class="sp-copy">
-        <h2 class="sp-title">Our signature <span>white sauce.</span></h2>
-        <p class="sp-sub">Creamy, garlicky, and rolled into every shawarma.</p>
-        <a class="sp-btn" href="#menu" data-order-cat="Shawarma">Order a shawarma</a>
-      </div>
-      <div class="sp-media">
-        <span class="sp-vbox"><video id="spVid" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video></span>
       </div>
     </div>
   </div>
@@ -7964,7 +7964,7 @@ body{ background:var(--bg); color:var(--ink); }
   bar.querySelector('[data-tab="home"]').addEventListener('click', function(e){ e.preventDefault(); window.scrollTo({ top:0, behavior:'smooth' }); });
 
   // Which tab is lit: the section in the upper third of the screen
-  var map = [['top','home'], ['menu','menu'], ['newdishes','menu'], ['flavors','menu'], ['signatures','menu'], ['deals','rewards'],
+  var map = [['top','home'], ['menu','menu'], ['sauce','menu'], ['newdishes','menu'], ['flavors','menu'], ['signatures','menu'], ['deals','rewards'],
              ['story',''], ['reviews',''], ['catering',''], ['gift-cards',''], ['find','find']];
   var ticking = false;
   function where(){
@@ -8419,7 +8419,8 @@ body{ background:var(--bg); color:var(--ink); }
 </style>
 <script id="saucePourJs">
 /* Sauce pour: the video follows the scroll. It starts when the section comes
-   up from the bottom of the screen and the cup is full when you reach the end.
+   up from the bottom of the screen and the bowl is full when its end reaches the
+   bottom of the screen.
    Scroll back up and it "un-pours". The section stays hidden if the video
    can't load, so nothing breaks before sauce-pour.mp4 is uploaded. */
 (function(){
@@ -8454,10 +8455,10 @@ body{ background:var(--bg); color:var(--ink); }
     v.addEventListener('error', function(){ sec.hidden = true; });
     v.load();
   }
-  // Load the video once the visitor is a few screens away from the bottom.
+  // Load the video once the visitor reaches the menu (the section sits right after it).
   if ('IntersectionObserver' in window) {
-    var foot = document.querySelector('footer') || sec;
-    new IntersectionObserver(function(es){ if (es[0].isIntersecting) { near = true; load(); } }, { rootMargin:'0px 0px 2500px 0px' }).observe(foot);
+    var from = document.getElementById('menu') || document.querySelector('footer') || sec;
+    new IntersectionObserver(function(es){ if (es[0].isIntersecting) { near = true; load(); } }, { rootMargin:'0px 0px 1500px 0px' }).observe(from);
     new IntersectionObserver(function(es){ if (es[0].isIntersecting) prime(); }, { rootMargin:'0px 0px 300px 0px' }).observe(sec);
   } else { load(); }
   window.addEventListener('scroll', function(){ if (dur) kick(); }, { passive:true });
