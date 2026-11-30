@@ -39,7 +39,7 @@ import time
 import urllib.error
 import urllib.request
 
-VERSION = "2.1.1"
+VERSION = "2.2.0"
 LOG = logging.getLogger("rollin-sign")
 STALE_KINDS = {"ready", "cooking", "thanks", "test", "note", "last"}   # dropped when we lose the internet
 OFFLINE_AFTER = 120                                             # seconds without an answer
@@ -436,13 +436,22 @@ class UxSign:
                 q.get_nowait()
             raise
 
-    async def show_playlist(self, items: list, min_seconds: float, speed: int, scroll: bool = False) -> list[str]:
+    @staticmethod
+    def turned(frames: list, flip: bool) -> list:
+        """Sign mounted upside down: turn every picture 180 degrees, so it reads the right way up
+        (and scrolling still runs right to left for the people looking at it)."""
+        if not flip:
+            return frames
+        from coolledux import Frame
+        return [Frame(f.image.rotate(180), f.ms) for f in frames]
+
+    async def show_playlist(self, items: list, min_seconds: float, speed: int, scroll: bool = False, flip: bool = False) -> list[str]:
         """Upload the playlist. With scrolling messages, the paged version goes up first (1-2 s),
         then the scrolling one (10-20 s). The gateway can stop the second step if something changes."""
-        quick = await asyncio.to_thread(self.build, items, min_seconds, speed, False)
+        quick = self.turned(await asyncio.to_thread(self.build, items, min_seconds, speed, False), flip)
         if not scroll:
             return await self._upload(quick)
-        full = await asyncio.to_thread(self.build, items, min_seconds, speed, True)
+        full = self.turned(await asyncio.to_thread(self.build, items, min_seconds, speed, True), flip)
         if len(full) == len(quick):                                # nothing scrolls
             return await self._upload(quick)
         await self._upload(quick)
@@ -644,13 +653,14 @@ class Gateway:
             self.applied["brightness"] = b
         shown = [(clean(i.get("text")), i.get("color") or "#ffffff", i.get("kind") or "") for i in items] if on else []
         min_s, speed = float(self.data.get("min_seconds") or 6), int(self.data.get("speed") or 55)
-        scroll = bool(self.data.get("scroll", False))
-        key = json.dumps([shown, min_s, speed, scroll])
+        scroll = bool(self.data.get("scroll", True))
+        flip = bool(self.data.get("flip", False))
+        key = json.dumps([shown, min_s, speed, scroll, flip])
         if key != self.showing_key:
             t = time.time()
             self.showing_key = ""
             self.showing = " | ".join(x[0] for x in shown)[:80]
-            up = asyncio.ensure_future(self.sign.show_playlist(shown, min_s, speed, scroll))
+            up = asyncio.ensure_future(self.sign.show_playlist(shown, min_s, speed, scroll, flip))
             ch = asyncio.ensure_future(self.changed.wait())
             done, _ = await asyncio.wait({up, ch}, return_when=asyncio.FIRST_COMPLETED)
             if up not in done:                     # a new order is ready (or settings changed): show that first
