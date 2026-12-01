@@ -2617,6 +2617,17 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
       </div>
       <p id="promoOnLocNote" class="promo-msg hidden">Promo codes can&rsquo;t be used on On Location orders.</p>
 
+      <!-- Pay with one of our gift cards (gift-card-pay.sql). Tax still applies to the food;
+           the online fee only applies to what's left for a bank card. -->
+      <div id="giftPaySection" class="gp-section">
+        <button type="button" class="gp-toggle" id="gpToggle" aria-expanded="false" aria-controls="gpRow">Have a Roll-In gift card? Use it here</button>
+        <div class="promo-row hidden" id="gpRow">
+          <input type="text" id="gpInput" inputmode="numeric" autocomplete="off" placeholder="Gift card number" aria-label="Gift card number">
+          <button type="button" id="gpApplyBtn" class="promo-apply-btn">Apply</button>
+        </div>
+        <div id="gpMsg" class="promo-msg" role="status"></div>
+      </div>
+
       <p id="firstRollNote" class="first-roll-note hidden" role="status"></p>
       <div id="rewardSection" class="rw-co hidden">
         <div class="pickup-time-label">Your rewards</div>
@@ -2669,6 +2680,8 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
         <div class="cart-drawer-footer checkout-foot">
           <div id="cartCheckoutMsg" class="square-pay-msg cart-checkout-msg"></div>
           <div class="cart-total-row">Total <span id="cartCheckoutTotal">$0.00</span></div>
+          <div class="cart-breakdown-row gp-paid hidden" id="giftPayRow"><span id="giftPayLabel">Gift card</span> <span id="cartCheckoutGiftPay">&minus;$0.00</span></div>
+          <div class="cart-total-row gp-due hidden" id="giftDueRow">Left to pay <span id="cartCheckoutDue">$0.00</span></div>
           <div class="wallet-pay">
             <button type="button" id="applePayBtn" class="apple-pay-btn hidden" lang="en" aria-label="Pay with Apple Pay"></button>
             <div id="googlePayBtn" class="google-pay-btn hidden"></div>
@@ -4567,12 +4580,23 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
     });
     if (window.rollinRewards) window.rollinRewards.onChange(function(){ refreshCheckoutBreakdown(); });
 
+    // Gift card used to pay (gift-card-pay.sql): { gan, last4, cents } once checked.
+    var giftPay = null;
     function checkoutTotals(){
       var t = baseTotalsWithRewards();
       var tipCents = tipCentsFor(tipChoice, t);
       t.tip = tipCents / 100;
       t.totalCents = Math.round(t.total * 100) + tipCents;
       t.total = t.totalCents / 100;
+      // Gift card pays first; tax stays on the food. The online fee is only on what's left for a card.
+      t.giftPay = 0; t.due = t.total;
+      if (giftPay && cart.length && !giftCardCart.length) {
+        var feeC = Math.round((t.fee || 0) * 100), base = t.totalCents - feeC;
+        var use = Math.min(giftPay.cents, base), left = base - use;
+        var newFee = feeC > 0 && left > 0 ? Math.round(left * 0.033) + 30 : 0;
+        t.fee = newFee / 100; t.totalCents = base + newFee; t.total = t.totalCents / 100;
+        t.giftPay = use / 100; t.due = (t.totalCents - use) / 100;
+      }
       return t;
     }
     function refreshCheckoutBreakdown(){
@@ -4608,13 +4632,24 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
       // Rewards cover everything: no wallet sheet for $0, just place it.
       var freeOrder = cart.length > 0 && totals.total === 0;
       window.__rollinFreeOrder = freeOrder;
+      // Gift card rows + buttons
+      var gpOn = totals.giftPay > 0;
+      window.__rollinGiftPay = gpOn;
+      document.getElementById('giftPayRow').classList.toggle('hidden', !gpOn);
+      document.getElementById('giftDueRow').classList.toggle('hidden', !(gpOn && totals.due > 0));
+      if (gpOn) {
+        document.getElementById('giftPayLabel').textContent = 'Gift card ending ' + giftPay.last4;
+        document.getElementById('cartCheckoutGiftPay').textContent = '\u2212$' + totals.giftPay.toFixed(2);
+        document.getElementById('cartCheckoutDue').textContent = '$' + totals.due.toFixed(2);
+      }
       var wp = document.querySelector('.wallet-pay');
-      if (wp) wp.classList.toggle('hidden', freeOrder);
-      if (freeOrder) document.getElementById('payOr').classList.add('hidden');
+      if (wp) wp.classList.toggle('hidden', freeOrder || gpOn);
+      if (freeOrder || gpOn) document.getElementById('payOr').classList.add('hidden');
       var spb = document.getElementById('scanPayBtn');
-      if (spb && document.getElementById('scanPayPanel').classList.contains('hidden')) spb.classList.toggle('hidden', freeOrder);
+      if (spb && document.getElementById('scanPayPanel').classList.contains('hidden')) spb.classList.toggle('hidden', freeOrder || gpOn);
       var payBtn = document.getElementById('cartPayNowBtn');
-      if (payBtn && !payBtn.disabled) payBtn.textContent = freeOrder ? 'Place free order' : 'Pay with card';
+      if (payBtn && !payBtn.disabled) payBtn.textContent = freeOrder ? 'Place free order'
+        : gpOn ? (totals.due > 0 ? 'Pay $' + totals.due.toFixed(2) + ' by card' : 'Pay with gift card') : 'Pay with card';
       var ptsLine = document.getElementById('coPointsLine');
       if (ptsLine) {
         var member = window.rollinRewards && window.rollinRewards.signedIn();
@@ -4855,8 +4890,8 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
         if (!order) return;
         // Card form right here. Free orders, and pages without the Square
         // app ID, keep the old way (Square's page).
-        if (!window.__rollinFreeOrder && window.rollinCardPay && window.rollinCardPay.open()) return;
-        setPayBusy(true, 'Preparing checkout…');
+        if (!window.__rollinFreeOrder && !window.__rollinGiftPay && window.rollinCardPay && window.rollinCardPay.open()) return;
+        setPayBusy(true, window.__rollinGiftPay ? 'Using your gift card…' : 'Preparing checkout…');
         submitOrder(order).then(function(result){
           if (!result) return;
           // Don't clear the cart here -- going to Square's page doesn't
@@ -4864,7 +4899,7 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
           // thank-you.html confirms the payment went through.
           closeCartDrawer();
           showItemsView();
-          window.location.href = result.url;
+          window.location.href = result.url || result.redirectUrl;
         });
       });
     }
@@ -5056,6 +5091,7 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
         totals: totals,
         payload: {
           items: cart.map(function(c){ var o = { menu_item_id: c.menu_item_id, quantity: c.quantity, name: c.name }; if (c.remove && c.remove.length) o.remove = c.remove; if (c.add && c.add.length) o.add = c.add; if (c.note) o.note = c.note; if (c.spice) o.spice = c.spice; if (c.pick) o.pick = c.pick; return o; }),
+          giftCardGan: giftPay && cart.length && !giftCardCart.length ? giftPay.gan : undefined,
           giftCards: giftCardCart.map(function(g){ var o = { amount: g.amount, recipientName: g.recipientName, recipientEmail: g.recipientEmail, message: g.message }; if (g.pack) o.pack = true; if (g.deliverOn) o.deliverOn = g.deliverOn; if (g.style) o.style = g.style; return o; }),
           customerName: name,
           customerEmail: email || undefined,
@@ -5119,6 +5155,46 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
           return null;
         });
     }
+
+    // ---- Pay with a gift card ----
+    (function(){
+      var tog = document.getElementById('gpToggle'), row = document.getElementById('gpRow'), inp = document.getElementById('gpInput'), btn = document.getElementById('gpApplyBtn'), msg = document.getElementById('gpMsg');
+      if (!tog || !inp) return;
+      var BAL_URL = 'https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/gift-card-balance';
+      function say(t, cls){ msg.textContent = t; msg.className = 'promo-msg' + (cls ? ' ' + cls : ''); }
+      function clear(){
+        giftPay = null; btn.textContent = 'Apply'; inp.disabled = false; inp.value = '';
+        refreshCheckoutBreakdown();
+      }
+      tog.addEventListener('click', function(){
+        var open = row.classList.contains('hidden');
+        row.classList.toggle('hidden', !open); tog.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) inp.focus();
+      });
+      inp.addEventListener('input', function(){ var d = inp.value.replace(/\D/g, '').slice(0, 24); inp.value = d.replace(/(\d{4})(?=\d)/g, '$1 '); });
+      btn.addEventListener('click', function(){
+        if (giftPay) { clear(); say(''); return; }
+        var gan = inp.value.replace(/\D/g, '');
+        if (gan.length < 12) { say('Enter the long number from your gift card email.', 'error'); return; }
+        if (giftCardCart.length) { say('Gift cards in your order can’t be paid with a gift card. Pay for those by card.', 'error'); return; }
+        if (!cart.length) { say('Add some food first.', 'error'); return; }
+        btn.disabled = true; say('Checking your gift card…');
+        fetch(BAL_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + PAY_KEY, 'apikey': PAY_KEY }, body: JSON.stringify({ gan: gan }) })
+          .then(function(r){ return r.json().then(function(d){ return { ok: r.ok, d: d }; }); })
+          .then(function(res){
+            btn.disabled = false;
+            var d = res.d || {};
+            if (!res.ok || !d.ok) { say(d.error || 'We couldn’t check that gift card. Please try again.', 'error'); return; }
+            if (!(d.balance > 0)) { say('That gift card has no balance left.', 'error'); return; }
+            giftPay = { gan: gan, last4: d.last4, cents: Math.round(d.balance * 100) };
+            refreshCheckoutBreakdown();
+            var t = checkoutTotals();
+            say('Gift card ending ' + d.last4 + ' has $' + Number(d.balance).toFixed(2) + '. ' + (t.due > 0 ? 'It covers $' + t.giftPay.toFixed(2) + '; pay the other $' + t.due.toFixed(2) + ' by card.' : 'It covers your whole order.'), 'success');
+            btn.textContent = 'Remove'; inp.disabled = true;
+          }, function(){ btn.disabled = false; say('We couldn’t reach the gift card check. Please try again.', 'error'); });
+      });
+      window.rollinGiftPayClear = function(){ if (giftPay) { clear(); say(''); } };
+    })();
 
     // ---- Tip (asked here; Square's page no longer asks). Round up is the default. ----
     var tipButtons = document.querySelectorAll('.tip-opt');
@@ -8744,6 +8820,17 @@ body{ background:var(--bg); color:var(--ink); }
 
 .gx-progress{ margin:0 0 10px; font-size:14px; color:var(--ink-2, #4A3D31); }
 .gx-progress b{ color:#C8372D; }
+
+/* Checkout: pay with a gift card */
+.gp-section{ padding:0 0 4px; margin-top:2px; }
+#gpInput{ flex:1; min-width:0; height:48px; padding:0 14px; border:1.5px solid var(--line); border-radius:14px; font:inherit; font-size:16px; letter-spacing:.04em; background:var(--bg); color:inherit; }
+#gpInput:focus{ outline:none; border-color:var(--espresso, #2A1F16); box-shadow:0 0 0 4px rgba(227,155,23,.2); }
+#gpInput:disabled{ opacity:.75; }
+.gp-toggle{ background:none; border:0; padding:6px 0; font:inherit; font-size:14px; font-weight:600; color:var(--accent, #B4532A); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.gp-section .promo-row{ padding:6px 0 0; }
+.gp-section .promo-msg{ padding:6px 0 0; }
+.gp-paid span:last-child{ color:var(--green, #2E7D4F); font-weight:600; }
+.gp-due{ margin-top:2px; }
 </style>
 <style id="truckIn">/* =====================================================================
    THE TRUCK ROLLS IN (Nov 30). Sits right before "Come find the truck".
