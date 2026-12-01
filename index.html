@@ -1663,7 +1663,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       <div class="rh-show" aria-roledescription="carousel" aria-label="Our dishes">
         <div class="rh-dishwrap" id="rhDishes">
           <div class="rh-word" id="rhWord" aria-hidden="true">Shawarma</div>
-          <figure class="rh-dish rh-clip" data-from="2026-12-01T00:00:00-05:00" data-until="2026-12-27T00:00:00-05:00" data-name="Santa's at the window." data-word="Merry" data-price="" data-desc="Holiday shawarma, served with a ho-ho-ho. Open through the season, snow or shine." data-bg="#1F2B45" data-ink="#F6EEDF" data-btn="#C8372D" data-btn-ink="#FFF6EA"><video muted playsinline loop preload="none" aria-label="Santa handing out food from the Roll-In truck window, with reindeer by the truck" data-src="santa-truck.mp4?v=2"></video></figure>
+          <figure class="rh-dish rh-clip" data-from="2026-12-01T00:00:00-05:00" data-until="2026-12-27T00:00:00-05:00" data-name="Santa's at the window." data-word="Merry" data-price="" data-desc="Holiday shawarma, served with a ho-ho-ho. Open through the season, snow or shine." data-bg="#1F2B45" data-ink="#F6EEDF" data-btn="#C8372D" data-btn-ink="#FFF6EA"><video muted playsinline loop preload="none" poster="santa-truck.jpg?v=2" aria-label="Santa handing out food from the Roll-In truck window, with reindeer by the truck" data-src="santa-truck.mp4?v=2"></video></figure>
           <figure class="rh-dish on" data-name="Chicken Shawarma" data-word="Shawarma" data-cat="Shawarma" data-price="$11.99" data-desc="Carved fresh. Rolled with white sauce, fries and pickled cucumber." data-bg="#E7A322" data-ink="#2A1F16" data-btn="#2A1F16" data-btn-ink="#FBF6EC"><img src="hero-shawarma.png" alt="Chicken shawarma wrap" draggable="false" fetchpriority="high"></figure>
           <figure class="rh-dish" data-name="Loaded Fries" data-word="Fries" data-cat="Loaded Fries" data-price="$11.99" data-desc="Golden fries, marinated chicken, melted cheese and two sauces." data-bg="#B2402A" data-ink="#FBF1DE" data-btn="#FBF1DE" data-btn-ink="#7A2618"><img src="hero-fries.png" alt="Loaded fries with chicken and cheese" draggable="false" loading="lazy"></figure>
           <figure class="rh-dish" data-name="Cali Burrito" data-word="Burrito" data-cat="Burritos" data-price="$13.99" data-desc="Chicken, crispy fries, melted cheese, pico and white sauce, rolled up tight." data-bg="#2F5D62" data-ink="#F4EBD6" data-btn="#E39B17" data-btn-ink="#2A1F16"><img src="hero-cali-burrito.png" alt="Cali burrito cut in half" draggable="false" loading="lazy"></figure>
@@ -1714,7 +1714,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       <span class="hl-note" id="wsHalalNote">Ask about our Halal options, or switch this on to see only halal items.</span>
     </div>
 
-    <div class="mn" id="wsMenu" data-view="index">
+    <div class="mn mn-flow" id="wsMenu" data-view="detail">
       <div class="mn-index" id="wsIndex" aria-label="Menu categories"></div>
       <div class="mn-detail">
         <div class="mn-detail-top">
@@ -3864,7 +3864,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       if (WS_FLAVOR_CATS[cat] && !item.variant_name) groupName = item.name;
       var src = item.image_url || (cat === 'Combo Add-ons'
         ? (item.name === 'Combo Fries' ? 'item-fries.jpg' : item.name === 'Combo Water' ? 'item-water.jpg' : 'item-soda.jpg')
-        : 'item-' + wsSlug(groupName || item.name) + '.jpg');
+        : 'item-' + wsSlug(groupName || item.name) + '.jpg?v=2');   // v=2: matching studio photos (Dec 1)
       var whole = /^(Loaded Fries|Bowls|Drinks)$/.test(cat) || /almond kulfi/i.test(groupName || item.name || '');
       var all = cat === 'Wings';   // square wing photos: show the whole picture
       return '<img' + (all ? ' class="fit-all"' : whole ? ' class="fit-whole"' : '') + ' src="' + escHtml(src) + '" alt="" loading="lazy" decoding="async" data-fallback="' + escHtml(ITEM_FALLBACK_PHOTOS[groupName || item.name] || categoryImages[cat] || '') + '" onerror="wsImgFallback(this)">';
@@ -4003,8 +4003,9 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       wsEl('wsRail').innerHTML = wsSections.map(function(sec, i){
         return '<button type="button" class="ws-chip" data-ws-jump="ws-sec-' + i + '">' + escHtml(sec.cat) + '</button>';
       }).join('');
-      menuContainer.innerHTML = wsSections.map(function(sec, i){
-        return '<section class="ws-sec' + (sec.cat === 'Secret Menu' ? ' ws-secret' : '') + '" id="ws-sec-' + i + '" aria-labelledby="ws-sec-' + i + '-t"' + (i === wsCurCat ? '' : ' hidden') + '>' +
+      var flow = wsFlow();
+      menuContainer.innerHTML = wsPopularHtml() + wsSections.map(function(sec, i){
+        return '<section class="ws-sec' + (sec.cat === 'Secret Menu' ? ' ws-secret' : '') + '" id="ws-sec-' + i + '" aria-labelledby="ws-sec-' + i + '-t"' + (flow || i === wsCurCat ? '' : ' hidden') + '>' +
           '<h3 class="ws-sec-title" id="ws-sec-' + i + '-t">' + escHtml(sec.cat) + '</h3>' +
           (sec.cat === 'Secret Menu' ? '<div class="ws-stamp" aria-hidden="true">Classified \u00b7 Platinum eyes only</div>' : '') +
           (categoryDescriptions[sec.cat] ? '<p class="ws-sec-desc">' + escHtml(categoryDescriptions[sec.cat]) + '</p>' : '') +
@@ -4018,6 +4019,25 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       if (window.__wsAfterRender) window.__wsAfterRender();
     }
 
+    // "Most ordered" row at the top of the one-scroll menu: these dishes, if on the menu today.
+    var WS_POPULAR = ['Chicken Shawarma', 'Loaded Fries', 'Cali Burrito', 'Chicken Over Rice'];
+    function wsPopularHtml(){
+      if (!wsFlow()) return '';
+      var picks = [];
+      WS_POPULAR.forEach(function(n){
+        var low = n.toLowerCase(), best = null;
+        Object.keys(wsGroups).forEach(function(k){ var g = wsGroups[k]; if (!best && g.name.toLowerCase().indexOf(low) === 0 && g.items.some(wsAvail)) best = g; });
+        if (best && picks.indexOf(best) < 0) picks.push(best);
+      });
+      if (picks.length < 2) return '';
+      return '<section class="ws-sec ws-popular" aria-labelledby="ws-pop-t"><h3 class="ws-sec-title" id="ws-pop-t">Most ordered</h3>' +
+        '<div class="ws-grid ws-pop-grid">' + picks.map(wsTileHtml).join('') + '</div></section>';
+    }
+    // "Make it a combo" right on the dishes that can be one (fries + a drink).
+    function wsComboHint(g){
+      var up = 0; g.items.forEach(function(i){ var c = Number(i.combo_upcharge); if (c > 0 && (!up || c < up)) up = c; });
+      return up && g.items.some(wsAvail) && wsComboAddons['Combo Fries'] ? '<span class="ws-combo-hint">Make it a combo +' + wsMoney(up) + '</span>' : '';
+    }
     function wsGroupPrice(g){
       var pool = g.items.filter(wsAvail); if (!pool.length) pool = g.items;
       var prices = pool.map(function(i){ return Number(i.price); });
@@ -4036,7 +4056,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
           '<span class="ws-body"><span class="ws-name">' + wsTitle(g) + wsHalalTag(g) + '</span>' +
           (g.items[0].description ? '<span class="ws-blurb">' + escHtml(g.items[0].description) + '</span>' : '') +
           (g.items.length > 1 ? '<span class="ws-sub">' + g.items.length + ' options</span>' : '') +
-          '<span class="ws-price">' + price + '</span></span>' +
+          '<span class="ws-price">' + price + '</span>' + wsComboHint(g) + '</span>' +
         '</button>' +
         '<div class="ws-anchor" data-ws-action="' + escHtml(g.key) + '">' + wsActionHtml(g) + '</div>' +
       '</article>';
@@ -4060,8 +4080,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
     // Keeps tile steppers in step with the cart drawer (called by renderCartUI).
     function refreshTileActions(){
       Object.keys(wsGroups).forEach(function(key){
-        var el = menuContainer.querySelector('.ws-anchor[data-ws-action="' + wsAttr(key) + '"]');
-        if (el) el.innerHTML = wsActionHtml(wsGroups[key]);
+        menuContainer.querySelectorAll('.ws-anchor[data-ws-action="' + wsAttr(key) + '"]').forEach(function(el){ el.innerHTML = wsActionHtml(wsGroups[key]); });
       });
     }
     menuContainer.addEventListener('click', function(e){
@@ -4079,6 +4098,8 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
     // that category's dishes, with tabs to switch and a way back.
     // Desktop: the list stays on the left and the dishes show on the right.
     var wsCurCat = 0, wsActiveChip = null;
+    // One-scroll menu (Dec 1): every category in one list, sticky tabs on top that follow the scroll.
+    function wsFlow(){ var m = wsEl('wsMenu'); return !!(m && m.classList.contains('mn-flow')); }
     function wsSetChip(id){
       if (id === wsActiveChip) return;
       wsActiveChip = id;
@@ -4097,10 +4118,18 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
     }
     function wsShowCat(i, opts){
       opts = opts || {};
-      var secs = menuContainer.querySelectorAll('.ws-sec');
+      var secs = menuContainer.querySelectorAll('.ws-sec:not(.ws-popular)');
       if (!secs.length) return;
       i = Math.max(0, Math.min(i, secs.length - 1));
       wsCurCat = i;
+      if (wsFlow()) {
+        wsSetChip('ws-sec-' + i);
+        if (opts.silent) { wsSpyStart(); return; }
+        var top = secs[i].getBoundingClientRect().top + window.pageYOffset - wsStickyH() - 8;
+        wsSpyHold = Date.now() + 900;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        return;
+      }
       secs.forEach(function(sec, j){ sec.hidden = j !== i; });
       wsEl('wsIndex').querySelectorAll('.mn-row').forEach(function(r, j){
         if (j === i) r.setAttribute('aria-current', 'true'); else r.removeAttribute('aria-current');
@@ -4110,7 +4139,25 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       wsEl('wsMenu').setAttribute('data-view', 'detail');
       wsScrollToMenu(!!opts.force);
     }
+    // Scroll spy for the one-scroll menu: the tab of the category on screen lights up.
+    var wsSpyOn = false, wsSpyHold = 0;
+    function wsStickyH(){ var nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 64; var t = document.querySelector('#wsMenu .mn-detail-top'); return nav + (t ? t.offsetHeight : 0); }
+    function wsSpyStart(){
+      if (wsSpyOn) return; wsSpyOn = true;
+      var tick = false;
+      window.addEventListener('scroll', function(){
+        if (tick) return; tick = true;
+        requestAnimationFrame(function(){
+          tick = false;
+          if (Date.now() < wsSpyHold) return;
+          var secs = menuContainer.querySelectorAll('.ws-sec:not(.ws-popular)'), line = wsStickyH() + 40, cur = 0;
+          secs.forEach(function(sec, j){ if (sec.getBoundingClientRect().top <= line) cur = j; });
+          wsCurCat = cur; wsSetChip('ws-sec-' + cur);
+        });
+      }, { passive: true });
+    }
     function wsShowIndex(){
+      if (wsFlow()) { wsScrollToMenu(true); return; }
       wsEl('wsMenu').setAttribute('data-view', 'index');
       wsScrollToMenu(false);
     }
@@ -4296,7 +4343,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       if (!item || (item.is_available !== false) === available) return;
       item.is_available = available;
       var g = wsGroups[wsGrpKey(item)];
-      if (g) { var tile = menuContainer.querySelector('.ws-tile[data-ws-group="' + wsAttr(g.key) + '"]'); if (tile) tile.outerHTML = wsTileHtml(g); }
+      if (g) menuContainer.querySelectorAll('.ws-tile[data-ws-group="' + wsAttr(g.key) + '"]').forEach(function(tile){ tile.outerHTML = wsTileHtml(g); });
       if (!available && qtyOfItem(id) > 0) {
         cart = cart.filter(function(c){ return c.menu_item_id !== id; });
         wsSyncCombos(); saveCart(); renderCartUI();
@@ -9002,6 +9049,60 @@ body.ev-tab-mode .gp-section, body.ev-qr-mode .gp-section{ display:none !importa
    It stays in the page (hidden) for screen readers and the pickup sheet's wording. */
 .rh .os-slot{ position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; margin:0 !important; }
 @media (max-width:640px){ .rh-copy{ min-height:0 !important; } }
+</style>
+<style id="menuFlowCss">/* One-scroll menu (Dec 1): all categories in one list with sticky tabs that follow
+   the scroll, a "Most ordered" row on top, "Make it a combo" on the dishes,
+   a slimmer Taco Tuesday strip. The matching studio photos sit on #EFE3D2. */
+.mn.mn-flow{ display:block; }
+.mn.mn-flow .mn-index{ display:none !important; }
+.mn.mn-flow .mn-detail{ display:block !important; }
+.mn.mn-flow .mn-detail-top{ display:block !important; position:sticky; top:var(--nav-h); z-index:20; margin:0 -22px; padding:8px 22px; background:rgba(250,246,238,.94); -webkit-backdrop-filter:saturate(180%) blur(14px); backdrop-filter:saturate(180%) blur(14px); border-bottom:1px solid var(--line); }
+.mn.mn-flow .mn-back{ display:none; }
+.mn.mn-flow .ws-rail-inner{ gap:8px; padding:2px 0; }
+.mn.mn-flow .ws-chip{ padding:8px 15px; border:1px solid var(--line); border-radius:999px; font-size:14.5px; font-weight:600; color:var(--ink); background:#fff; border-bottom-width:1px; transition:background .2s, color .2s, border-color .2s; }
+.mn.mn-flow .ws-chip:hover{ border-color:var(--ink); }
+.mn.mn-flow .ws-chip[aria-current="true"]{ background:var(--ink); border-color:var(--ink); color:#fff; }
+.mn.mn-flow .ws-sec{ scroll-margin-top:calc(var(--nav-h) + 70px); padding-top:26px; }
+.mn.mn-flow .ws-sec + .ws-sec{ border-top:1px solid var(--line); margin-top:18px; }
+.mn.mn-flow .ws-sec-title{ font-size:clamp(26px, 3vw, 34px); }
+.mn.mn-flow .ws-photo{ background:#EFE3D2; }
+.mn.mn-flow .ws-photo img:not(.fit-all){ object-position:50% 50%; }
+.ws-combo-hint{ display:block; margin-top:4px; font-size:12.5px; font-weight:600; color:#9a5a12; }
+/* Most ordered: bigger cards */
+.ws-popular .ws-sec-title{ display:flex; align-items:center; gap:8px; }
+.ws-popular .ws-sec-title::before{ content:""; width:10px; height:10px; border-radius:50%; background:#E39B17; box-shadow:0 0 0 4px rgba(227,155,23,.18); }
+@media (min-width:861px){
+  .mn.mn-flow .ws-grid{ grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:30px 22px; }
+  .ws-popular .ws-pop-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  .ws-popular .ws-photo{ aspect-ratio:1 / 1; }
+}
+@media (max-width:860px){
+  /* phone: Most ordered scrolls sideways as big cards */
+  .ws-popular .ws-pop-grid{ display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; margin:10px 0 0; padding:0 0 6px; scrollbar-width:none; }
+  .ws-popular .ws-pop-grid::-webkit-scrollbar{ display:none; }
+  .ws-popular .ws-tile{ flex:0 0 72%; max-width:280px; scroll-snap-align:start; border-bottom:0; }
+  .ws-popular .ws-open{ flex-direction:column; align-items:stretch; padding-right:0 !important; }
+  .ws-popular .ws-photo{ width:100%; height:auto; aspect-ratio:1 / 1; border-radius:20px; }
+  .ws-popular .ws-body{ padding:10px 2px 0; }
+  .ws-popular .ws-blurb{ display:none; }
+  .ws-popular .ws-anchor{ top:auto; bottom:4px; transform:none; }
+}
+/* Slimmer Taco Tuesday strip */
+.taco-banner.tc-on{ display:flex; align-items:center; gap:12px; max-width:none; padding:8px 10px 8px 8px; text-align:left; }
+.taco-banner.tc-on .tc-img{ width:52px; height:52px; border-radius:12px; object-fit:cover; flex:none; }
+.taco-banner.tc-on .tc-body{ flex:1; min-width:0; }
+.taco-banner.tc-on .tc-kicker, .taco-banner.tc-on .tc-note{ display:none; }
+.taco-banner.tc-on .tc-title{ font-size:17px; margin:0; line-height:1.2; }
+.taco-banner.tc-on .tc-deal{ margin:2px 0 0; font-size:14px; }
+.taco-banner.tc-on .tc-go{ flex:none; padding:9px 14px; font-size:14px; }
+@media (max-width:560px){
+  .taco-banner.tc-on{ display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:10px; padding:8px; }
+  .taco-banner.tc-on .tc-img{ width:44px; height:44px; }
+  .taco-banner.tc-on .tc-title{ font-size:15.5px; }
+  .taco-banner.tc-on .tc-deal{ font-size:13px; white-space:nowrap; }
+  .taco-banner.tc-on .tc-deal b{ padding:1px 7px; font-size:13px; }
+  .taco-banner.tc-on .tc-go{ grid-column:auto; width:auto; padding:8px 12px; font-size:13px; white-space:nowrap; }
+}
 </style>
 <style id="truckIn">/* =====================================================================
    THE TRUCK ROLLS IN (Nov 30). Sits right before "Come find the truck".
