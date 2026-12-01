@@ -1518,6 +1518,57 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
 <script src="brand.js" defer></script>
 </head>
 <body>
+<style>/* First-open loading screen (Dec 1). Cream screen with the turning shawarma
+   cone (loader-cone.mp4, Higgsfield) and the logo. It only appears if the top
+   section isn't ready within 0.35 s, so fast loads never see it. */
+#rlLoader{ position:fixed; inset:0; z-index:100000; display:grid; place-items:center; background:#F6EEDF; color:#2A1F16;
+  opacity:0; animation:rlIn .35s ease-out .35s forwards; transition:opacity .45s ease, visibility 0s linear .45s; }
+html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none; pointer-events:none; }
+@keyframes rlIn{ to{ opacity:1; } }
+.rl-in{ display:flex; flex-direction:column; align-items:center; gap:14px; padding:24px; text-align:center; }
+.rl-stage{ position:relative; width:min(220px, 56vw); aspect-ratio:1; }
+.rl-cone{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; opacity:0; transition:opacity .4s;
+  -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 58%, transparent 71%); mask-image:radial-gradient(circle at 50% 50%, #000 58%, transparent 71%); }
+.rl-cone.on{ opacity:1; }
+.rl-logo{ position:absolute; left:50%; top:50%; width:46%; height:46%; transform:translate(-50%,-50%); border-radius:50%; object-fit:cover;
+  box-shadow:0 0 0 6px rgba(200,55,45,.12); animation:rlPulse 1.4s ease-in-out infinite; transition:opacity .3s; }
+.rl-stage.has-cone .rl-logo{ opacity:0; }
+@keyframes rlPulse{ 50%{ box-shadow:0 0 0 14px rgba(200,55,45,.05); transform:translate(-50%,-50%) scale(1.04); } }
+.rl-name{ margin:4px 0 0; font:700 22px/1.1 Georgia, "Times New Roman", serif; letter-spacing:.01em; }
+.rl-line{ margin:0; font:500 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; opacity:.7; }
+.rl-bar{ width:120px; height:3px; border-radius:3px; background:rgba(42,31,22,.12); overflow:hidden; }
+.rl-bar i{ display:block; width:40%; height:100%; border-radius:3px; background:#C8372D; animation:rlBar 1.1s ease-in-out infinite; }
+@keyframes rlBar{ 0%{ transform:translateX(-100%); } 100%{ transform:translateX(250%); } }
+@media (prefers-reduced-motion:reduce){ .rl-logo, .rl-bar i{ animation:none; } }
+</style>
+<div id="rlLoader" role="status" aria-label="Loading Roll-In Shawarma">
+  <div class="rl-in">
+    <div class="rl-stage" id="rlStage">
+      <video class="rl-cone" id="rlCone" muted autoplay loop playsinline preload="auto" aria-hidden="true" src="loader-cone.mp4?v=1"></video>
+      <img class="rl-logo" src="logo.jpg" alt="">
+    </div>
+    <p class="rl-name">Roll-In Shawarma</p>
+    <p class="rl-line">Rolling it up fresh…</p>
+    <div class="rl-bar" aria-hidden="true"><i></i></div>
+  </div>
+</div>
+<script>
+/* Loading screen: done when the first slide of the top section has its picture
+   or video ready (and the page is parsed), or after 4.5 s at most. */
+(function(){
+  var d = document.documentElement, t0 = Date.now(), cone = document.getElementById('rlCone');
+  if (cone) { cone.addEventListener('loadeddata', function(){ cone.classList.add('on'); document.getElementById('rlStage').classList.add('has-cone'); });
+    cone.addEventListener('error', function(){ cone.remove(); }); }
+  function ready(){
+    if (document.readyState === 'loading') return false;
+    var f = document.querySelector('#rhDishes .rh-dish:not([hidden])'); if (!f) return true;
+    var v = f.querySelector('video'); if (v) return v.readyState >= 2 || !!v.error;
+    var i = f.querySelector('img'); return !i || (i.complete && i.naturalWidth > 0) || (i.complete && !i.naturalWidth);
+  }
+  function done(){ d.classList.add('rl-done'); setTimeout(function(){ var l = document.getElementById('rlLoader'); if (l) l.remove(); }, 600); }
+  (function tick(){ if (ready() || Date.now() - t0 > 4500) { setTimeout(done, 120); } else setTimeout(tick, 100); })();
+})();
+</script>
 
 <div id="pwaInstallBanner" class="pwa-install-banner hidden">
   <div class="pwa-install-content">
