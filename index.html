@@ -2319,6 +2319,19 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
         <h2 class="h2">Give the gift of shawarma.</h2>
         <p class="lead">Delivered by email. Perfect for birthdays, coworkers, or just because.</p>
 
+        <!-- Holiday bonus (gift-card-holiday.sql): filled in from gift_offer_info(), hidden outside the offer -->
+        <div class="gx-bonus" id="gxBonus" hidden>
+          <b class="gx-bonus-title" id="gxBonusTitle">Give $50, get $10 for you.</b>
+          <div class="gx-tiers" id="gxTiers"></div>
+          <p class="gx-fine" id="gxBonusFine"></p>
+        </div>
+
+        <div class="gx-tabs" id="gxTabs" role="tablist" hidden>
+          <button type="button" role="tab" aria-selected="true" data-gx="one">One card</button>
+          <button type="button" role="tab" aria-selected="false" data-gx="pack" id="gxPackTab">Office pack</button>
+        </div>
+
+        <div id="gxOne">
         <div class="gift-amount-group" id="giftAmountGroup">
           <button type="button" class="gift-amount-btn" data-amount="25">$25</button>
           <button type="button" class="gift-amount-btn" data-amount="50">$50</button>
@@ -2333,7 +2346,29 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
           </div>
           <label>Message (optional)<textarea id="giftMessage" rows="2" placeholder="Add a personal note..."></textarea></label>
         </div>
+        </div>
 
+        <!-- Office pack: N cards of $15 for 10% off, one email each -->
+        <div id="gxPack" hidden>
+          <div class="gx-pack-deal"><b id="gxPackDeal">10 cards of $15 for $135</b><span id="gxPackSave">You save $15</span></div>
+          <div class="cform">
+            <label>Recipient emails (one per line, <span id="gxPackSize">10</span> per pack)
+              <textarea id="gxPackEmails" rows="5" placeholder="sam@company.com&#10;jordan@company.com&#10;..."></textarea></label>
+            <div class="gx-pack-count" id="gxPackCount">0 emails</div>
+            <label>Message for everyone (optional)<textarea id="gxPackMsg" rows="2" placeholder="Thanks for a great year!"></textarea></label>
+          </div>
+        </div>
+
+        <!-- When it arrives (both kinds) -->
+        <fieldset class="gx-when" id="gxWhen" hidden>
+          <legend>When should it arrive?</legend>
+          <label><input type="radio" name="gxWhen" value="now" checked> Right away</label>
+          <label id="gxXmasOpt"><input type="radio" name="gxWhen" value="xmas"> Christmas morning</label>
+          <label><input type="radio" name="gxWhen" value="date"> Pick a date <input type="date" id="gxDate" aria-label="Send date"></label>
+          <p class="gx-fine" id="gxWhenNote"></p>
+        </fieldset>
+
+        <p class="gx-progress" id="gxProgress" hidden></p>
         <div id="giftCardMsg" class="promo-msg"></div>
         <button type="button" id="addGiftCardBtn" class="btn btn-light">Add gift card to order</button>
       </div>
@@ -3310,7 +3345,7 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
       return cart.reduce(function(sum, c){ return sum + (c.dealOf ? 0 : c.quantity); }, 0);
     }
     function giftCardCartTotal(){
-      return giftCardCart.reduce(function(sum, g){ return sum + g.amount; }, 0);
+      return giftCardCart.reduce(function(sum, g){ return sum + Number(g.price || g.amount); }, 0);
     }
     function giftCardCartCount(){
       return giftCardCart.length;
@@ -3591,8 +3626,8 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
 
         var giftRowsHtml = giftCardCart.map(function(g, idx){
           return '<div class="cart-item-row">' +
-            '<div class="cart-item-info"><div class="cart-item-name">$' + g.amount.toFixed(2) + ' Gift Card</div>' +
-            '<div class="cart-item-price">to ' + escHtml(g.recipientEmail) + '</div></div>' +
+            '<div class="cart-item-info"><div class="cart-item-name">$' + g.amount.toFixed(2) + (g.pack ? ' Office pack card <small>($' + Number(g.price).toFixed(2) + ')</small>' : ' Gift Card') + '</div>' +
+            '<div class="cart-item-price">to ' + escHtml(g.recipientEmail) + (g.deliverOn ? ', arrives ' + escHtml(g.deliverOn) : '') + '</div></div>' +
             '<button type="button" class="cart-qty-btn gift-remove-btn" data-idx="' + idx + '">&times;</button>' +
           '</div>';
         }).join('');
@@ -3615,9 +3650,16 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
         listEl.querySelectorAll('.gift-remove-btn').forEach(function(btn){
           btn.addEventListener('click', function(){
             var idx = parseInt(btn.getAttribute('data-idx'), 10);
-            giftCardCart.splice(idx, 1);
+            var gone = giftCardCart[idx];
+            // An office pack card leaves with its whole pack (packs only work in full sets).
+            if (gone && gone.pack) {
+              var packCards = giftCardCart.filter(function(g){ return g.pack; }), size = window.rollinGiftPackSize || 10;
+              var at = packCards.indexOf(gone), start = Math.floor(at / size) * size, drop = packCards.slice(start, start + size);
+              giftCardCart = giftCardCart.filter(function(g){ return drop.indexOf(g) < 0; });
+            } else giftCardCart.splice(idx, 1);
             saveGiftCardCart();
             renderCartUI();
+            if (window.rollinGiftProgress) window.rollinGiftProgress();
           });
         });
       }
@@ -4860,7 +4902,7 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
       var lines = cart.map(function(c){
         return '<div class="co-item"><span><b>' + c.quantity + '\u00d7</b> ' + escHtml(c.name) + (ingNote(c) ? '<small class="co-item-note">' + escHtml(ingNote(c)) + '</small>' : '') + '</span><span>$' + (c.unitPrice * c.quantity).toFixed(2) + '</span></div>';
       }).concat(giftCardCart.map(function(g){
-        return '<div class="co-item"><span><b>1\u00d7</b> Gift card to ' + escHtml(g.recipientEmail) + '</span><span>$' + g.amount.toFixed(2) + '</span></div>';
+        return '<div class="co-item"><span><b>1\u00d7</b> ' + (g.pack ? 'Office pack card ($' + g.amount.toFixed(2) + ')' : 'Gift card') + ' to ' + escHtml(g.recipientEmail) + (g.deliverOn ? '<small class="co-item-note">Arrives ' + escHtml(g.deliverOn) + '</small>' : '') + '</span><span>$' + Number(g.price || g.amount).toFixed(2) + '</span></div>';
       }));
       document.getElementById('coItemsList').innerHTML = lines.join('');
       var when = cart.length && window.rollinPickup ? window.rollinPickup.label() : '';
@@ -5014,7 +5056,7 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
         totals: totals,
         payload: {
           items: cart.map(function(c){ var o = { menu_item_id: c.menu_item_id, quantity: c.quantity, name: c.name }; if (c.remove && c.remove.length) o.remove = c.remove; if (c.add && c.add.length) o.add = c.add; if (c.note) o.note = c.note; if (c.spice) o.spice = c.spice; if (c.pick) o.pick = c.pick; return o; }),
-          giftCards: giftCardCart.map(function(g){ return { amount: g.amount, recipientName: g.recipientName, recipientEmail: g.recipientEmail, message: g.message }; }),
+          giftCards: giftCardCart.map(function(g){ var o = { amount: g.amount, recipientName: g.recipientName, recipientEmail: g.recipientEmail, message: g.message }; if (g.pack) o.pack = true; if (g.deliverOn) o.deliverOn = g.deliverOn; if (g.style) o.style = g.style; return o; }),
           customerName: name,
           customerEmail: email || undefined,
           notifyEmail: document.getElementById('cartNotifyEmail').checked && !!email,
@@ -5407,10 +5449,136 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
       });
     }
 
+    // ---- Holiday gift card offers (gift-card-holiday.sql): bonus banner,
+    // send date / Christmas morning, office pack. Without the database update
+    // the section works exactly as before (one card, sent right away). ----
+    var gx = { offer: null, mode: 'one' };
+    var gxEl = function(id){ return document.getElementById(id); };
+    function gxMoney(n){ n = Number(n) || 0; return '$' + (n % 1 ? n.toFixed(2) : String(n)); }
+    function gxToday(){ return (gx.offer && gx.offer.today) || new Date().toISOString().slice(0, 10); }
+    function gxYear(){ return gxToday().slice(0, 4); }
+    function gxNiceDate(d){ try { return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month:'short', day:'numeric' }); } catch (e) { return d; } }
+    function gxNiceIso(iso, back){ try { return new Date(Date.parse(iso) - (back || 0)).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric', timeZone:'America/New_York' }); } catch (e) { return ''; } }
+    // The send date picked in "When should it arrive?" (null = right away)
+    function gxWhen(){
+      var w = document.querySelector('input[name="gxWhen"]:checked'), v = w ? w.value : 'now';
+      if (v === 'xmas') return gxYear() + '-12-25';
+      if (v === 'date') { var d = gxEl('gxDate').value; return d && d > gxToday() ? d : null; }
+      return null;
+    }
+    function gxStyle(deliverOn){ return ((deliverOn || gxToday()).slice(5, 7) === '12') ? 'xmas' : null; }
+    function gxTiers(){ var b = gx.offer && gx.offer.bonus; return b && Array.isArray(b.tiers) ? b.tiers.map(function(t){ return [Number(t[0]), Number(t[1])]; }).sort(function(a, c){ return a[0] - c[0]; }) : []; }
+    function gxBonusFor(spend){ var hit = 0; gxTiers().forEach(function(t){ if (spend >= t[0]) hit = t[1]; }); return hit; }
+    // "Add $X more to get a $Y bonus" under the button
+    function gxProgress(){
+      var p = gxEl('gxProgress'); if (!p) return;
+      var tiers = gxTiers(); if (!tiers.length) { p.hidden = true; return; }
+      var spend = giftCardCart.filter(function(g){ return !g.pack; }).reduce(function(t, g){ return t + Number(g.amount); }, 0);
+      var have = gxBonusFor(spend), next = tiers.filter(function(t){ return t[0] > spend; })[0];
+      p.hidden = false;
+      p.innerHTML = have
+        ? 'Your bonus so far: <b>' + gxMoney(have) + '</b>' + (next ? '. Add ' + gxMoney(next[0] - spend) + ' more in gift cards to make it ' + gxMoney(next[1]) + '.' : '.')
+        : 'Add ' + gxMoney(tiers[0][0] - spend) + ' in gift cards to get a ' + gxMoney(tiers[0][1]) + ' bonus for you.';
+    }
+    window.rollinGiftProgress = gxProgress;
+    function gxPackEmails(){
+      return (gxEl('gxPackEmails').value || '').split(/[\s,;]+/).map(function(x){ return x.trim(); }).filter(function(x){ return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x); });
+    }
+    function gxPackCount(){
+      var pk = gx.offer && gx.offer.pack; if (!pk) return;
+      var n = gxPackEmails().length, size = Number(pk.size), packs = Math.floor(n / size);
+      gxEl('gxPackCount').textContent = n + (n === 1 ? ' email' : ' emails') + (n % size ? ' (add ' + (size - n % size) + ' more for a full pack)' : (packs ? ': ' + packs + (packs === 1 ? ' pack, ' : ' packs, ') + gxMoney(packs * size * Number(pk.price)) : ''));
+    }
+    function gxSetMode(m){
+      gx.mode = m;
+      document.querySelectorAll('#gxTabs [data-gx]').forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-gx') === m ? 'true' : 'false'); });
+      gxEl('gxOne').hidden = m !== 'one'; gxEl('gxPack').hidden = m !== 'pack';
+      addGiftCardBtn.textContent = m === 'pack' ? 'Add office pack to order' : 'Add gift card to order';
+      gxEl('giftCardMsg').textContent = '';
+      var vis = gxEl('giftVisualAmt'); if (vis && m === 'pack' && gx.offer && gx.offer.pack) vis.textContent = gxMoney(gx.offer.pack.value);
+    }
+    function gxWhenNote(){
+      var d = gxWhen(), n = gxEl('gxWhenNote'); if (!n) return;
+      n.textContent = d ? 'Arrives ' + gxNiceDate(d) + ' at about 7 AM' + (gxStyle(d) ? ', with our Christmas design.' : '.') + ' The card works as soon as it arrives.'
+                        : (gxStyle(null) ? 'Sent a minute after you pay, with our Christmas design.' : 'Sent a minute after you pay.');
+    }
+    function gxSetup(o){
+      gx.offer = o || null; if (!o) return;
+      var today = gxToday();
+      // When should it arrive?
+      gxEl('gxWhen').hidden = false;
+      var xmasDay = gxYear() + '-12-25';
+      gxEl('gxXmasOpt').hidden = !(today.slice(5, 7) === '12' && today < xmasDay);
+      var di = gxEl('gxDate'); di.min = new Date(Date.parse(today + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);
+      di.max = new Date(Date.parse(today + 'T12:00:00Z') + 90 * 86400000).toISOString().slice(0, 10);
+      di.addEventListener('input', function(){ var r = document.querySelector('input[name="gxWhen"][value="date"]'); if (r) r.checked = true; gxWhenNote(); });
+      document.querySelectorAll('input[name="gxWhen"]').forEach(function(r){ r.addEventListener('change', gxWhenNote); });
+      gxWhenNote();
+      // Holiday bonus banner
+      var b = o.bonus, tiers = gxTiers();
+      if (b && tiers.length) {
+        var mid = tiers[Math.min(1, tiers.length - 1)];
+        gxEl('gxBonusTitle').textContent = 'Give ' + gxMoney(mid[0]) + ', get ' + gxMoney(mid[1]) + ' for you.';
+        gxEl('gxTiers').innerHTML = tiers.map(function(t){ return '<span><b>' + gxMoney(t[0]) + '</b> gets you <b>' + gxMoney(t[1]) + '</b></span>'; }).join('');
+        gxEl('gxBonusFine').textContent = 'Buy gift cards by ' + gxNiceIso(b.offer_until, 1000).replace(/, \d{4}$/, '') + ' and we email you a free bonus code for food orders online or at the kiosk, good ' + gxNiceIso(b.valid_from).replace(/, \d{4}$/, '') + ' to ' + gxNiceIso(b.valid_until, 1000) + '. Office pack cards don’t count toward the bonus.';
+        gxEl('gxBonus').hidden = false;
+        gxProgress();
+      }
+      // Office pack tab
+      var pk = o.pack;
+      if (pk) {
+        window.rollinGiftPackSize = Number(pk.size);
+        gxEl('gxTabs').hidden = false;
+        var full = Number(pk.size) * Number(pk.value), cost = Number(pk.size) * Number(pk.price);
+        gxEl('gxPackDeal').textContent = pk.size + ' cards of ' + gxMoney(pk.value) + ' for ' + gxMoney(cost);
+        gxEl('gxPackSave').textContent = 'You save ' + gxMoney(full - cost) + ' (' + Number(pk.percent_off) + '% off). One email per person.';
+        gxEl('gxPackSize').textContent = pk.size;
+        gxEl('gxPackEmails').addEventListener('input', gxPackCount); gxPackCount();
+        document.querySelectorAll('#gxTabs [data-gx]').forEach(function(t){ t.addEventListener('click', function(){ gxSetMode(t.getAttribute('data-gx')); }); });
+      }
+    }
     var addGiftCardBtn = document.getElementById('addGiftCardBtn');
     if (addGiftCardBtn) {
+      try { sbShared.rpc('gift_offer_info').then(function(r){ if (r && !r.error && r.data) gxSetup(r.data); }, function(){}); } catch (e) {}
       addGiftCardBtn.addEventListener('click', function(){
         var giftMsgEl = document.getElementById('giftCardMsg');
+        giftMsgEl.textContent = '';
+        giftMsgEl.className = 'promo-msg';
+        var deliverOn = gx.offer ? gxWhen() : null;
+        var w = document.querySelector('input[name="gxWhen"]:checked');
+        if (gx.offer && w && w.value === 'date' && !deliverOn) {
+          giftMsgEl.textContent = 'Pick a date after today, or choose Right away.';
+          giftMsgEl.className = 'promo-msg error';
+          return;
+        }
+        var style = gx.offer ? gxStyle(deliverOn) : null;
+
+        // ---- Office pack ----
+        if (gx.mode === 'pack' && gx.offer && gx.offer.pack) {
+          var pk = gx.offer.pack, size = Number(pk.size), emails = gxPackEmails();
+          var inCart = giftCardCart.filter(function(g){ return g.pack; }).length;
+          if (!emails.length || emails.length % size) {
+            giftMsgEl.textContent = 'Office packs come in sets of ' + size + '. You have ' + emails.length + (emails.length === 1 ? ' email.' : ' emails.');
+            giftMsgEl.className = 'promo-msg error';
+            return;
+          }
+          if (giftCardCart.length + emails.length > 40) {
+            giftMsgEl.textContent = 'That’s more than 40 gift cards in one order. Please call us for bigger orders.';
+            giftMsgEl.className = 'promo-msg error';
+            return;
+          }
+          var msg = gxEl('gxPackMsg').value.trim();
+          emails.forEach(function(em){
+            giftCardCart.push({ amount: Number(pk.value), price: Number(pk.price), pack: true, recipientName: null, recipientEmail: em, message: msg || null, deliverOn: deliverOn, style: style });
+          });
+          saveGiftCardCart(); renderCartUI(); gxProgress();
+          giftMsgEl.textContent = (emails.length / size === 1 ? 'Office pack' : (emails.length / size) + ' office packs') + ' added to your order!';
+          giftMsgEl.className = 'promo-msg success';
+          gxEl('gxPackEmails').value = ''; gxEl('gxPackMsg').value = ''; gxPackCount();
+          return;
+        }
+
+        // ---- One card ----
         var recipientName = document.getElementById('giftRecipientName').value.trim();
         var recipientEmail = document.getElementById('giftRecipientEmail').value.trim();
         var message = document.getElementById('giftMessage').value.trim();
@@ -5418,9 +5586,6 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
         var amount = selectedGiftAmount;
         var customVal = giftCustomInput ? parseFloat(giftCustomInput.value) : NaN;
         if (!amount && customVal > 0) amount = customVal;
-
-        giftMsgEl.textContent = '';
-        giftMsgEl.className = 'promo-msg';
 
         if (!amount || amount < 5 || amount > 500) {
           giftMsgEl.textContent = 'Choose an amount between $5 and $500.';
@@ -5432,17 +5597,25 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
           giftMsgEl.className = 'promo-msg error';
           return;
         }
+        if (giftCardCart.length >= 40) {
+          giftMsgEl.textContent = 'That’s the most gift cards for one order. Please check out first.';
+          giftMsgEl.className = 'promo-msg error';
+          return;
+        }
 
         giftCardCart.push({
           amount: amount,
           recipientName: recipientName || null,
           recipientEmail: recipientEmail,
-          message: message || null
+          message: message || null,
+          deliverOn: deliverOn,
+          style: style
         });
         saveGiftCardCart();
         renderCartUI();
+        gxProgress();
 
-        giftMsgEl.textContent = 'Added to cart!';
+        giftMsgEl.textContent = deliverOn ? 'Added! It will arrive ' + gxNiceDate(deliverOn) + '.' : 'Added to cart!';
         giftMsgEl.className = 'promo-msg success';
         document.getElementById('giftRecipientName').value = '';
         document.getElementById('giftRecipientEmail').value = '';
@@ -8540,6 +8713,38 @@ body{ background:var(--bg); color:var(--ink); }
   });
 })();
 </script>
+<style id="giftOffers">/* =====================================================================
+   Holiday gift card offers (Dec 2026): bonus banner, One card / Office pack
+   tabs, "When should it arrive?", bonus progress line.
+   ===================================================================== */
+.gx-bonus{ margin:0 0 20px; padding:16px 18px; border-radius:16px; background:#C8372D; color:#FFF6EA; }
+.gx-bonus-title{ display:block; font-family:var(--display); font-weight:600; font-size:22px; letter-spacing:-.01em; line-height:1.15; }
+.gx-tiers{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.gx-tiers span{ font-size:14px; background:rgba(255,246,234,.16); padding:6px 12px; border-radius:999px; }
+.gx-bonus .gx-fine{ color:rgba(255,246,234,.86); margin-top:10px; }
+.gx-fine{ margin:6px 0 0; font-size:13px; line-height:1.45; color:var(--muted, #8B7E6E); }
+
+.gx-tabs{ display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:5px; margin:0 0 18px; border-radius:14px; background:var(--panel, #F3EADB); }
+.gx-tabs button{ min-height:42px; border:0; border-radius:10px; background:transparent; font:inherit; font-weight:600; color:var(--ink-2, #4A3D31); cursor:pointer; }
+.gx-tabs button[aria-selected="true"]{ background:#fff; color:var(--ink, #241A12); box-shadow:0 1px 3px rgba(42,31,22,.12); }
+.gx-tabs button:focus-visible{ outline:2px solid var(--ink, #241A12); outline-offset:2px; }
+
+.gx-pack-deal{ display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:0 0 14px; }
+.gx-pack-deal b{ font-family:var(--display); font-size:22px; font-weight:600; }
+.gx-pack-deal span{ font-size:14px; color:var(--ink-2, #4A3D31); }
+.gx-pack-count{ margin:-6px 0 12px; font-size:13px; font-weight:600; color:var(--ink-2, #4A3D31); }
+
+.gx-when{ margin:4px 0 14px; padding:0; border:0; }
+.gx-when legend{ padding:0; margin:0 0 8px; font-size:13px; font-weight:600; color:var(--ink-2, #4A3D31); }
+.gx-when > label{ display:flex; align-items:center; gap:10px; min-height:40px; padding:0 12px; margin:0 0 6px; border:1.5px solid var(--line, #E6D9C3); border-radius:12px; font-size:15px; cursor:pointer; flex-wrap:wrap; }
+.gx-when > label[hidden]{ display:none; }
+.gx-when > label:has(input:checked){ border-color:var(--ink, #241A12); }
+.gx-when input[type="radio"]{ accent-color:var(--ink, #241A12); width:18px; height:18px; margin:0; }
+.gx-when input[type="date"]{ margin-left:auto; height:34px; padding:0 8px; border:1.5px solid var(--line, #E6D9C3); border-radius:9px; font:inherit; font-size:14px; background:#fff; color:inherit; }
+
+.gx-progress{ margin:0 0 10px; font-size:14px; color:var(--ink-2, #4A3D31); }
+.gx-progress b{ color:#C8372D; }
+</style>
 <style id="truckIn">/* =====================================================================
    THE TRUCK ROLLS IN (Nov 30). Sits right before "Come find the truck".
    The section is taller than the screen; its inside sticks while you scroll.
