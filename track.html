@@ -41,6 +41,12 @@
 
   /* ---------- Status card ---------- */
   .status{ background:var(--panel); border:1px solid var(--line); border-radius:22px; padding:22px 20px 20px; transition:background .4s ease, border-color .4s ease; }
+  /* Step clips (Dec 1, Higgsfield): ticket printing, chicken on the grill / wrap rolling, bag ready on the window */
+  .stage-clip{ position:relative; margin:-22px -20px 18px; aspect-ratio:16 / 9; border-radius:22px 22px 0 0; overflow:hidden; background:#1a1410; display:none; }
+  .stage-clip.on{ display:block; }
+  .stage-clip video{ width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .5s; }
+  .stage-clip video.show{ opacity:1; }
+  .stage-clip::after{ content:""; position:absolute; inset:auto 0 0 0; height:40%; background:linear-gradient(transparent, rgba(0,0,0,.35)); pointer-events:none; }
   .status .order-label{ font-size:13px; color:var(--muted); font-weight:600; }
   .status .order-no{ font-family:var(--display); font-weight:800; font-size:56px; line-height:0.95; color:var(--white); }
   .status .for{ color:var(--muted); font-size:14px; margin-top:2px; }
@@ -141,6 +147,7 @@
   #proceedToCheckoutBtn, #exploreOtherPaymentsBtn{ border-radius:999px; }
   .w1, .w2{ color:#1a1714 !important; font-family:"Barlow Condensed","Arial Narrow",sans-serif; letter-spacing:0; }
 </style>
+<script src="brand.js" defer></script>
 </head>
 <body>
 <canvas id="confetti" class="hidden" aria-hidden="true"></canvas>
@@ -168,6 +175,7 @@
 
   <div id="tracker" class="hidden">
     <section class="status" id="statusCard" aria-live="polite">
+      <div class="stage-clip" id="stageClip" aria-hidden="true"><video id="stageVid" muted playsinline preload="none"></video></div>
       <div class="order-label">Order</div>
       <div class="order-no" id="orderNo"></div>
       <div class="for" id="orderFor"></div>
@@ -387,6 +395,25 @@
 
     // ---------- confetti (once per order) ----------
     var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Step clips: one short loop per step; "Cooking" alternates the grill and the wrap being rolled.
+    var CLIPS = { received:['track-received.mp4'], preparing:['track-grill.mp4', 'track-rolling.mp4'], ready:['track-ready.mp4'] };
+    var clipKey = null, clipList = [], clipAt = 0;
+    function setClip(stage){
+      var box = $('stageClip'), v = $('stageVid'); if (!box || !v) return;
+      var key = (stage === 'awaiting_payment') ? 'received' : stage;
+      if (key === clipKey) return; clipKey = key;
+      clipList = (!reducedMotion && CLIPS[key]) || []; clipAt = 0;
+      if (!clipList.length) { v.pause(); v.removeAttribute('src'); box.classList.remove('on'); return; }
+      playClip();
+    }
+    function playClip(){
+      var box = $('stageClip'), v = $('stageVid');
+      v.loop = clipList.length === 1; v.classList.remove('show');
+      v.onloadeddata = function(){ box.classList.add('on'); v.classList.add('show'); var p = v.play(); if (p && p.catch) p.catch(function(){}); };
+      v.onerror = function(){ if (clipList.length > 1 && clipAt === 0) { clipList = clipList.slice(1); playClip(); } else box.classList.remove('on'); };
+      v.onended = function(){ if (clipList.length > 1) { clipAt = (clipAt + 1) % clipList.length; playClip(); } };
+      v.src = clipList[clipAt] + '?v=1'; v.load();
+    }
     function launchConfetti(){
       var key = 'rollin_confetti_' + orderId;
       try { if (sessionStorage.getItem(key)) return; sessionStorage.setItem(key, '1'); } catch(e){}
@@ -494,6 +521,7 @@
       card.classList.toggle('is-done', stage === 'picked_up');
       card.classList.toggle('is-canceled', stage === 'canceled');
 
+      setClip(stage);
       var idx = STEP_ORDER.indexOf(stage === 'awaiting_payment' ? 'received' : stage);
       document.querySelectorAll('.steps li').forEach(function(li, i){
         var isDone = idx > i || stage === 'picked_up';
