@@ -1185,6 +1185,49 @@
 </div>
 
 <!-- Supplies to restock (supplies.sql). Set up in the staff portal: Supplies → Set up the kitchen board. -->
+<!-- Checks (ops-pack.sql + ops-station.sql): opening, temperature and closing logs -->
+<div id="checksModal" class="pm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ckTitle">
+  <div class="ck-box">
+    <div class="ck-top">
+      <h2 id="ckTitle">&#9989; Checks</h2>
+      <button type="button" class="ck-who" id="ckWho">Tap to enter your PIN</button>
+      <button type="button" class="pm-x ck-x" id="ckClose" aria-label="Close">&times;</button>
+    </div>
+    <div class="ck-tabs" id="ckTabs" role="tablist" aria-label="Checklist"></div>
+    <div class="ck-body" id="ckBody"></div>
+    <div class="ck-msg" id="ckMsg" role="status"></div>
+    <!-- number pad for a reading -->
+    <div class="ck-sheet hidden" id="ckSheet" role="dialog" aria-modal="true" aria-labelledby="ckSheetTitle">
+      <div class="ck-sheet-in">
+        <div class="ck-sheet-head"><b id="ckSheetTitle"></b><small id="ckSheetRange"></small></div>
+        <div class="ck-read" id="ckRead"><span id="ckVal">&nbsp;</span><em id="ckUnit"></em></div>
+        <div class="ck-keys" id="ckKeys"></div>
+        <div class="ck-sheet-btns"><button type="button" class="ck-cancel" id="ckSheetCancel">Cancel</button><button type="button" class="ck-save" id="ckSheetSave">Save</button></div>
+      </div>
+    </div>
+    <!-- out of range: what was done -->
+    <div class="ck-sheet hidden" id="ckFix" role="dialog" aria-modal="true" aria-labelledby="ckFixTitle">
+      <div class="ck-sheet-in ck-fix-in">
+        <div class="ck-fix-head"><b id="ckFixTitle"></b><small>What did you do about it? The list can&rsquo;t be finished until this is filled in.</small></div>
+        <div class="ck-fix-picks" id="ckFixPicks"></div>
+        <input type="text" id="ckFixOther" maxlength="200" placeholder="Or type what you did" aria-label="What you did">
+        <div class="ck-sheet-btns"><button type="button" class="ck-cancel" id="ckFixLater">Later</button><button type="button" class="ck-save" id="ckFixSave">Save note</button></div>
+      </div>
+    </div>
+    <!-- PIN -->
+    <div class="ck-sheet hidden" id="ckPin" role="dialog" aria-modal="true" aria-labelledby="ckPinTitle">
+      <div class="ck-sheet-in ck-pin-in">
+        <b id="ckPinTitle">Who&rsquo;s checking?</b>
+        <p>Your clock-in PIN. It stays on for 10 minutes so you can do the whole list.</p>
+        <div class="ci-dots" id="ckPinDots"><i></i><i></i><i></i><i></i></div>
+        <div class="ci-err" id="ckPinErr" role="alert"></div>
+        <div class="ci-pad" id="ckPinPad"></div>
+        <button type="button" class="ci-cancel" id="ckPinCancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="suppliesModal" class="pm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="supTitle">
   <div class="sup-box">
     <div class="sup-top">
@@ -1245,6 +1288,7 @@
       <button type="button" id="statsBtn" class="kh-grouped" title="Today’s numbers (manager PIN)" aria-label="Today’s numbers">📊</button>
       <button type="button" id="tkSizeBtn" class="kh-grouped" title="Ticket text size" aria-label="Ticket text size">A</button>
       <button type="button" id="kioskOrdersBtn" class="kh-grouped" title="Kiosk orders on / off" aria-label="Kiosk orders">&#128421;</button>
+      <button type="button" id="checksBtn" class="hidden" title="Opening, temperature and closing checks" aria-label="Checks">&#9989;<span class="gl"> Checks</span><span class="ck-badge zero" id="checksBadge"></span></button>
       <button type="button" id="suppliesBtn" title="Supplies to restock" aria-label="Supplies">&#128230;<span class="gl"> Supplies</span><span class="nd-count zero" id="suppliesCount">0</span></button>
       <button type="button" id="lockBtn" class="kh-lock" title="Lock the board" aria-label="Lock">&#128274;</button>
     </div>
@@ -4770,6 +4814,322 @@
     load: load, open: openSheet
   };
 })();
+</script>
+<style id="checks-css">  /* Checks on the kitchen tablet (ops-station.sql) */
+  #checksBtn{ position:relative; font-size:15px; font-weight:700; padding:9px 15px; border:1px solid var(--line); border-radius:100px; white-space:nowrap; }
+  .kh.c4 #checksBtn .gl{ display:none; }
+  #checksBtn.ck-due{ background:#3a0d0b; border-color:#ff453a; color:#fff; animation:ckPulse 2s ease-in-out infinite; }
+  @keyframes ckPulse{ 50%{ box-shadow:0 0 0 4px rgba(255,69,58,.35); } }
+  @media (prefers-reduced-motion: reduce){ #checksBtn.ck-due{ animation:none; } }
+  .ck-badge{ display:inline-block; min-width:22px; height:22px; margin-left:6px; padding:0 6px; border-radius:99px; background:#3a3a3c; color:#fff; font-size:12.5px; font-weight:800; line-height:22px; text-align:center; }
+  .ck-badge.alert{ background:#ff453a; }
+  .ck-badge.zero{ display:none; }
+
+  .ck-box{ position:relative; width:min(1100px, 100%); height:min(92vh, 860px); display:flex; flex-direction:column; background:#1c1c1e; border:1px solid #2c2c2e; border-radius:22px; color:var(--white); text-align:left; overflow:hidden; }
+  .ck-top{ display:flex; align-items:center; gap:14px; padding:16px 20px 10px; }
+  .ck-top h2{ font-family:var(--kds-font); font-size:30px; font-weight:800; margin:0; flex:1; }
+  .ck-top .ck-x{ position:static; flex:none; }
+  .ck-who{ min-height:50px; padding:0 18px; border-radius:14px; background:#2c2c2e; color:#ffd60a; font-size:17px; font-weight:800; display:inline-flex; align-items:center; gap:10px; }
+  .ck-who.on{ color:#fff; }
+  .ck-who small{ color:#8e8e93; font-size:14px; font-weight:700; }
+  .ck-av{ width:32px; height:32px; border-radius:50%; background:#ffd60a; color:#2a2200; display:grid; place-items:center; font-size:16px; }
+  .ck-tabs{ display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px; padding:4px 20px 12px; border-bottom:1px solid #2c2c2e; }
+  .ck-tabs button{ min-height:66px; padding:8px 16px; border-radius:16px; background:#2c2c2e; color:var(--cream); text-align:left; border:2px solid transparent; display:flex; flex-direction:column; justify-content:center; gap:2px; }
+  .ck-tabs b{ font-size:19px; font-weight:800; }
+  .ck-tabs small{ font-size:14px; font-weight:700; color:#8e8e93; }
+  .ck-tabs .ok small{ color:#30d158; } .ck-tabs .mid small{ color:#ff9f0a; } .ck-tabs .bad small{ color:#ff453a; }
+  .ck-tabs button.on{ background:#fff; color:#000; }
+  .ck-tabs button.on small{ color:#3a3a3c; } .ck-tabs button.on.bad{ border-color:#ff453a; } .ck-tabs button.on.bad small{ color:#d70015; }
+  .ck-body{ flex:1; overflow-y:auto; padding:14px 20px 20px; }
+  .ck-head{ display:flex; align-items:center; gap:16px; margin-bottom:12px; }
+  .ck-head p{ flex:1; margin:0; color:#aeaeb2; font-size:15px; }
+  .ck-prog{ font-size:15px; color:#8e8e93; white-space:nowrap; text-align:right; }
+  .ck-prog b{ font-size:26px; color:#fff; }
+  .ck-prog span{ display:block; width:120px; height:6px; border-radius:6px; background:#3a3a3c; margin-top:4px; overflow:hidden; }
+  .ck-prog i{ display:block; height:100%; background:#30d158; }
+  .ck-rounds{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .ck-rounds button{ min-height:44px; padding:0 16px; border-radius:99px; background:#2c2c2e; color:var(--cream); font-size:15px; font-weight:700; border:2px solid transparent; }
+  .ck-rounds button.on{ border-color:#fff; color:#fff; }
+  .ck-rounds .ck-newround{ border:2px dashed #ffd60a; color:#ffd60a; background:none; }
+  .ck-rounds .ck-newround.now{ border:0; background:#ff453a; color:#fff; font-weight:800; }
+  .ck-steps{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  .ck-step{ min-height:78px; padding:12px 16px; border-radius:16px; background:#2c2c2e; border:2px solid #2c2c2e; color:#fff; text-align:left; display:flex; align-items:center; gap:14px; }
+  .ck-step:active{ background:#3a3a3c; }
+  .ck-l{ flex:1; min-width:0; display:grid; gap:3px; }
+  .ck-l b{ font-size:18px; font-weight:800; line-height:1.2; }
+  .ck-l small{ font-size:13.5px; font-weight:600; color:#8e8e93; }
+  .ck-l small i{ color:#ff453a; font-style:normal; font-weight:800; }
+  .ck-tick{ flex:none; width:40px; height:40px; border-radius:12px; border:3px solid #636366; display:grid; place-items:center; font-size:24px; font-weight:900; }
+  .ck-val{ flex:none; font-family:var(--kds-font); font-size:34px; font-weight:800; line-height:1; }
+  .ck-val em{ font-style:normal; font-size:18px; color:#8e8e93; margin-left:2px; }
+  .ck-enter{ font-family:inherit; font-size:15px; font-weight:800; color:#ffd60a; border:2px solid #ffd60a; border-radius:12px; padding:9px 14px; display:inline-block; }
+  .ck-step.done{ background:#0f3d1c; border-color:#30d158; }
+  .ck-step.done .ck-tick{ background:#30d158; border-color:#30d158; color:#00240c; }
+  .ck-step.done .ck-l small{ color:#8fe3a8; }
+  .ck-step.bad{ background:#3a0d0b; border-color:#ff453a; }
+  .ck-step.bad .ck-val{ color:#ff6961; }
+  .ck-step.fixed{ background:#3a2a00; border-color:#ff9f0a; }
+  .ck-step.fixed .ck-l small{ color:#ffd38a; }
+  .ck-done{ margin-top:14px; padding:14px 16px; border-radius:14px; background:#0f3d1c; color:#30d158; font-size:17px; font-weight:800; }
+  .ck-empty{ color:#8e8e93; font-size:17px; }
+  .ck-msg{ min-height:0; padding:0 20px; font-size:15px; font-weight:700; color:#30d158; }
+  .ck-msg:not(:empty){ padding:10px 20px 14px; }
+  .ck-msg.bad{ color:#ff453a; }
+
+  /* sheets inside the box */
+  .ck-sheet{ position:absolute; inset:0; z-index:5; background:rgba(0,0,0,.7); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .ck-sheet.hidden{ display:none; }
+  .ck-sheet-in{ width:min(440px, 100%); background:#1c1c1e; border:1px solid #3a3a3c; border-radius:22px; padding:20px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+  .ck-sheet-head{ display:grid; gap:4px; margin-bottom:10px; }
+  .ck-sheet-head b{ font-size:22px; font-weight:800; }
+  .ck-sheet-head small{ font-size:15px; font-weight:700; color:#aeaeb2; }
+  .ck-read{ display:flex; align-items:baseline; justify-content:center; gap:4px; height:92px; border-radius:16px; background:#000; border:3px solid #3a3a3c; margin-bottom:12px; padding-top:6px; }
+  .ck-read span{ font-family:var(--kds-font); font-size:70px; font-weight:800; line-height:1; }
+  .ck-read em{ font-style:normal; font-size:26px; color:#8e8e93; font-weight:700; }
+  .ck-read.ok{ border-color:#30d158; } .ck-read.ok span{ color:#30d158; }
+  .ck-read.out{ border-color:#ff453a; } .ck-read.out span{ color:#ff453a; }
+  .ck-keys{ display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; }
+  .ck-keys button{ height:64px; border-radius:16px; background:#2c2c2e; color:#fff; font-size:28px; font-weight:700; }
+  .ck-keys button:active{ background:#48484a; }
+  .ck-keys .wide{ grid-column:1 / -1; height:52px; font-size:22px; color:#aeaeb2; }
+  .ck-sheet-btns{ display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-top:12px; }
+  .ck-cancel{ height:58px; border-radius:16px; border:1px solid #3a3a3c; background:none; color:#aeaeb2; font-size:18px; font-weight:800; }
+  .ck-save{ height:58px; border-radius:16px; background:#30d158; color:#00240c; font-size:20px; font-weight:900; }
+  .ck-fix-in{ width:min(560px, 100%); border-color:#ff453a; }
+  .ck-fix-head{ display:grid; gap:6px; margin-bottom:14px; }
+  .ck-fix-head b{ font-size:21px; font-weight:800; color:#ff6961; }
+  .ck-fix-head small{ font-size:15px; color:#aeaeb2; font-weight:600; }
+  .ck-fix-picks{ display:grid; gap:8px; margin-bottom:10px; }
+  .ck-fix-picks button{ min-height:56px; padding:0 16px; border-radius:14px; background:#2c2c2e; color:#fff; font-size:17px; font-weight:800; text-align:left; }
+  .ck-fix-picks button:active{ background:#48484a; }
+  #ckFixOther{ width:100%; box-sizing:border-box; height:54px; border-radius:14px; border:2px solid #3a3a3c; background:#000; color:#fff; font-size:17px; padding:0 14px; }
+  .ck-pin-in{ width:min(380px, 100%); text-align:center; }
+  .ck-pin-in > b{ font-size:22px; }
+  .ck-pin-in p{ color:#aeaeb2; font-size:14px; margin:8px 0 14px; }
+  @media (max-width:760px){ .ck-steps{ grid-template-columns:1fr; } .ck-top h2{ font-size:24px; } }
+</style>
+<script id="checks-js">  // ---------------- Checks (ops-pack.sql + ops-station.sql) ----------------
+  // Opening, temperature and closing checks on the kitchen tablet. Whoever taps
+  // enters their clock-in PIN once (kept 10 minutes), so the log has their name.
+  // Readings use a big number pad; anything outside the safe range asks what
+  // was done about it. The button turns red when a temperature check is due.
+  (function(){
+    var $ = function(id){ return document.getElementById(id); };
+    if (!$('checksBtn')) return;
+    var TZ = 'America/New_York', KEEP = 10 * 60 * 1000;
+    var st = { data: null, pick: null, round: null, who: null, pin: '', pinAt: 0, pending: null, sheet: null, val: '', msgT: null };
+    var FIX = {
+      cold: ['Moved food to another cooler', 'Threw out food over 41°F for 4+ hours', 'Closed the door / lid and re-checked', 'Adjusted the thermostat, will re-check in 30 min', 'Called for repair'],
+      hot: ['Reheated to 165°F', 'Threw it out', 'Turned the heat up, will re-check in 30 min'],
+      cook: ['Kept cooking until it reached 165°F', 'Threw it out'],
+      other: ['Fixed it', 'Told the manager']
+    };
+    function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+    function clock(ts){ return ts ? new Date(ts).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }) : ''; }
+    function num(v){ return Math.round(Number(v) * 10) / 10; }
+    function hourNow(){ return +new Date().toLocaleString('en-US', { timeZone: TZ, hour: 'numeric', hour12: false }); }
+    function range(s){
+      var u = s.unit || '';
+      if (s.min != null && s.max != null) return 'Safe: ' + num(s.min) + '–' + num(s.max) + ' ' + u;
+      if (s.max != null) return 'Safe: ' + num(s.max) + u + (u === '°F' ? ' or colder' : ' or less');
+      if (s.min != null) return 'Safe: ' + num(s.min) + u + (u === '°F' ? ' or hotter' : ' or more');
+      return '';
+    }
+    function say(t, bad){ var m = $('ckMsg'); m.textContent = t || ''; m.className = 'ck-msg' + (bad ? ' bad' : ''); clearTimeout(st.msgT); if (t) st.msgT = setTimeout(function(){ m.textContent = ''; }, bad ? 6000 : 3000); }
+    function list(){ return st.data && st.data.lists.filter(function(l){ return l.key === st.pick; })[0]; }
+    function runOf(l){ var r = l.runs || []; if (!r.length) return null; if (l.repeat && st.round) { var f = r.filter(function(x){ return x.id === st.round; })[0]; if (f) return f; } return r[r.length - 1]; }
+    function unfixed(r){ return Object.keys(r.steps).filter(function(k){ return !r.steps[k].ok && !r.steps[k].note; }).length; }
+    function tempsDue(l){
+      var runs = l.runs || []; if (!l.every_min) return null;
+      if (!runs.length) return null;
+      return new Date(new Date(runs[runs.length - 1].started_at).getTime() + l.every_min * 60000);
+    }
+
+    // ---------- loading + toolbar badge ----------
+    function load(){
+      return sb.rpc('ops_today').then(function(res){
+        if (res.error) { if (/does not exist|could not find|schema cache/i.test(res.error.message || '')) $('checksBtn').classList.add('hidden'); return; }
+        st.data = res.data; $('checksBtn').classList.remove('hidden'); badge();
+        if (!$('checksModal').classList.contains('hidden')) paint();
+      }, function(){});
+    }
+    function status(){
+      var d = st.data, h = hourNow(), out = { alert: false, text: '' }; if (!d) return out;
+      var open = d.lists.filter(function(l){ return l.key === 'open'; })[0], temps = d.lists.filter(function(l){ return l.repeat; })[0];
+      var flags = d.lists.reduce(function(n, l){ return n + (l.runs || []).reduce(function(m, r){ return m + unfixed(r); }, 0); }, 0);
+      if (flags) return { alert: true, text: '!' };
+      if (open && !(open.runs || []).some(function(r){ return r.done_at; }) && h >= 10 && h < 22) return { alert: true, text: 'Due' };
+      if (temps) { var due = tempsDue(temps); if ((due && due < new Date()) || (!due && (temps.runs || []).length === 0 && h >= 12 && h < 22)) return { alert: true, text: 'Due' }; }
+      var left = d.lists.filter(function(l){ return !l.repeat && !(l.runs || []).some(function(r){ return r.done_at; }); }).length;
+      return { alert: false, text: left ? String(left) : '' };
+    }
+    function badge(){
+      var s = status(), b = $('checksBadge');
+      b.textContent = s.text; b.classList.toggle('zero', !s.text); b.classList.toggle('alert', s.alert);
+      $('checksBtn').classList.toggle('ck-due', s.alert);
+    }
+
+    // ---------- who ----------
+    function haveWho(){ return st.who && Date.now() - st.pinAt < KEEP; }
+    function paintWho(){
+      var w = $('ckWho');
+      if (haveWho()) { w.innerHTML = '<span class="ck-av">' + esc(st.who.charAt(0)) + '</span>' + esc(st.who) + ' <small>Switch</small>'; w.classList.add('on'); }
+      else { st.who = null; st.pin = ''; w.textContent = 'Tap to enter your PIN'; w.classList.remove('on'); }
+    }
+    function needWho(then){ if (haveWho()) { st.pinAt = Date.now(); then(); } else { st.pending = then; openPin(); } }
+    var pinEntered = '';
+    function openPin(){ pinEntered = ''; dots(); $('ckPinErr').textContent = ''; show('ckPin'); }
+    function dots(){ [].forEach.call($('ckPinDots').children, function(d, i){ d.classList.toggle('f', i < pinEntered.length); }); }
+    function tryPin(){
+      var pin = pinEntered;
+      sb.rpc('ops_station_who', { p_pin: pin }).then(function(res){
+        if (res.error || !res.data || res.data.error) {
+          $('ckPinErr').textContent = res.error ? (/locked|too many/i.test(res.error.message) ? res.error.message : 'Could not check the PIN') : 'Wrong PIN';
+          pinEntered = ''; dots(); return;
+        }
+        st.who = res.data.name; st.pin = pin; st.pinAt = Date.now(); paintWho(); hide('ckPin');
+        var p = st.pending; st.pending = null; if (p) p();
+      }, function(){ $('ckPinErr').textContent = 'No connection'; pinEntered = ''; dots(); });
+    }
+
+    // ---------- sheets ----------
+    function show(id){ ['ckSheet', 'ckFix', 'ckPin'].forEach(function(x){ $(x).classList.toggle('hidden', x !== id); }); }
+    function hide(id){ $(id).classList.add('hidden'); }
+
+    // ---------- painting ----------
+    function defaultPick(){
+      var d = st.data, h = hourNow();
+      var open = d.lists.filter(function(l){ return l.key === 'open'; })[0];
+      if (open && !(open.runs || []).some(function(r){ return r.done_at; }) && h < 15) return 'open';
+      if (h >= 19 && d.lists.some(function(l){ return l.key === 'close'; })) return 'close';
+      var t = d.lists.filter(function(l){ return l.repeat; })[0]; return t ? t.key : d.lists[0].key;
+    }
+    function paint(){
+      var d = st.data; if (!d || !d.lists.length) { $('ckBody').innerHTML = '<p class="ck-empty">No checklists set up yet. Add them in the staff portal.</p>'; return; }
+      if (!st.pick || !list()) st.pick = defaultPick();
+      paintWho();
+      $('ckTabs').innerHTML = d.lists.map(function(l){
+        var runs = l.runs || [], done = !l.repeat && runs.some(function(r){ return r.done_at; }), bad = runs.some(function(r){ return unfixed(r); });
+        var due = l.repeat ? tempsDue(l) : null, late = l.repeat && due && due < new Date();
+        var sub = bad ? 'Needs a note' : done ? 'Done ' + clock(runs.filter(function(r){ return r.done_at; })[0].done_at) : l.repeat ? (late ? 'Due now' : due ? 'Next ' + clock(due) : 'Not started') : runs.length ? 'In progress' : 'To do';
+        var cls = (l.key === st.pick ? 'on ' : '') + (bad || late ? 'bad' : done ? 'ok' : runs.length ? 'mid' : '');
+        return '<button type="button" role="tab" aria-selected="' + (l.key === st.pick) + '" data-ck="' + esc(l.key) + '" class="' + cls + '"><b>' + esc(l.name) + '</b><small>' + esc(sub) + '</small></button>';
+      }).join('');
+      var l = list(), run = runOf(l), got = run ? run.steps : {}, n = l.steps.filter(function(s){ return got[s.id]; }).length;
+      var h = '<div class="ck-head"><p>' + esc(l.hint || '') + '</p><div class="ck-prog"><b>' + n + '</b>/' + l.steps.length + '<span><i style="width:' + (l.steps.length ? Math.round(n * 100 / l.steps.length) : 0) + '%"></i></span></div></div>';
+      if (l.repeat) {
+        var runs = l.runs || [];
+        h += '<div class="ck-rounds">' + runs.map(function(r, i){ return '<button type="button" data-round="' + r.id + '" class="' + (run && run.id === r.id ? 'on' : '') + '">Round ' + (i + 1) + ' · ' + clock(r.started_at) + '</button>'; }).join('') +
+          (runs.some(function(r){ return r.id === '__new'; }) ? '' : (function(){ var due = tempsDue(l), late = due && due < new Date();
+            return '<button type="button" class="ck-newround' + (late || !runs.length ? ' now' : '') + '" data-newround="1">' + (late ? '+ Start round ' + (runs.length + 1) + ' (due now)' : !runs.length ? '+ Start the first check' : '+ New round') + '</button>'; })()) + '</div>';
+      }
+      h += '<div class="ck-steps">';
+      l.steps.forEach(function(s){
+        var g = got[s.id], cls = g ? (g.ok ? 'done' : g.note ? 'fixed' : 'bad') : '';
+        var right = s.kind === 'check' ? '<span class="ck-tick" aria-hidden="true">' + (g ? '✓' : '') + '</span>'
+          : '<span class="ck-val">' + (g && g.value != null ? num(g.value) + '<em>' + esc(s.unit || '') + '</em>' : '<span class="ck-enter">Enter</span>') + '</span>';
+        h += '<button type="button" class="ck-step ' + cls + '" data-step="' + s.id + '" data-kind="' + s.kind + '">' +
+          '<span class="ck-l"><b>' + esc(s.label) + '</b><small>' + (g ? esc(g.by || '') + ' · ' + clock(g.at) + (g.note ? ' · ' + esc(g.note) : !g.ok ? ' · <i>needs a note</i>' : '') : esc(range(s))) + '</small></span>' + right + '</button>';
+      });
+      h += '</div>';
+      if (run && run.done_at) h += '<div class="ck-done">✓ Done by ' + esc(run.done_by || '') + ' at ' + clock(run.done_at) + '</div>';
+      $('ckBody').innerHTML = h;
+    }
+
+    // ---------- saving ----------
+    function save(args){
+      var l = list(), run = runOf(l);
+      args.p_pin = st.pin; args.p_list = l.key;
+      if (run && run.id === '__new') args.p_new_round = true; else if (run) args.p_run = run.id;
+      return sb.rpc('ops_station_save', args).then(function(res){
+        if (res.error) { say(res.error.message, true); return null; }
+        if (res.data && res.data.error) { st.who = null; paintWho(); say('PIN not accepted. Enter it again.', true); return null; }
+        if (l.repeat) st.round = res.data.run.id;
+        return load().then(function(){ return res.data; });
+      }, function(){ say('No connection. Try again.', true); return null; });
+    }
+    function tick(s){
+      var l = list(), run = runOf(l), g = run && run.steps[s.id];
+      needWho(function(){ save({ p_step: s.id, p_clear: !!g }); });
+    }
+    // number pad
+    function openPad(s){
+      var l = list(), run = runOf(l), g = run && run.steps[s.id];
+      st.sheet = s; st.val = g && g.value != null ? String(num(g.value)) : '';
+      $('ckSheetTitle').textContent = s.label; $('ckSheetRange').textContent = range(s); $('ckUnit').textContent = s.unit || '';
+      padPaint(); show('ckSheet');
+    }
+    function padPaint(){
+      var s = st.sheet, v = st.val, n = Number(v), out = v !== '' && v !== '-' && !isNaN(n) && ((s.min != null && n < s.min) || (s.max != null && n > s.max));
+      $('ckVal').textContent = v || ' '; $('ckRead').classList.toggle('out', !!out); $('ckRead').classList.toggle('ok', v !== '' && !out && !isNaN(n));
+    }
+    function padKey(k){
+      if (k === '⌫') st.val = st.val.slice(0, -1);
+      else if (k === '−') st.val = st.val.charAt(0) === '-' ? st.val.slice(1) : '-' + st.val;
+      else if (k === '.') { if (st.val.indexOf('.') < 0) st.val += (st.val === '' || st.val === '-' ? '0' : '') + '.'; }
+      else if (st.val.replace(/[-.]/g, '').length < 5) st.val += k;
+      padPaint();
+    }
+    function padSave(){
+      var s = st.sheet, v = Number(st.val); if (st.val === '' || isNaN(v)) return;
+      needWho(function(){
+        save({ p_step: s.id, p_value: v }).then(function(r){
+          if (!r) return;
+          if (r.needs_note) openFix(s, v); else { hide('ckSheet'); say(s.label + ' saved' + (r.ok ? '.' : '')); nextReading(s); }
+        });
+      });
+    }
+    // after a reading, jump to the next empty reading in the list
+    function nextReading(s){
+      var l = list(), run = runOf(l), got = run ? run.steps : {}, idx = l.steps.indexOf(l.steps.filter(function(x){ return x.id === s.id; })[0]);
+      for (var i = idx + 1; i < l.steps.length; i++) { var x = l.steps[i]; if (x.kind !== 'check' && !got[x.id]) { openPad(x); return; } if (x.kind === 'check' && !got[x.id]) return; }
+    }
+    // fix note
+    function openFix(s, v){
+      st.sheet = s; st.fixVal = v;
+      var kind = s.unit === '°F' ? (s.max != null ? 'cold' : /grill|internal|cook/i.test(s.label) ? 'cook' : 'hot') : 'other';
+      $('ckFixTitle').textContent = s.label + ' read ' + num(v) + (s.unit || '') + '. ' + range(s) + '.';
+      $('ckFixPicks').innerHTML = FIX[kind].map(function(t){ return '<button type="button" data-fix="' + esc(t) + '">' + esc(t) + '</button>'; }).join('');
+      $('ckFixOther').value = ''; show('ckFix');
+    }
+    function fixSave(note){
+      var s = st.sheet; note = (note || '').trim(); if (!note) { $('ckFixOther').focus(); return; }
+      needWho(function(){ save({ p_step: s.id, p_value: st.fixVal, p_note: note }).then(function(r){ if (r) { hide('ckFix'); say('Note saved.'); } }); });
+    }
+
+    // ---------- wiring ----------
+    $('ckPinPad').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', ''].map(function(k){ return k ? '<button type="button" data-k="' + k + '">' + k + '</button>' : '<span></span>'; }).join('');
+    $('ckKeys').innerHTML = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '−', '0', '.', '⌫'].map(function(k){ return '<button type="button" data-k="' + k + '"' + (k === '⌫' ? ' class="wide"' : '') + '>' + k + '</button>'; }).join('');
+    $('checksBtn').addEventListener('click', function(){ st.round = null; st.pick = null; $('checksModal').classList.remove('hidden'); paint(); load(); });
+    $('ckClose').addEventListener('click', function(){ $('checksModal').classList.add('hidden'); ['ckSheet', 'ckFix', 'ckPin'].forEach(hide); });
+    $('ckWho').addEventListener('click', function(){ st.pending = null; openPin(); });
+    $('ckTabs').addEventListener('click', function(e){ var b = e.target.closest('[data-ck]'); if (!b) return; st.pick = b.getAttribute('data-ck'); st.round = null; paint(); });
+    $('ckBody').addEventListener('click', function(e){
+      var b = e.target.closest('[data-round]'); if (b) { st.round = b.getAttribute('data-round'); paint(); return; }
+      if (e.target.closest('[data-newround]')) { var l = list(); l.runs = (l.runs || []).filter(function(r){ return r.id !== '__new'; }).concat([{ id: '__new', started_at: new Date().toISOString(), steps: {} }]); st.round = '__new'; paint(); return; }
+      var s = e.target.closest('[data-step]'); if (!s) return;
+      var step = list().steps.filter(function(x){ return x.id === s.getAttribute('data-step'); })[0];
+      var run = runOf(list()), g = run && run.steps[step.id];
+      if (g && !g.ok && !g.note) { openFix(step, g.value); return; }
+      if (step.kind === 'check') tick(step); else openPad(step);
+    });
+    $('ckPinPad').addEventListener('click', function(e){
+      var b = e.target.closest('[data-k]'); if (!b) return; var k = b.getAttribute('data-k');
+      if (k === '⌫') pinEntered = pinEntered.slice(0, -1); else if (pinEntered.length < 4) pinEntered += k;
+      dots(); if (pinEntered.length === 4) tryPin();
+    });
+    $('ckPinCancel').addEventListener('click', function(){ st.pending = null; hide('ckPin'); });
+    $('ckKeys').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (b) padKey(b.getAttribute('data-k')); });
+    $('ckSheetCancel').addEventListener('click', function(){ hide('ckSheet'); });
+    $('ckSheetSave').addEventListener('click', padSave);
+    $('ckFixPicks').addEventListener('click', function(e){ var b = e.target.closest('[data-fix]'); if (b) fixSave(b.getAttribute('data-fix')); });
+    $('ckFixSave').addEventListener('click', function(){ fixSave($('ckFixOther').value); });
+    $('ckFixLater').addEventListener('click', function(){ hide('ckFix'); say('Still needs a note. It’s marked in red.', true); });
+    // forget who after 10 minutes, and when the board is locked
+    setInterval(function(){ if (st.who && !haveWho()) paintWho(); badge(); }, 30000);
+    var lock = $('lockBtn'); if (lock) lock.addEventListener('click', function(){ st.who = null; st.pin = ''; });
+    load(); setInterval(function(){ if (!document.hidden) load(); }, 60000);
+  })();
 </script>
 
 <script>
