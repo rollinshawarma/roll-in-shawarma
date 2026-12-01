@@ -1676,7 +1676,7 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
 
 <!-- Scroll-driven sauce pour (Higgsfield video). The sauce pours as you scroll past it, right after
      the menu, and the bowl is full by the time the section ends. Stays hidden until sauce-pour.mp4 loads. -->
-<section id="sauce" class="sp member-hide" aria-label="Our signature white sauce" hidden>
+<section id="sauce" class="sp member-hide" data-video="sauce-pour.mp4?v=1" aria-label="Our signature white sauce" hidden>
   <div class="sp-pin">
     <div class="sp-wrap">
       <div class="sp-copy">
@@ -1769,6 +1769,23 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
       <img src="item-cali-burrito-tandoori.jpg" alt="Tandoori Cali Burrito" loading="lazy">
       <img src="item-cali-burrito-signature.jpg" alt="Signature Cali Burrito" loading="lazy">
       <span class="fl-count" aria-hidden="true"><b>01</b> / 04</span>
+    </div>
+  </div>
+</section>
+
+<!-- Shawarma build (Higgsfield video, Dec 1): as you scroll, chicken, fries, pickles and white sauce
+     go on the tortilla, it rolls up tight with grill stripes and opens in half. Hidden until wrap-build.mp4 loads. -->
+<section id="wrapbuild" class="sp sp-flip member-hide" data-video="wrap-build.mp4?v=1" style="--sp-bg:#ECD4BA" aria-label="How we roll a chicken shawarma" hidden>
+  <div class="sp-pin">
+    <div class="sp-wrap">
+      <div class="sp-copy">
+        <h2 class="sp-title">Rolled tight, <span>right in the truck.</span></h2>
+        <p class="sp-sub">Marinated chicken, crispy fries, pickles and our white sauce, rolled up and pressed on the grill.</p>
+        <a class="sp-btn" href="#menu" data-order-cat="Shawarma">Order a Chicken Shawarma</a>
+      </div>
+      <div class="sp-media">
+        <span class="sp-vbox sp-sq"><video muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" tabindex="-1"></video></span>
+      </div>
     </div>
   </div>
 </section>
@@ -2319,6 +2336,26 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
         <div id="giftCardMsg" class="promo-msg"></div>
         <button type="button" id="addGiftCardBtn" class="btn btn-light">Add gift card to order</button>
       </div>
+    </div>
+  </div>
+</section>
+
+<!-- The truck rolls in (Nov 30). As you scroll toward "Find us", the truck drives in by day,
+     parks, the sky turns to night and its window, roof lights and headlights glow (drawn on top of
+     the same truck drawing so everything lines up exactly). -->
+<section id="truckin" class="ti member-hide" aria-label="The truck rolls in">
+  <div class="ti-pin">
+    <div class="ti-sky" aria-hidden="true"><i class="ti-stars"></i><i class="ti-moon"></i></div>
+    <div class="ti-copy">
+      <h2 class="ti-title">Rolling in for dinner.</h2>
+      <p class="ti-sub">Monday to Wednesday, Friday and Saturday from 4 PM at 3554 S Arlington Rd, Akron.</p>
+      <a class="ti-btn" href="https://www.google.com/maps/dir/?api=1&destination=3554+S+Arlington+Rd,+Akron,+OH+44312" target="_blank" rel="noopener">Get directions</a>
+    </div>
+    <div class="ti-sign" aria-hidden="true"><b>Roll-In parks here</b><i></i></div>
+    <div class="ti-ground" aria-hidden="true"><div class="ti-road"></div></div>
+    <div class="ti-truck" id="tiTruck">
+      <img class="ti-day" src="truck.webp" alt="Roll-In Shawarma food truck" width="1000" height="519" loading="lazy">
+      <i class="ti-glow ti-lights" aria-hidden="true"></i><i class="ti-glow ti-win" aria-hidden="true"></i><i class="ti-glow ti-cab" aria-hidden="true"></i><i class="ti-glow ti-head" aria-hidden="true"></i>
     </div>
   </div>
 </section>
@@ -8416,54 +8453,182 @@ body{ background:var(--bg); color:var(--ink); }
   .sp{ height:auto; }
   .sp-pin{ position:relative; height:auto; padding-block:64px; }
 }
+
+/* Shawarma build: square video on the left, words on the right */
+.sp-flip .sp-copy{ order:2; }
+.sp-sq{ width:min(100%, 72svh, 600px); }
+.sp-sq video{ aspect-ratio:1 / 1; width:100%; height:auto; }
+.sp-sq::after{ background:radial-gradient(ellipse 58% 58% at 50% 50%, rgba(236,212,186,0) 52%, var(--sp-bg) 94%); }
+@media (max-width:860px){
+  .sp-flip .sp-copy{ order:-1; }
+  .sp-sq{ width:min(92vw, 52svh, 520px); }
+}
 </style>
 <script id="saucePourJs">
-/* Sauce pour: the video follows the scroll. It starts when the section comes
-   up from the bottom of the screen and the bowl is full when its end reaches the
-   bottom of the screen.
-   Scroll back up and it "un-pours". The section stays hidden if the video
-   can't load, so nothing breaks before sauce-pour.mp4 is uploaded. */
+/* Scroll videos (white sauce pour, shawarma build): the video follows the scroll.
+   It starts when the section comes up from the bottom of the screen and reaches its
+   last frame when the end of the section reaches the bottom of the screen.
+   Scroll back up and it plays in reverse. A section stays hidden if its video
+   can't load, so nothing breaks before the .mp4 is uploaded.
+   Markup: <section class="sp" data-video="file.mp4"> ... <video> ... </section> */
 (function(){
-  var sec = document.getElementById('sauce'), v = document.getElementById('spVid');
-  if (!sec || !v) return;
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var dur = 0, want = 0, shown = -1, raf = 0, primed = false, near = false;
+  var hasIO = 'IntersectionObserver' in window;
+  [].forEach.call(document.querySelectorAll('section.sp[data-video]'), function(sec){
+    var v = sec.querySelector('video'); if (!v) return;
+    var dur = 0, want = 0, shown = -1, raf = 0, primed = false, near = false;
+    function progress(){
+      var r = sec.getBoundingClientRect(), vh = window.innerHeight;
+      return Math.min(1, Math.max(0, (vh - r.top) / r.height));
+    }
+    function tick(){
+      raf = 0; if (!dur || sec.hidden) return;
+      var target = (still ? 1 : progress()) * (dur - 0.05);
+      want += (target - want) * 0.35;             // a little easing so fast flicks stay smooth
+      if (Math.abs(target - want) < 0.004) want = target;
+      if (Math.abs(want - shown) > 0.015) { try { v.currentTime = want; shown = want; } catch (e) {} }
+      if (Math.abs(target - want) > 0.004) raf = requestAnimationFrame(tick);
+    }
+    function kick(){ if (!raf) raf = requestAnimationFrame(tick); }
+    // iPhones only show video frames after a (muted) play has started once.
+    function prime(){
+      if (primed || !dur) return; primed = true;
+      var p = v.play(); if (p && p.then) p.then(function(){ v.pause(); kick(); }, function(){}); else { v.pause(); kick(); }
+    }
+    function load(){
+      if (v.getAttribute('src')) return;
+      v.addEventListener('loadedmetadata', function(){ dur = v.duration || 5; sec.hidden = false; v.pause(); kick(); if (near) prime(); });
+      v.addEventListener('error', function(){ sec.hidden = true; });
+      v.src = sec.getAttribute('data-video'); v.load();
+    }
+    // A 1px marker just before the section (the section itself is hidden until the video loads).
+    var mark = document.createElement('div'); mark.setAttribute('aria-hidden', 'true'); mark.style.height = '1px'; mark.style.marginTop = '-1px';
+    sec.parentNode.insertBefore(mark, sec);
+    if (hasIO) {
+      new IntersectionObserver(function(es){ if (es[0].isIntersecting) { near = true; load(); } }, { rootMargin:'0px 0px 1800px 0px' }).observe(mark);
+      new IntersectionObserver(function(es){ if (es[0].isIntersecting) prime(); }, { rootMargin:'0px 0px 300px 0px' }).observe(mark);
+    } else { near = true; load(); }
+    window.addEventListener('scroll', function(){ if (dur) kick(); }, { passive:true });
+    window.addEventListener('resize', kick);
+    ['touchstart', 'pointerdown', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ if (near) prime(); }, { passive:true }); });
+  });
+})();
+</script>
+<style id="truckIn">/* =====================================================================
+   THE TRUCK ROLLS IN (Nov 30). Sits right before "Come find the truck".
+   The section is taller than the screen; its inside sticks while you scroll.
+   --d = how far the truck has driven (0..1), --n = how dark it is (0..1),
+   both set by scripts/13-truckinjs.js.
+   ===================================================================== */
+.ti{ --d:0; --n:0; position:relative; height:260vh; background:#FBF6EC; }
+.ti-pin{ position:sticky; top:0; height:100vh; height:100svh; overflow:hidden; }
+/* day sky (page cream) fades into a night sky */
+.ti-sky{ position:absolute; inset:0; background:linear-gradient(#FBF6EC, #F3EADB); }
+.ti-sky::before, .ti-sky::after{ content:""; position:absolute; inset:0; }
+.ti-sky::before{ background:linear-gradient(#F2B879 0%, #E98F5E 48%, #F6D3A8 100%); opacity:var(--sun, 0); }
+.ti-sky::after{ background:linear-gradient(#141A2E 0%, #26304F 62%, #3B3A52 100%); opacity:var(--nite, 0); }
+.ti-stars{
+  position:absolute; inset:0 0 40% 0; z-index:1; opacity:calc(max(var(--n) - .45, 0) * 1.8);
+  background-image:radial-gradient(1.6px 1.6px at 12% 22%, #fff 50%, transparent 51%), radial-gradient(1.2px 1.2px at 28% 12%, #fff 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 44% 30%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 58% 16%, #fff 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 71% 26%, #fff 50%, transparent 51%), radial-gradient(1.1px 1.1px at 86% 10%, #fff 50%, transparent 51%),
+    radial-gradient(1.3px 1.3px at 92% 34%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 6% 40%, #fff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 36% 44%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 64% 42%, #fff 50%, transparent 51%);
+}
+.ti-moon{
+  position:absolute; z-index:1; top:11%; right:12%; width:56px; height:56px; border-radius:50%;
+  background:radial-gradient(circle at 38% 38%, #FFF8E1, #F2E3B8 70%); box-shadow:0 0 40px 10px rgba(255,236,180,.25);
+  opacity:calc(max(var(--n) - .3, 0) * 1.45); transform:translateY(calc((1 - var(--n)) * 40px));
+}
+.ti-ground{ position:absolute; left:0; right:0; bottom:0; top:68%; z-index:2; background:#EFE3D0; }
+.ti-ground::before{ content:""; position:absolute; inset:0; background:#E2B88E; opacity:calc(var(--sun, 0) * .8); }
+.ti-ground::after{ content:""; position:absolute; inset:0; background:#1B1F2C; opacity:calc(var(--nite, 0) * .92); }
+.ti-road{ position:absolute; left:0; right:0; top:0; height:20px; z-index:1; background:#3A2E25; }
+.ti-road::after{ content:""; position:absolute; left:-80px; right:0; top:9px; height:3px;
+  background:repeating-linear-gradient(90deg, #F3D9A8 0 44px, transparent 44px 80px); transform:translateX(var(--dash, 0px)); }
+.ti-sign{ position:absolute; z-index:2; top:calc(68% - 150px); right:7%; width:124px; text-align:center; font-size:12.5px; font-weight:700; color:#241A12; }
+.ti-sign b{ display:block; background:#E39B17; padding:8px 6px; border-radius:8px; line-height:1.2; box-shadow:0 0 calc(var(--n) * 24px) rgba(227,155,23,.55); }
+.ti-sign i{ display:block; width:4px; height:110px; margin:6px auto 0; background:#3A2E25; border-radius:2px; }
+.ti-truck{ position:absolute; z-index:3; left:0; top:68%; width:min(78vw, 620px); translate:0 -97%; will-change:transform; }
+.ti-truck img{ display:block; width:100%; height:auto;
+  filter:brightness(calc(1 - var(--nite, 0) * .5)) saturate(calc(1 - var(--nite, 0) * .25)); }
+/* night lights, placed on the truck drawing (positions are % of the 1000x519 drawing) */
+.ti-glow{ position:absolute; display:block; pointer-events:none; opacity:var(--glow, 0); }
+.ti-lights{ left:18.5%; right:3.5%; top:12.4%; height:7%;
+  background:radial-gradient(circle at 50% 45%, #FFF3C9 0 2.5px, #FFC861 3.5px, rgba(255,190,80,.45) 6px, transparent 13px) 0 0 / 7.1% 100% repeat-x;
+  filter:drop-shadow(0 0 6px rgba(255,190,90,.7)); }
+.ti-lights::before{ content:""; position:absolute; left:0; right:0; top:2px; height:9px;
+  background:radial-gradient(ellipse 50% 100% at 50% 0, transparent 70%, rgba(30,24,20,.75) 72%, transparent 80%) 0 0 / 7.1% 100% repeat-x; }
+.ti-win{ left:80.9%; top:29.3%; width:13.2%; height:21.8%; border-radius:2px;
+  background:linear-gradient(#FFE39A, #F6B356); mix-blend-mode:screen; opacity:calc(var(--glow, 0) * .92);
+  box-shadow:0 0 34px 14px rgba(255,186,90,.5), 0 0 90px 30px rgba(255,170,70,.25); }
+.ti-cab{ left:17.6%; top:31%; width:6.4%; height:20%; border-radius:3px; background:linear-gradient(#FFD98C, #E9A14C); mix-blend-mode:screen; opacity:calc(var(--glow, 0) * .55); }
+.ti-head{ left:-.5%; top:63.5%; width:5%; height:8%; border-radius:50%; background:radial-gradient(#FFF6D6, rgba(255,224,150,.6) 45%, transparent 72%); }
+/* headlight beam on the road ahead (the truck faces left) */
+.ti-head::after{ content:""; position:absolute; right:60%; top:-60%; width:min(40vw, 360px); height:220%;
+  background:linear-gradient(270deg, rgba(255,230,160,.3), transparent 85%); clip-path:polygon(100% 40%, 0 0, 0 100%, 100% 60%); filter:blur(5px); }
+/* warm light spilling on the ground once the window is lit */
+.ti-truck::after{ content:""; position:absolute; left:20%; right:10%; top:97%; height:70px; border-radius:50%;
+  background:radial-gradient(ellipse at 50% 0, rgba(255,196,110,.45), transparent 70%); opacity:var(--glow, 0); pointer-events:none; }
+.ti-copy{ position:absolute; z-index:4; left:0; right:0; top:9vh; text-align:center; color:#FBF1DE; padding-inline:20px;
+  opacity:var(--t, 0); transform:translateY(calc((1 - var(--t, 0)) * 18px)); }
+.ti-title{ margin:0; font-family:var(--display); font-weight:500; letter-spacing:-.025em; font-size:clamp(34px, 5vw, 62px); line-height:1; color:inherit; text-wrap:balance; }
+.ti-sub{ margin:12px auto 0; max-width:46ch; font-size:17px; line-height:1.5; opacity:.9; }
+.ti-btn{ display:inline-flex; align-items:center; min-height:48px; margin-top:18px; padding:0 24px; border-radius:999px; background:#E39B17; color:#241A12; font-weight:700; text-decoration:none; }
+.ti-btn:hover{ text-decoration:none; filter:brightness(1.06); }
+.ti-btn:focus-visible{ outline:3px solid #FBF1DE; outline-offset:3px; }
 
-  function progress(){
-    var r = sec.getBoundingClientRect(), vh = window.innerHeight;
-    var total = r.height;                       // from "top enters at the bottom" to "bottom reaches the bottom"
-    return Math.min(1, Math.max(0, (vh - r.top) / total));
+@media (max-width:640px){
+  .ti{ height:240vh; }
+  .ti-pin{ height:calc(100svh - var(--tabbar-h, 62px) - var(--safe-b, 0px)); }
+  .ti-truck{ width:min(72vw, 420px); top:70%; }
+  .ti-moon{ display:none; }
+  .ti-ground{ top:70%; }
+  .ti-sign{ top:calc(70% - 110px); right:3%; width:72px; font-size:10.5px; }
+  .ti-sign b{ padding:6px 4px; }
+  .ti-sign i{ height:72px; }
+  .ti-sub{ font-size:15.5px; }
+}
+@media (prefers-reduced-motion:reduce){
+  .ti{ height:auto; }
+  .ti-pin{ position:relative; height:92svh; }
+}
+</style>
+<script id="truckInJs">
+/* The truck rolls in: drives in by day (first half of the scroll), parks at the sign,
+   then the sky turns to night, the window lights up and the directions appear.
+   Scroll back up and it all plays in reverse. */
+(function(){
+  var sec = document.getElementById('truckin'), truck = document.getElementById('tiTruck');
+  if (!sec || !truck) return;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var road = sec.querySelector('.ti-road'), raf = 0;
+  function clamp(v){ return Math.min(1, Math.max(0, v)); }
+  function ease(t){ return 1 - Math.pow(1 - t, 3); }
+  function draw(){
+    raf = 0;
+    var r = sec.getBoundingClientRect(), vh = window.innerHeight, pin = sec.firstElementChild.offsetHeight;
+    var p = still ? 1 : clamp(-r.top / Math.max(1, r.height - pin));
+    var enter = still ? 1 : clamp((vh - r.top) / vh);            // the part before the scene sticks
+    var drive = ease(clamp((p * .75 + enter * .25 - .1) / .55)), dark = clamp((p - .5) / .3), glow = clamp((p - .65) / .15), txt = clamp((p - .8) / .14);
+    var vw = sec.clientWidth, tw = truck.offsetWidth, sign = sec.querySelector('.ti-sign');
+    var stop = (sign ? sign.offsetLeft : vw * .8) - tw - Math.max(16, vw * .03);
+    var x = (-tw - 40) + (stop + tw + 40) * drive, bob = Math.sin(drive * 40) * (1 - drive) * 3;
+    truck.style.transform = 'translate(' + x.toFixed(1) + 'px,' + bob.toFixed(1) + 'px)';
+    sec.style.setProperty('--n', dark.toFixed(3));
+    // sunset glows on the way, then the night sky takes over
+    sec.style.setProperty('--sun', (dark < .45 ? dark / .45 : clamp((1 - dark) / .55)).toFixed(3));
+    sec.style.setProperty('--nite', clamp((dark - .3) / .7).toFixed(3));
+    sec.style.setProperty('--glow', glow.toFixed(3));
+    sec.style.setProperty('--t', txt.toFixed(3));
+    if (road) road.style.setProperty('--dash', (-(drive * 1600) % 80).toFixed(1) + 'px');
+    var copy = sec.querySelector('.ti-copy'); if (copy) copy.style.pointerEvents = txt > .5 ? 'auto' : 'none';
   }
-  function tick(){
-    raf = 0; if (!dur) return;
-    var target = (still ? 1 : progress()) * (dur - 0.05);
-    want += (target - want) * 0.35;             // a little easing so fast flicks stay smooth
-    if (Math.abs(target - want) < 0.004) want = target;
-    if (Math.abs(want - shown) > 0.015) { try { v.currentTime = want; shown = want; } catch (e) {} }
-    if (Math.abs(target - want) > 0.004) raf = requestAnimationFrame(tick);
-  }
-  function kick(){ if (!raf) raf = requestAnimationFrame(tick); }
-  // iPhones only show video frames after a (muted) play has started once.
-  function prime(){
-    if (primed) return; primed = true;
-    var p = v.play(); if (p && p.then) p.then(function(){ v.pause(); kick(); }, function(){}); else { v.pause(); kick(); }
-  }
-  function load(){
-    if (v.getAttribute('src')) return;
-    v.src = 'sauce-pour.mp4?v=1';
-    v.addEventListener('loadedmetadata', function(){ dur = v.duration || 5; sec.hidden = false; v.pause(); kick(); });
-    v.addEventListener('error', function(){ sec.hidden = true; });
-    v.load();
-  }
-  // Load the video once the visitor reaches the menu (the section sits right after it).
-  if ('IntersectionObserver' in window) {
-    var from = document.getElementById('menu') || document.querySelector('footer') || sec;
-    new IntersectionObserver(function(es){ if (es[0].isIntersecting) { near = true; load(); } }, { rootMargin:'0px 0px 1500px 0px' }).observe(from);
-    new IntersectionObserver(function(es){ if (es[0].isIntersecting) prime(); }, { rootMargin:'0px 0px 300px 0px' }).observe(sec);
-  } else { load(); }
-  window.addEventListener('scroll', function(){ if (dur) kick(); }, { passive:true });
+  function kick(){ if (!raf) raf = requestAnimationFrame(draw); }
+  window.addEventListener('scroll', kick, { passive:true });
   window.addEventListener('resize', kick);
-  ['touchstart', 'pointerdown', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ if (near) prime(); }, { passive:true, once:false }); });
+  truck.querySelector('img').addEventListener('load', kick);
+  draw();
 })();
 </script>
 <script id="primeOfferJs">
