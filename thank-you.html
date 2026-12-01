@@ -146,6 +146,7 @@
 fbq('init','1433859782006722');fbq('track','PageView');
 </script>
 <!-- End Meta Pixel -->
+<script src="brand.js" defer></script>
 </head>
 <body>
 
@@ -218,6 +219,8 @@ fbq('init','1433859782006722');fbq('track','PageView');
     <div class="breakdown-row hidden" id="giftCardRow">Gift cards <span id="giftCardDisplay">$0.00</span></div>
     <div class="breakdown-row hidden" id="feeRow">Online Processing Fee <span id="feeDisplay">$0.00</span></div>
     <div class="total-row">Total <span id="totalDisplay">$0.00</span></div>
+    <div class="breakdown-row hidden" id="giftPayRow"><span id="giftPayLabel">Paid with gift card</span> <span id="giftPayDisplay">$0.00</span></div>
+    <div class="breakdown-row hidden" id="cardPayRow">Paid by card <span id="cardPayDisplay">$0.00</span></div>
     </div>
 
     <div id="pickupNote" class="pickup-note hidden"></div>
@@ -466,6 +469,12 @@ fbq('init','1433859782006722');fbq('track','PageView');
         setRow('giftCardRow', 'giftCardDisplay', b.giftCards);
         setRow('feeRow', 'feeDisplay', b.fee);
         document.getElementById('totalDisplay').textContent = '$' + Number(b.total).toFixed(2);
+        // Paid with one of our gift cards (website)
+        if (b.giftPay > 0) {
+          document.getElementById('giftPayLabel').textContent = 'Paid with gift card' + (b.giftPayLast4 ? ' ending ' + b.giftPayLast4 : '');
+          setRow('giftPayRow', 'giftPayDisplay', b.giftPay, true);
+          setRow('cardPayRow', 'cardPayDisplay', b.due);
+        }
 
         if (order.scheduledPickupAt) {
           var schedEl = document.getElementById('pickupNote');
