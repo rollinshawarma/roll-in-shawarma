@@ -1664,6 +1664,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
         <div class="rh-dishwrap" id="rhDishes">
           <div class="rh-word" id="rhWord" aria-hidden="true">Shawarma</div>
           <figure class="rh-dish rh-clip" data-from="2026-12-01T00:00:00-05:00" data-until="2026-12-27T00:00:00-05:00" data-name="Santa's at the window." data-word="Merry" data-price="" data-desc="Holiday shawarma, served with a ho-ho-ho. Open through the season, snow or shine." data-bg="#1F2B45" data-ink="#F6EEDF" data-btn="#C8372D" data-btn-ink="#FFF6EA"><video muted playsinline loop preload="none" poster="santa-truck.jpg?v=2" aria-label="Santa handing out food from the Roll-In truck window, with reindeer by the truck" data-src="santa-truck.mp4?v=2"></video></figure>
+          <figure class="rh-dish rh-photo" data-from="2026-12-01T00:00:00-05:00" data-until="2027-01-01T00:00:00-05:00" data-name="Santa's giving gift cards this year." data-word="Gift" data-price="" data-desc="Buy $50, get a $10 bonus for you. $100 gets you $25. Bonus ends Dec 31." data-bg="#16213A" data-ink="#F6EEDF" data-btn="#FFD27A" data-btn-ink="#241A12" data-href="#gift-cards" data-cta="Order a gift card"><span class="rh-frame"><img src="santa-gift.jpg?v=1" alt="Santa at the Roll-In truck window holding up a holiday gift card" draggable="false" loading="lazy"></span></figure>
           <figure class="rh-dish on" data-name="Chicken Shawarma" data-word="Shawarma" data-cat="Shawarma" data-price="$11.99" data-desc="Carved fresh. Rolled with white sauce, fries and pickled cucumber." data-bg="#E7A322" data-ink="#2A1F16" data-btn="#2A1F16" data-btn-ink="#FBF6EC"><img src="hero-shawarma.png" alt="Chicken shawarma wrap" draggable="false" fetchpriority="high"></figure>
           <figure class="rh-dish" data-name="Loaded Fries" data-word="Fries" data-cat="Loaded Fries" data-price="$11.99" data-desc="Golden fries, marinated chicken, melted cheese and two sauces." data-bg="#B2402A" data-ink="#FBF1DE" data-btn="#FBF1DE" data-btn-ink="#7A2618"><img src="hero-fries.png" alt="Loaded fries with chicken and cheese" draggable="false" loading="lazy"></figure>
           <figure class="rh-dish" data-name="Cali Burrito" data-word="Burrito" data-cat="Burritos" data-price="$13.99" data-desc="Chicken, crispy fries, melted cheese, pico and white sauce, rolled up tight." data-bg="#2F5D62" data-ink="#F4EBD6" data-btn="#E39B17" data-btn-ink="#2A1F16"><img src="hero-cali-burrito.png" alt="Cali burrito cut in half" draggable="false" loading="lazy"></figure>
@@ -8637,6 +8638,17 @@ body{ background:var(--bg); color:var(--ink); }
 @media (max-width:640px){ .rh-clip video{ max-width:100%; border-radius:14px; } }
 .rh-price[hidden]{ display:none; }
 
+/* Seasonal photo slide with a slow zoom (Dec: Santa holding up a gift card) */
+.rh-photo .rh-frame{
+  position:absolute; inset:0; margin:auto; width:96%; max-height:94%; aspect-ratio:1344 / 752; overflow:hidden;
+  border-radius:18px; background:#1B2238; box-shadow:0 24px 50px rgba(0,0,0,.35), 0 0 0 6px rgba(246,238,223,.12);
+}
+.rh-photo .rh-frame img{ position:absolute; inset:0; width:100%; height:100%; max-width:none; padding:0; object-fit:cover; object-position:60% 50%; transform-origin:62% 42%; animation:none; }
+.rh-photo.on .rh-frame img{ animation:rhZoom 9s ease-out forwards; }
+@keyframes rhZoom{ from{ transform:scale(1); } to{ transform:scale(1.12); } }
+@media (max-width:640px){ .rh-photo .rh-frame{ width:100%; border-radius:14px; } }
+@media (prefers-reduced-motion:reduce){ .rh-photo.on .rh-frame img{ animation:none; } }
+
 /* Holiday snow over the top section only (scripts/14-holidayjs.js) */
 .rh-snow{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:4; pointer-events:none;
   mix-blend-mode:screen; opacity:0; transition:opacity 1.2s; }
@@ -8701,7 +8713,10 @@ body{ background:var(--bg); color:var(--ink); }
     nameEl.textContent = d(el, 'name'); descEl.textContent = d(el, 'desc'); priceEl.textContent = d(el, 'price'); priceEl.hidden = !d(el, 'price');
     clips(el);
     word.textContent = d(el, 'word') || d(el, 'name');
-    if (d(el, 'cat')) { order.setAttribute('data-order-cat', d(el, 'cat')); order.setAttribute('aria-label', 'Order ' + d(el, 'name')); order.textContent = 'Order this'; }
+    // A slide can send its button somewhere else (gift card slide: data-href="#gift-cards", data-cta="Order a gift card").
+    order.setAttribute('href', d(el, 'href') || '#menu');
+    if (d(el, 'href')) { order.removeAttribute('data-order-cat'); order.setAttribute('aria-label', d(el, 'cta') || d(el, 'name')); order.textContent = d(el, 'cta') || 'Take a look'; }
+    else if (d(el, 'cat')) { order.setAttribute('data-order-cat', d(el, 'cat')); order.setAttribute('aria-label', 'Order ' + d(el, 'name')); order.textContent = 'Order this'; }
     else { order.removeAttribute('data-order-cat'); order.setAttribute('aria-label', 'Open the menu'); order.textContent = 'Order now'; }
     [].forEach.call(dots.children, function(b, k){ b.setAttribute('aria-current', k === i ? 'true' : 'false'); });
     var meta = document.querySelector('meta[name="theme-color"]');
@@ -8731,7 +8746,7 @@ body{ background:var(--bg); color:var(--ink); }
   function play(){
     clearTimeout(timer); timer = 0;
     if (still || held || !visible || document.hidden || list.length < 2) return;
-    timer = setTimeout(function(){ go(i + 1, 1); play(); }, list[i] && list[i].classList.contains('rh-clip') ? 9000 : 6000);
+    timer = setTimeout(function(){ go(i + 1, 1); play(); }, list[i] && (list[i].classList.contains('rh-clip') || list[i].classList.contains('rh-photo')) ? 9000 : 6000);
   }
   function hold(){ held = true; play(); }
   function setList(keep){
