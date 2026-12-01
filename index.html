@@ -2366,12 +2366,21 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
 <section id="gift-cards" class="sec">
   <div class="wrap">
     <div class="gift-layout">
+      <div class="gift-left">
       <div class="gift-visual" aria-hidden="true">
         <div class="gift-visual-top"><img src="logo.jpg" alt="">Roll-In Shawarma</div>
         <div>
           <div class="gift-visual-amt" id="giftVisualAmt">$50</div>
           <div class="gift-visual-label">Digital gift card</div>
         </div>
+      </div>
+      <!-- Card designs (Dec 1, Higgsfield): the picked design shows here and at the top of the gift card email -->
+      <div class="gx-designs" id="gxDesigns" role="radiogroup" aria-label="Card design" hidden>
+        <button type="button" role="radio" aria-checked="false" data-design="holiday" data-from="11-15" data-until="01-10"><img src="gc-holiday.jpg" alt="" loading="lazy"><span>Holiday</span></button>
+        <button type="button" role="radio" aria-checked="false" data-design="birthday"><img src="gc-birthday.jpg" alt="" loading="lazy"><span>Birthday</span></button>
+        <button type="button" role="radio" aria-checked="false" data-design="thanks"><img src="gc-thanks.jpg" alt="" loading="lazy"><span>Thank you</span></button>
+        <button type="button" role="radio" aria-checked="false" data-design="classic"><img src="gc-classic.jpg" alt="" loading="lazy"><span>Classic</span></button>
+      </div>
       </div>
 
       <div class="gift-card-box">
@@ -5601,7 +5610,8 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       if (v === 'date') { var d = gxEl('gxDate').value; return d && d > gxToday() ? d : null; }
       return null;
     }
-    function gxStyle(deliverOn){ return ((deliverOn || gxToday()).slice(5, 7) === '12') ? 'xmas' : null; }
+    // the design picked under the card preview (16-giftdesignsjs.js); else Christmas in December
+    function gxStyle(deliverOn){ return window.rollinGiftDesign || (((deliverOn || gxToday()).slice(5, 7) === '12') ? 'xmas' : null); }
     function gxTiers(){ var b = gx.offer && gx.offer.bonus; return b && Array.isArray(b.tiers) ? b.tiers.map(function(t){ return [Number(t[0]), Number(t[1])]; }).sort(function(a, c){ return a[0] - c[0]; }) : []; }
     function gxBonusFor(spend){ var hit = 0; gxTiers().forEach(function(t){ if (spend >= t[0]) hit = t[1]; }); return hit; }
     // "Add $X more to get a $Y bonus" under the button
@@ -8935,6 +8945,22 @@ body.ev-tab-mode .gp-section, body.ev-qr-mode .gp-section{ display:none !importa
 .gp-section .promo-msg{ padding:6px 0 0; }
 .gp-paid span:last-child{ color:var(--green, #2E7D4F); font-weight:600; }
 .gp-due{ margin-top:2px; }
+
+/* Gift card designs (Dec 1): picker under the card preview; the preview shows the picked art */
+.gift-visual[data-design]{ background-size:cover; background-position:center; }
+.gift-visual[data-design]::before{ content:""; position:absolute; inset:0; background:linear-gradient(100deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.25) 50%, rgba(0,0,0,0) 75%); pointer-events:none; }
+.gift-visual[data-design] > *{ position:relative; }
+.gx-designs{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; margin-top:16px; }
+.gx-designs[hidden]{ display:none; }
+.gx-designs button{ display:flex; flex-direction:column; align-items:center; gap:6px; padding:0; border:0; background:none; cursor:pointer; font:inherit; font-size:13px; font-weight:600; color:var(--ink, #2A1F16); }
+.gx-designs img{ width:100%; aspect-ratio:1.586; object-fit:cover; border-radius:10px; box-shadow:0 0 0 1.5px rgba(42,31,22,.12); transition:box-shadow .2s, transform .2s; }
+.gx-designs button:hover img{ transform:translateY(-2px); }
+.gx-designs button[aria-checked="true"] img{ box-shadow:0 0 0 3px var(--espresso, #2A1F16), 0 6px 14px rgba(42,31,22,.2); }
+.gx-designs button:focus-visible{ outline:none; }
+.gx-designs button:focus-visible img{ box-shadow:0 0 0 3px #E39B17; }
+@media (max-width:860px){ .gx-designs{ max-width:420px; margin-left:auto; margin-right:auto; } }
+.gift-left{ min-width:0; }
+@media (max-width:860px){ .gift-left .gift-visual{ max-width:420px; width:100%; margin:0 auto; } }
 </style>
 <style id="navLightCss">/* Top bar open/closed light (Dec 1): a small neon dot + "Open"/"Closed" beside the logo.
    Sticky with the top bar on every scroll; tap for the hours. */
@@ -9174,6 +9200,43 @@ body.ev-tab-mode .gp-section, body.ev-qr-mode .gp-section{ display:none !importa
   if (window.RollinHours && window.RollinHours.onChange) window.RollinHours.onChange(function(){ if (!pop.hidden) fillWeek(); });
   if ('MutationObserver' in window) new MutationObserver(sync).observe(st, { attributes:true, attributeFilter:['class'], childList:true, subtree:true, characterData:true });
   sync();
+})();
+</script>
+<script id="giftDesignsJs">/* Gift card designs (Dec 1). Picks the card art (Holiday / Birthday / Thank you /
+   Classic, made in Higgsfield), shows it on the card preview and hands it to the
+   gift card in the cart as "style" (window.rollinGiftDesign). The same picture is
+   at the top of the gift card email. A design whose picture is missing is hidden;
+   if none load, the picker stays hidden and the old red card shows. */
+(function(){
+  var box = document.getElementById('gxDesigns'), card = document.querySelector('.gift-visual');
+  if (!box || !card) return;
+  var md = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', month: '2-digit', day: '2-digit' }).format(new Date());
+  function inSeason(b){
+    var f = b.getAttribute('data-from'), u = b.getAttribute('data-until'); if (!f || !u) return true;
+    return f <= u ? (md >= f && md <= u) : (md >= f || md <= u);
+  }
+  var btns = [].slice.call(box.querySelectorAll('button[data-design]')).filter(function(b){ if (inSeason(b)) return true; b.remove(); return false; });
+  function pick(b){
+    btns.forEach(function(x){ x.setAttribute('aria-checked', String(x === b)); x.tabIndex = x === b ? 0 : -1; });
+    var d = b.getAttribute('data-design');
+    window.rollinGiftDesign = d;
+    card.setAttribute('data-design', d);
+    card.style.backgroundImage = 'url("' + b.querySelector('img').getAttribute('src') + '")';
+  }
+  var loaded = 0;
+  btns.forEach(function(b){
+    var img = b.querySelector('img');
+    img.loading = 'eager';
+    function ok(){ loaded++; box.hidden = false; if (!window.rollinGiftDesign || !document.contains(box.querySelector('[aria-checked="true"]'))) pick(btns.filter(function(x){ return document.contains(x); })[0]); }
+    img.addEventListener('error', function(){ b.remove(); btns = btns.filter(function(x){ return x !== b; }); if (window.rollinGiftDesign === b.getAttribute('data-design')) { window.rollinGiftDesign = null; card.removeAttribute('data-design'); card.style.backgroundImage = ''; if (btns.length) pick(btns[0]); } });
+    if (img.complete && img.naturalWidth) ok(); else img.addEventListener('load', ok);
+    b.addEventListener('click', function(){ pick(b); });
+  });
+  box.addEventListener('keydown', function(e){
+    if (['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].indexOf(e.key) < 0) return;
+    var i = btns.indexOf(document.activeElement); if (i < 0) return;
+    e.preventDefault(); var n = btns[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : btns.length - 1)) % btns.length]; pick(n); n.focus();
+  });
 })();
 </script>
 <script id="primeOfferJs">
