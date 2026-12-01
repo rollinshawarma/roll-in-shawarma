@@ -3107,6 +3107,168 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
 .nav-section-label.rl-empty{ display:none !important; }
 .nav-link.rl-pin-copy .icon{ color:var(--ds-accent-ink); }
 </style>
+<style id="ops-css">/* Ops pack: checklists, prep, schedule, permits & truck, Today strip (Dec 2) */
+.op-seg{ display:inline-flex; flex-wrap:wrap; gap:2px; background:var(--ds-subtle); border:1px solid var(--ds-border); border-radius:12px; padding:3px; margin:0 0 14px; }
+.op-seg button{ all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:7px; padding:9px 14px; border-radius:9px; font-size:14px; font-weight:600; color:var(--ds-text-2); }
+.op-seg button.on{ background:var(--ds-surface); color:var(--ds-text); box-shadow:var(--ds-shadow-sm); }
+.op-seg button:focus-visible{ box-shadow:var(--ds-ring); }
+.op-dot{ width:8px; height:8px; border-radius:50%; display:inline-block; background:var(--ds-border-strong); }
+.op-dot.ok{ background:var(--ds-green); } .op-dot.bad{ background:var(--ds-red); } .op-dot.mid{ background:var(--ds-accent); }
+
+.op-ck-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:12px; }
+.op-ck-head h3{ font-size:17px; font-weight:700; margin:0 0 2px; }
+.op-progress{ font-size:13px; color:var(--ds-text-3); text-align:right; white-space:nowrap; }
+.op-progress b{ font-size:22px; color:var(--ds-text); font-variant-numeric:tabular-nums; }
+.op-progress span{ display:block; width:96px; height:6px; border-radius:6px; background:var(--ds-subtle-2); margin-top:6px; overflow:hidden; }
+.op-progress i{ display:block; height:100%; background:var(--ds-green); border-radius:6px; transition:width .3s; }
+
+.op-steps, .op-prep-list{ list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.op-step, .op-prep-list li{ border:1px solid var(--ds-border); border-radius:var(--ds-r-lg); background:var(--ds-surface); padding:10px 12px; position:relative; }
+.op-step.done, .op-prep-list li.done{ background:var(--ds-green-bg); border-color:var(--ds-green-line); }
+.op-step.bad{ background:var(--ds-red-bg); border-color:var(--ds-red-line); }
+.op-step.fixed{ background:var(--ds-amber-bg); border-color:var(--ds-amber-line); }
+.op-check{ all:unset; cursor:pointer; display:flex; align-items:center; gap:12px; width:100%; min-height:36px; box-sizing:border-box; }
+.op-check:focus-visible{ outline:2px solid var(--ds-accent); outline-offset:4px; border-radius:6px; }
+.op-box{ flex:none; width:26px; height:26px; border-radius:8px; border:2px solid var(--ds-border-strong); display:grid; place-items:center; font-weight:800; font-size:15px; color:#fff; background:var(--ds-surface); }
+.done .op-box{ background:var(--ds-green); border-color:var(--ds-green); }
+.op-label{ flex:1; min-width:0; font-size:15px; font-weight:550; color:var(--ds-text); }
+.op-label small{ display:block; font-size:12.5px; font-weight:450; color:var(--ds-text-3); margin-top:1px; }
+.op-read{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.op-val{ display:flex; align-items:center; gap:6px; }
+.op-val input{ width:88px; font-size:17px; font-weight:650; text-align:right; padding:8px 10px; font-variant-numeric:tabular-nums; }
+.op-unit{ font-size:13px; color:var(--ds-text-3); min-width:22px; }
+.op-by{ font-size:12.5px; color:var(--ds-text-3); margin:6px 0 0 38px; }
+.op-step.bad .op-by b, .op-step.fixed .op-by b{ color:var(--ds-red-ink); }
+.op-read + .op-by{ margin-left:0; }
+.op-fix{ display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap; margin-top:8px; }
+.op-fix label{ flex:1; min-width:220px; font-size:13px; font-weight:600; color:var(--ds-red-ink); display:grid; gap:4px; }
+.op-x{ all:unset; cursor:pointer; position:absolute; top:8px; right:10px; font-size:12px; color:var(--ds-red-ink); }
+.op-done-line{ margin-top:12px; font-size:13.5px; color:var(--ds-green-ink); font-weight:600; }
+.op-edit-row{ margin-top:14px; }
+.op-add-step{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.op-add-step input[type=text]{ flex:2; min-width:200px; } .op-add-step input[type=number]{ width:110px; }
+
+.op-rounds{ display:flex; flex-wrap:wrap; gap:6px; margin:-2px 0 8px; }
+.op-rounds button{ all:unset; cursor:pointer; font-size:12.5px; font-weight:600; padding:5px 10px; border-radius:999px; border:1px solid var(--ds-border); color:var(--ds-text-2); background:var(--ds-surface); }
+.op-rounds button.on{ border-color:var(--ds-strong); color:var(--ds-text); }
+.op-rounds .op-new-round{ border-style:dashed; color:var(--ds-accent-ink); }
+.op-due{ margin:0 0 10px; } .op-due.late{ color:var(--ds-red-ink); font-weight:600; }
+
+.op-row-form{ display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+.op-row-form label{ display:grid; gap:4px; font-size:12.5px; font-weight:600; color:var(--ds-text-2); }
+.op-table-wrap{ overflow-x:auto; margin-top:12px; }
+.op-table{ width:100%; border-collapse:collapse; font-size:13px; }
+.op-table th, .op-table td{ text-align:left; padding:7px 8px; border-bottom:1px solid var(--ds-border); white-space:nowrap; }
+.op-table td:last-child{ white-space:normal; min-width:180px; }
+.op-table tr.bad td{ color:var(--ds-red-ink); }
+.op-mgr{ margin-top:18px; }
+
+/* prep */
+.op-adjust{ display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:0 0 14px; font-size:13.5px; color:var(--ds-text-2); }
+.op-adjust span{ margin-right:4px; }
+.op-adjust button{ all:unset; cursor:pointer; padding:6px 11px; border-radius:999px; border:1px solid var(--ds-border); background:var(--ds-surface); font-weight:600; font-size:13px; }
+.op-adjust button.on{ background:var(--ds-strong); color:var(--ds-on-strong); border-color:var(--ds-strong); }
+.op-amt{ font-size:22px; font-weight:750; font-variant-numeric:tabular-nums; color:var(--ds-text); white-space:nowrap; }
+.op-amt small{ font-size:13px; font-weight:600; color:var(--ds-text-3); }
+.op-prep-list li.done .op-amt{ color:var(--ds-green-ink); }
+#prEdit{ margin-top:12px; }
+.op-prep-edit, .op-rem-form{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; }
+.op-prep-edit label, .op-rem-form label{ display:grid; gap:4px; font-size:12.5px; font-weight:600; color:var(--ds-text-2); min-width:0; }
+.op-prep-edit label small{ font-weight:450; color:var(--ds-text-3); }
+.op-prep-edit .wide, .op-rem-form .wide{ grid-column:1 / -1; }
+.op-dlg-actions{ display:flex; gap:8px; align-items:center; }
+.op-dlg-actions > span{ flex:1; }
+.op-danger{ color:var(--ds-red-ink) !important; }
+
+/* schedule */
+.op-week{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px; }
+.op-week b{ font-size:16px; min-width:150px; text-align:center; }
+.op-week-tools{ margin-left:auto; display:flex; gap:8px; }
+.op-swaps, .op-mine, .op-avail{ margin-bottom:14px; }
+.op-swaps h3, .op-mine h3, .op-avail h3, .op-meters h3{ font-size:15px; font-weight:700; margin:0 0 8px; }
+.op-swap-row{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:9px 0; border-top:1px solid var(--ds-border); font-size:14px; }
+.op-swap-row:first-of-type{ border-top:0; }
+.op-swap-row > span:last-child{ display:flex; flex-direction:row; gap:6px; align-items:center; flex-wrap:wrap; }
+.op-swap-row button, .op-week-tools button, .op-rem-act button, .op-dlg-actions button{ width:auto; margin:0; white-space:nowrap; }
+.op-pill{ display:inline-block; font-size:12px; font-weight:650; padding:3px 9px; border-radius:999px; background:var(--ds-subtle); color:var(--ds-text-2); white-space:nowrap; }
+.op-pill.ok{ background:var(--ds-green-bg); color:var(--ds-green-ink); }
+.op-pill.mid{ background:var(--ds-amber-bg); color:var(--ds-amber-ink); }
+.op-pill.bad{ background:var(--ds-red-bg); color:var(--ds-red-ink); }
+.op-grid-wrap{ overflow-x:auto; border:1px solid var(--ds-border); border-radius:var(--ds-r-lg); background:var(--ds-surface); margin-bottom:10px; }
+.op-grid{ border-collapse:collapse; width:100%; min-width:760px; font-size:13px; }
+.op-grid th, .op-grid td{ border-bottom:1px solid var(--ds-border); border-left:1px solid var(--ds-border); padding:6px; vertical-align:top; text-align:left; }
+.op-grid thead th{ font-weight:650; color:var(--ds-text-2); background:var(--ds-subtle); position:sticky; top:0; }
+.op-grid thead th small{ display:block; font-weight:450; color:var(--ds-text-3); }
+.op-grid th[scope=row]{ border-left:0; font-weight:650; white-space:nowrap; width:96px; background:var(--ds-surface); position:sticky; left:0; z-index:1; }
+.op-grid th[scope=row] small{ display:block; font-weight:450; font-size:11px; color:var(--ds-amber-ink); }
+.op-grid .today{ background:var(--ds-accent-soft); }
+.op-grid thead th.today{ color:var(--ds-accent-ink); }
+.op-grid tr.me th[scope=row]{ color:var(--ds-accent-ink); }
+.op-grid tr.open th[scope=row]{ color:var(--ds-text-3); font-style:italic; font-weight:550; }
+.op-grid td.na{ background:repeating-linear-gradient(135deg, transparent 0 6px, var(--ds-subtle) 6px 8px); }
+.op-grid td{ min-width:92px; height:44px; }
+.op-shift{ all:unset; cursor:pointer; display:block; box-sizing:border-box; width:100%; padding:5px 7px; margin-bottom:4px; border-radius:7px; background:var(--ds-blue-bg); color:var(--ds-text); border-left:3px solid var(--ds-blue-ink); line-height:1.25; }
+.op-shift b{ display:block; font-weight:650; font-size:12.5px; }
+.op-shift span{ display:block; font-size:11.5px; color:var(--ds-text-2); }
+.op-shift em{ display:block; font-style:normal; font-size:11px; font-weight:650; color:var(--ds-amber-ink); }
+.op-shift.draft{ background:var(--ds-subtle); border-left-style:dashed; border-left-color:var(--ds-border-strong); }
+.op-shift.mine{ background:var(--ds-accent-soft); border-left-color:var(--ds-accent); }
+.op-shift.swap{ box-shadow:inset 0 0 0 1px var(--ds-amber-line); }
+.op-shift:focus-visible, .op-add-shift:focus-visible{ outline:2px solid var(--ds-accent); }
+.op-add-shift{ all:unset; cursor:pointer; display:block; width:100%; text-align:center; color:var(--ds-text-3); border-radius:6px; font-size:16px; line-height:22px; opacity:.35; }
+.op-grid td:hover .op-add-shift, .op-add-shift:focus-visible{ opacity:1; background:var(--ds-subtle); }
+.op-mark{ display:inline-block; font-size:10.5px; font-weight:700; padding:1px 6px; border-radius:5px; margin:0 3px 3px 0; }
+.op-mark.off{ background:var(--ds-violet-ink); color:#fff; }
+.op-mark.no{ background:var(--ds-subtle-2); color:var(--ds-text-2); }
+.op-mark.limited{ background:var(--ds-amber-bg); color:var(--ds-amber-ink); }
+.op-tot.over{ color:var(--ds-red-ink); } .op-tot.over small{ color:var(--ds-red-ink); }
+.op-tot{ font-weight:650; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.op-sum td, .op-sum th{ background:var(--ds-subtle); font-weight:650; font-variant-numeric:tabular-nums; }
+.op-sum small, .op-tot small{ display:block; font-weight:450; color:var(--ds-text-3); }
+.op-avail-days{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; }
+.op-avail-days button{ all:unset; cursor:pointer; text-align:center; padding:10px 0; border-radius:10px; border:1px solid var(--ds-green-line); background:var(--ds-green-bg); font-weight:650; font-size:14px; }
+.op-avail-days button small{ display:block; font-size:11px; font-weight:500; color:var(--ds-text-2); }
+.op-avail-days button.limited{ border-color:var(--ds-amber-line); background:var(--ds-amber-bg); }
+.op-avail-days button.no{ border-color:var(--ds-border); background:var(--ds-subtle); color:var(--ds-text-3); }
+.op-dialog .op-shift-form{ padding:22px; display:grid; gap:12px; }
+.op-shift-form h3{ margin:0; font-size:18px; }
+.op-shift-form label{ display:grid; gap:4px; font-size:13px; font-weight:600; color:var(--ds-text-2); }
+.op-two{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+/* permits & truck */
+.op-meters{ margin-bottom:6px; }
+.op-rems{ padding:4px 16px !important; }
+.op-rem{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--ds-border); flex-wrap:wrap; }
+.op-rem:first-child{ border-top:0; }
+.op-rem b{ font-size:14.5px; } .op-rem small{ display:block; font-size:12.5px; color:var(--ds-text-3); margin-top:2px; }
+.op-rem > div:first-child{ min-width:0; flex:1 1 280px; }
+.op-rem-act{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.op-rem.overdue b{ color:var(--ds-red-ink); }
+.op-rem-form{ padding:14px 0; }
+#trAdd{ margin-top:6px; }
+
+/* Today strip */
+.op-today{ margin:0 0 16px; }
+.op-today-row{ display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none; }
+.op-today-row::-webkit-scrollbar{ display:none; }
+.op-t{ all:unset; cursor:pointer; flex:none; display:grid; gap:2px; padding:10px 14px; border-radius:var(--ds-r-lg); border:1px solid var(--ds-border); background:var(--ds-surface); box-shadow:var(--ds-shadow-xs); min-width:118px; }
+.op-t span{ font-size:12px; color:var(--ds-text-3); font-weight:550; }
+.op-t b{ font-size:14px; font-weight:700; color:var(--ds-text); }
+.op-t.ok{ border-color:var(--ds-green-line); } .op-t.ok b{ color:var(--ds-green-ink); }
+.op-t.mid{ border-color:var(--ds-amber-line); background:var(--ds-amber-bg); } .op-t.mid b{ color:var(--ds-amber-ink); }
+.op-t.bad{ border-color:var(--ds-red-line); background:var(--ds-red-bg); } .op-t.bad b{ color:var(--ds-red-ink); }
+.op-t:focus-visible{ box-shadow:var(--ds-ring); }
+
+@media (max-width:640px){
+  .op-ck-head{ flex-direction:column; }
+  .op-progress{ text-align:left; }
+  .op-prep-edit, .op-rem-form{ grid-template-columns:1fr 1fr; }
+  .op-week-tools{ margin-left:0; width:100%; }
+  .op-week-tools .btn-primary{ flex:1; }
+  .op-val input{ width:76px; }
+  .op-read{ gap:8px; }
+}
+</style>
 </head>
 <body>
 
@@ -3167,6 +3329,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       <button class="nav-link" data-tab="dashboard"><svg class="icon"><use href="#ic-chart"/></svg>My stats</button>
       <button class="nav-link" data-tab="clock"><svg class="icon"><use href="#ic-clock"/></svg>My hours</button>
       <button class="nav-link hidden" data-tab="mypay" id="tabMypayBtn"><svg class="icon"><use href="#ic-dollar"/></svg>My pay<span class="nav-badge hidden" id="navMypayBadge"></span></button>
+      <button class="nav-link" data-tab="schedule" id="tabScheduleBtn"><svg class="icon"><use href="#ic-calendar"/></svg>Schedule</button>
       <button class="nav-link" data-tab="absence"><svg class="icon"><use href="#ic-calendar"/></svg>Time off</button>
       <button class="nav-link" data-tab="documents"><svg class="icon"><use href="#ic-file"/></svg>Documents</button>
 
@@ -3174,12 +3337,15 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       <button class="nav-link hidden" data-tab="kitchen" id="tabKitchenBtn"><svg class="icon"><use href="#ic-flame"/></svg>Kitchen</button>
       <button class="nav-link hidden" data-tab="soldout" id="tabSoldoutBtn"><svg class="icon"><use href="#ic-ban"/></svg>Sold out<span class="nav-badge nav-badge-soft hidden" id="navSoldBadge"></span></button>
       <button class="nav-link hidden" data-tab="perks" id="tabPerksBtn"><svg class="icon"><use href="#ic-gift"/></svg>Redeem rewards</button>
+      <button class="nav-link" data-tab="checklists" id="tabChecklistsBtn"><svg class="icon"><use href="#ic-check"/></svg>Checklists</button>
+      <button class="nav-link" data-tab="prep" id="tabPrepBtn"><svg class="icon"><use href="#ic-flame"/></svg>Prep list</button>
       <button class="nav-link" data-tab="supplies" id="tabSuppliesBtn"><svg class="icon"><use href="#ic-gift"/></svg>Supplies<span class="nav-badge hidden" id="navSupBadge"></span></button>
       <button class="nav-link hidden" data-tab="cashorders" id="tabCashOrdersBtn"><svg class="icon"><use href="#ic-dollar"/></svg>Cash log</button>
 
       <div class="nav-section-label">Menu &amp; store</div>
       <button class="nav-link hidden" data-tab="menustudio" id="tabMenuBtn"><svg class="icon"><use href="#ic-tag"/></svg>Menu<span class="nav-badge nav-badge-soft hidden" id="navMenuBadge"></span></button>
       <button class="nav-link hidden" data-tab="storehours" id="tabStoreHoursBtn"><svg class="icon"><use href="#ic-clock"/></svg>Store hours<span class="nav-badge hidden" id="navHoursBadge"></span></button>
+      <button class="nav-link hidden" data-tab="truck" id="tabTruckBtn"><svg class="icon"><use href="#ic-file"/></svg>Permits &amp; truck</button>
       <button class="nav-link hidden" data-tab="banner" id="tabBannerBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Banner</button>
       <button class="nav-link hidden" data-tab="sign" id="tabSignBtn"><svg class="icon"><use href="#ic-flame"/></svg>LED signs</button>
       <button class="nav-link hidden" data-tab="brand" id="tabBrandBtn"><svg class="icon"><use href="#ic-tag"/></svg>Brand</button>
@@ -4325,6 +4491,88 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   </div>
 
   <!-- NEW FEATURES: SECRET MENU -->
+  <!-- OPS PACK (ops-pack.sql) -->
+  <div class="tab-panel hidden" id="panelChecklists">
+    <div class="page-head">
+      <h2>Checklists</h2>
+      <p class="hint">Opening, temperature checks and closing, one tap at a time. A reading outside the safe range asks what you did about it, so the log is ready for the health inspector.</p>
+    </div>
+    <div class="op-seg" id="ckPick" role="tablist" aria-label="Checklist"></div>
+    <div class="pr-msg" id="ckMsg" role="status"></div>
+    <div id="ckBody"></div>
+    <div class="op-mgr hidden" id="ckMgr">
+      <div class="section-title">Log for the health inspector</div>
+      <div class="card op-log-card">
+        <div class="op-row-form">
+          <label>From <input type="date" id="ckLogFrom"></label>
+          <label>To <input type="date" id="ckLogTo"></label>
+          <button type="button" class="btn-ghost btn-small" id="ckLogShow">Show</button>
+          <button type="button" class="btn-ghost btn-small" id="ckLogCsv">Download CSV</button>
+        </div>
+        <div id="ckLog"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel hidden" id="panelPrep">
+    <div class="page-head">
+      <h2>Prep list</h2>
+      <p class="hint" id="prSub">How much to prep today, worked out from what sold on the same day of the week.</p>
+    </div>
+    <div class="op-adjust hidden" id="prAdjust"></div>
+    <div class="pr-msg" id="prMsg" role="status"></div>
+    <div id="prList"></div>
+    <div class="op-mgr hidden" id="prMgr">
+      <button type="button" class="btn-ghost btn-small" id="prEditBtn">Edit prep items</button>
+      <div id="prEdit" class="hidden"></div>
+    </div>
+  </div>
+
+  <div class="tab-panel hidden" id="panelSchedule">
+    <div class="page-head">
+      <h2>Schedule</h2>
+      <p class="hint" id="scSub">Who works when. Can't make a shift? Ask for cover and a manager approves the swap.</p>
+    </div>
+    <div class="op-week">
+      <button type="button" class="btn-ghost btn-small" id="scPrev" aria-label="Previous week">&lsaquo;</button>
+      <b id="scWeek">This week</b>
+      <button type="button" class="btn-ghost btn-small" id="scNext" aria-label="Next week">&rsaquo;</button>
+      <span class="op-week-tools" id="scTools"></span>
+    </div>
+    <div class="pr-msg" id="scMsg" role="status"></div>
+    <div id="scBody"></div>
+    <dialog class="pp-dialog op-dialog" id="scDlg" aria-labelledby="scDlgTitle">
+      <form class="pp-dlg-body op-shift-form" id="scForm" method="dialog">
+        <h3 id="scDlgTitle">Shift</h3>
+        <label>Who <select id="scWho"></select></label>
+        <label>Day <input type="date" id="scDay" required></label>
+        <div class="op-two"><label>Starts <input type="time" id="scStart" required step="900"></label><label>Ends <input type="time" id="scEnd" required step="900"></label></div>
+        <label>Position <input type="text" id="scPos" list="scPosList" maxlength="30" placeholder="Grill, Window, Prep"></label>
+        <datalist id="scPosList"><option>Grill</option><option>Window</option><option>Prep</option><option>Driver</option><option>Lead</option></datalist>
+        <label>Note <input type="text" id="scNote" maxlength="200" placeholder="Optional"></label>
+        <div class="pr-msg" id="scDlgMsg" role="status"></div>
+        <div class="op-dlg-actions">
+          <button type="button" class="btn-ghost btn-small op-danger hidden" id="scDel">Delete shift</button>
+          <span></span>
+          <button type="button" class="btn-ghost btn-small" data-close>Cancel</button>
+          <button type="submit" class="btn-primary btn-small" id="scSave">Save shift</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+
+  <div class="tab-panel hidden" id="panelTruck">
+    <div class="page-head">
+      <h2>Permits &amp; truck</h2>
+      <p class="hint">Licenses, inspections, insurance and truck service in one place. You&rsquo;ll see a heads-up on the Today page before anything is due.</p>
+    </div>
+    <div class="op-meters card" id="trMeters"></div>
+    <div class="pr-msg" id="trMsg" role="status"></div>
+    <div id="trBody"></div>
+    <button type="button" class="btn-ghost btn-small" id="trAdd">Add a reminder</button>
+  </div>
+
+
   <!-- SUPPLIES (supplies.sql) -->
   <div class="tab-panel hidden" id="panelSupplies">
     <div class="page-head">
@@ -17747,6 +17995,470 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   window.ds = { toast: toast, setTheme: setTheme, theme: function(){ return root.getAttribute('data-theme'); }, pref: pref };
+})();
+</script>
+<script id="ops-js">/* Ops pack (ops-pack.sql, Dec 2 2026)
+   - Checklists: opening, temperature rounds, closing; out-of-range readings ask for a fix note.
+   - Prep list: amounts from the same weekday's sales; managers nudge the day up or down.
+   - Schedule: week grid for managers (add, publish, copy week, approve swaps);
+     crew see their shifts, ask for cover, pick up open shifts, set availability.
+   - Permits & truck: due dates and generator-hour service (managers and admins).
+   - Today page: a "Today's checks" strip. */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var TZ = 'America/New_York';
+  var SETUP = 'Run 20261202000100_ops-pack.sql in Supabase (SQL Editor) to switch this on.';
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function me(){ return window.currentEmployee || (typeof currentEmployee !== 'undefined' ? currentEmployee : null); }
+  function role(){ var e = me(); return e && e.role || ''; }
+  function isMgr(){ return role() === 'manager' || role() === 'admin'; }
+  function rpc(name, args){ return sb.rpc(name, args || {}).then(function(r){ if (r.error) throw r.error; return r.data; }); }
+  function missing(err){ return /does not exist|schema cache|could not find/i.test((err && err.message) || ''); }
+  function say(id, t, kind){ var m = $(id); if (!m) return; m.textContent = t || ''; m.className = 'pr-msg' + (kind ? ' ' + kind : ''); }
+  function fail(id){ return function(err){ say(id, missing(err) ? SETUP : (err && err.message) || 'Something went wrong.', 'bad'); }; }
+  function today(){ return new Date().toLocaleDateString('en-CA', { timeZone: TZ }); }
+  function addDays(ds, n){ var p = ds.split('-'); var d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return d.toISOString().slice(0, 10); }
+  function dayName(ds, opts){ var p = String(ds).slice(0, 10).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).toLocaleDateString('en-US', Object.assign({ timeZone: 'UTC' }, opts || { weekday: 'short', month: 'short', day: 'numeric' })); }
+  function clock(ts){ return ts ? new Date(ts).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }) : ''; }
+  function hm(t){ if (!t) return ''; var p = t.split(':'), h = +p[0], m = +p[1], ap = h >= 12 ? 'p' : 'a'; h = h % 12 || 12; return h + (m ? ':' + String(m).padStart(2, '0') : '') + ap; }
+  function num(v){ var n = Number(v); return Math.round(n * 100) / 100; }
+  function money(v){ return '$' + Math.round(Number(v) || 0).toLocaleString('en-US'); }
+  function first(n){ return String(n || '').split(' ')[0]; }
+  function range(st){
+    if (st.min != null && st.max != null) return num(st.min) + '–' + num(st.max) + ' ' + (st.unit || '');
+    if (st.max != null) return num(st.max) + (st.unit || '') + (st.unit === '°F' ? ' or colder' : ' or less');
+    if (st.min != null) return num(st.min) + (st.unit || '') + (st.unit === '°F' ? ' or hotter' : ' or more');
+    return '';
+  }
+  function dl(name, rows){
+    var csv = rows.map(function(r){ return r.map(function(c){ c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  // =============== CHECKLISTS ===============
+  var CK = { data: null, pick: null, edit: false, round: null };
+  function ckLoad(){ return rpc('ops_today').then(function(d){ CK.data = d; ckPaint(); }, function(e){ $('ckBody').innerHTML = ''; fail('ckMsg')(e); }); }
+  function ckRunOf(list){ var runs = list.runs || []; if (!runs.length) return null; if (list.repeat && CK.round) { var f = runs.filter(function(r){ return r.id === CK.round; })[0]; if (f) return f; } return runs[runs.length - 1]; }
+  function ckDefaultPick(){
+    var lists = CK.data.lists, h = +new Date().toLocaleString('en-US', { timeZone: TZ, hour: 'numeric', hour12: false });
+    var open = lists.filter(function(l){ return l.key === 'open'; })[0], close = lists.filter(function(l){ return l.key === 'close'; })[0];
+    var openDone = open && (open.runs || []).some(function(r){ return r.done_at; });
+    if (open && !openDone && h < 15) return 'open';
+    if (close && h >= 19) return 'close';
+    var temps = lists.filter(function(l){ return l.repeat; })[0];
+    return temps ? temps.key : lists[0] && lists[0].key;
+  }
+  function ckPaint(){
+    var d = CK.data; if (!d) return;
+    if (!CK.pick || !d.lists.some(function(l){ return l.key === CK.pick; })) CK.pick = ckDefaultPick();
+    $('ckPick').innerHTML = d.lists.map(function(l){
+      var run = (l.runs || [])[l.runs.length - 1], done = l.repeat ? false : (l.runs || []).some(function(r){ return r.done_at; });
+      var flag = (l.runs || []).some(function(r){ return Object.keys(r.steps).some(function(k){ return !r.steps[k].ok && !r.steps[k].note; }); });
+      var dot = done ? '<i class="op-dot ok" aria-label="done"></i>' : flag ? '<i class="op-dot bad" aria-label="has a problem"></i>' : run ? '<i class="op-dot mid" aria-label="started"></i>' : '';
+      return '<button type="button" role="tab" aria-selected="' + (l.key === CK.pick) + '" data-ck="' + esc(l.key) + '" class="' + (l.key === CK.pick ? 'on' : '') + '">' + esc(l.name) + dot + '</button>';
+    }).join('');
+    var list = d.lists.filter(function(l){ return l.key === CK.pick; })[0]; if (!list) { $('ckBody').innerHTML = '<p class="hint">No checklists yet.</p>'; return; }
+    var run = ckRunOf(list), steps = list.steps, got = run ? run.steps : {};
+    var answered = steps.filter(function(s){ return got[s.id]; }).length;
+    var h = '<div class="card op-ck">';
+    h += '<div class="op-ck-head"><div><h3>' + esc(list.name) + '</h3><p class="hint">' + esc(list.hint || '') + '</p></div>';
+    h += '<div class="op-progress" aria-label="' + answered + ' of ' + steps.length + ' done"><b>' + answered + '</b>/' + steps.length + '<span><i style="width:' + (steps.length ? Math.round(answered * 100 / steps.length) : 0) + '%"></i></span></div></div>';
+    if (list.repeat) {
+      var runs = list.runs || [];
+      h += '<div class="op-rounds">';
+      runs.forEach(function(r, i){ var bad = Object.keys(r.steps).filter(function(k){ return !r.steps[k].ok; }).length;
+        h += '<button type="button" data-round="' + r.id + '" class="' + (run && r.id === run.id ? 'on' : '') + '">Round ' + (i + 1) + ' · ' + clock(r.started_at) + (r.done_at ? (bad ? ' · fixed' : ' · OK') : ' · open') + '</button>'; });
+      var last = runs.length ? runs[runs.length - 1] : null, lastAt = last ? new Date(last.started_at) : null;
+      var due = lastAt && list.every_min ? new Date(lastAt.getTime() + list.every_min * 60000) : null;
+      h += '<button type="button" class="op-new-round" data-newround="1">+ New round</button></div>';
+      if (due) h += '<p class="hint op-due' + (due < new Date() ? ' late' : '') + '">' + (due < new Date() ? 'Next check was due at ' : 'Next check due at ') + clock(due) + '.</p>';
+      else if (!runs.length) h += '<p class="hint op-due">No check yet today. Start with the first reading below.</p>';
+    }
+    h += '<ol class="op-steps">';
+    steps.forEach(function(s){
+      var g = got[s.id], cls = g ? (g.ok ? 'done' : (g.note ? 'fixed' : 'bad')) : '';
+      h += '<li class="op-step ' + cls + '" data-step="' + s.id + '">';
+      if (s.kind === 'check') {
+        h += '<button type="button" class="op-check" data-tick="' + s.id + '" aria-pressed="' + !!g + '"><span class="op-box" aria-hidden="true">' + (g ? '✓' : '') + '</span><span class="op-label">' + esc(s.label) + '</span></button>';
+      } else {
+        h += '<div class="op-read"><span class="op-label">' + esc(s.label) + (range(s) ? '<small>' + esc(range(s)) + '</small>' : '') + '</span>';
+        h += '<form class="op-val" data-val="' + s.id + '"><input type="number" inputmode="decimal" step="any" aria-label="' + esc(s.label) + '" value="' + (g && g.value != null ? num(g.value) : '') + '" placeholder="' + esc(s.unit || '') + '"><span class="op-unit">' + esc(s.unit || '') + '</span><button type="submit" class="btn-ghost btn-small">' + (g ? 'Update' : 'Save') + '</button></form></div>';
+      }
+      if (g) h += '<div class="op-by">' + (g.ok ? '' : '<b>Out of range.</b> ') + esc(g.by || '') + ' · ' + clock(g.at) + (g.note ? ' · ' + esc(g.note) : '') + (s.kind === 'check' ? '' : '') + '</div>';
+      if (g && !g.ok && !g.note) h += '<form class="op-fix" data-fix="' + s.id + '"><label>What did you do about it?<input type="text" maxlength="200" required placeholder="Moved food to the backup cooler, called for repair"></label><button type="submit" class="btn-primary btn-small">Save note</button></form>';
+      if (CK.edit) h += '<button type="button" class="op-x" data-rmstep="' + s.id + '" aria-label="Remove step">Remove</button>';
+      h += '</li>';
+    });
+    h += '</ol>';
+    if (run && run.done_at) h += '<div class="op-done-line">Done by ' + esc(run.done_by || '') + ' at ' + clock(run.done_at) + '.</div>';
+    if (d.mgr) {
+      h += '<div class="op-edit-row"><button type="button" class="btn-ghost btn-small" data-ckedit="1">' + (CK.edit ? 'Done editing' : 'Edit steps') + '</button></div>';
+      if (CK.edit) h += '<form class="op-add-step" id="ckAdd"><input type="text" maxlength="80" placeholder="New step, e.g. Mop the floor" required aria-label="Step">' +
+        '<select aria-label="Kind"><option value="check">Tick box</option><option value="temp">Temperature</option><option value="number">Number</option></select>' +
+        '<input type="number" step="any" placeholder="Lowest OK" aria-label="Lowest OK"><input type="number" step="any" placeholder="Highest OK" aria-label="Highest OK">' +
+        '<button type="submit" class="btn-primary btn-small">Add step</button></form>';
+    }
+    h += '</div>';
+    $('ckBody').innerHTML = h;
+    $('ckMgr').classList.toggle('hidden', !d.mgr);
+  }
+  function ckSave(args, after){
+    args.p_list = CK.pick; var list = CK.data.lists.filter(function(l){ return l.key === CK.pick; })[0], run = list && ckRunOf(list);
+    if (run && run.id === '__new') args.p_new_round = true; else if (run) args.p_run = run.id;
+    return rpc('ops_step_save', args).then(function(r){
+      say('ckMsg', r.needs_note ? 'That reading is outside the safe range. Add what you did about it.' : '', r.needs_note ? 'bad' : '');
+      if (list && list.repeat) CK.round = r.run.id;
+      return ckLoad().then(function(){ if (after) after(r); todayStrip(); });
+    }, fail('ckMsg'));
+  }
+  function ckWire(){
+    $('ckPick').addEventListener('click', function(e){ var b = e.target.closest('[data-ck]'); if (!b) return; CK.pick = b.getAttribute('data-ck'); CK.round = null; say('ckMsg', ''); ckPaint(); });
+    $('ckBody').addEventListener('click', function(e){
+      var t = e.target.closest('[data-tick]');
+      if (t) { var on = t.getAttribute('aria-pressed') === 'true'; ckSave({ p_step: t.getAttribute('data-tick'), p_clear: on }); return; }
+      var r = e.target.closest('[data-round]'); if (r) { CK.round = r.getAttribute('data-round'); ckPaint(); return; }
+      if (e.target.closest('[data-newround]')) { CK.round = '__new'; var list = CK.data.lists.filter(function(l){ return l.key === CK.pick; })[0];
+        // a new round starts with the first reading; show an empty sheet until then
+        list.runs = (list.runs || []).concat([{ id: '__new', started_at: new Date().toISOString(), steps: {} }]); ckPaint(); return; }
+      if (e.target.closest('[data-ckedit]')) { CK.edit = !CK.edit; ckPaint(); return; }
+      var rm = e.target.closest('[data-rmstep]');
+      if (rm) { rpc('ops_step_edit', { p_list: CK.pick, p_step: rm.getAttribute('data-rmstep'), p_remove: true }).then(function(d){ CK.data = d; ckPaint(); }, fail('ckMsg')); }
+    });
+    $('ckBody').addEventListener('submit', function(e){
+      e.preventDefault(); var f = e.target;
+      if (f.hasAttribute('data-val')) {
+        var v = f.querySelector('input').value; if (v === '') { f.querySelector('input').focus(); return; }
+        var args = { p_step: f.getAttribute('data-val'), p_value: Number(v) };
+        ckSave(args, function(r){ if (r.needs_note) { var x = document.querySelector('[data-fix="' + args.p_step + '"] input'); if (x) x.focus(); } });
+      } else if (f.hasAttribute('data-fix')) {
+        var id = f.getAttribute('data-fix'), list = CK.data.lists.filter(function(l){ return l.key === CK.pick; })[0], run = ckRunOf(list), g = run.steps[id];
+        ckSave({ p_step: id, p_value: g.value, p_note: f.querySelector('input').value });
+      } else if (f.id === 'ckAdd') {
+        var el = f.elements;
+        rpc('ops_step_edit', { p_list: CK.pick, p_label: el[0].value, p_kind: el[1].value, p_min: el[2].value === '' ? null : Number(el[2].value), p_max: el[3].value === '' ? null : Number(el[3].value), p_unit: el[1].value === 'temp' ? '°F' : null })
+          .then(function(d){ CK.data = d; ckPaint(); }, fail('ckMsg'));
+      }
+    });
+    $('ckLogFrom').value = addDays(today(), -6); $('ckLogTo').value = today();
+    function log(){ return rpc('ops_log', { p_from: $('ckLogFrom').value, p_to: $('ckLogTo').value }); }
+    $('ckLogShow').addEventListener('click', function(){
+      log().then(function(rows){
+        $('ckLog').innerHTML = !rows.length ? '<p class="hint">Nothing logged in those dates.</p>' : '<div class="op-table-wrap"><table class="op-table"><thead><tr><th>Day</th><th>Time</th><th>List</th><th>Step</th><th>Reading</th><th>Who</th><th>Note</th></tr></thead><tbody>' +
+          rows.map(function(r){ return '<tr class="' + (r.ok ? '' : 'bad') + '"><td>' + dayName(r.day) + '</td><td>' + clock(r.at) + '</td><td>' + esc(r.list) + '</td><td>' + esc(r.step) + '</td><td>' + (r.kind === 'check' ? '✓' : esc(num(r.value) + (r.unit || ''))) + '</td><td>' + esc(first(r.by)) + '</td><td>' + esc(r.note || '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      }, fail('ckMsg'));
+    });
+    $('ckLogCsv').addEventListener('click', function(){
+      log().then(function(rows){ dl('checklist-log-' + $('ckLogFrom').value + '-to-' + $('ckLogTo').value + '.csv', [['Day', 'Time', 'Checklist', 'Step', 'Reading', 'Unit', 'In range', 'By', 'Note']].concat(rows.map(function(r){
+        return [r.day, clock(r.at), r.list, r.step, r.kind === 'check' ? 'done' : r.value, r.unit || '', r.ok ? 'yes' : 'no', r.by, r.note || '']; }))); }, fail('ckMsg'));
+    });
+  }
+
+  // =============== PREP ===============
+  var PR = { data: null, edit: false };
+  function prLoad(){ return rpc('prep_today').then(function(d){ PR.data = d; prPaint(); }, function(e){ $('prList').innerHTML = ''; fail('prMsg')(e); }); }
+  function prPaint(){
+    var d = PR.data; if (!d) return;
+    var based = d.based_on || [];
+    $('prSub').textContent = 'Prep for ' + dayName(d.day, { weekday: 'long', month: 'short', day: 'numeric' }) + '. ' +
+      (based.length ? 'Based on the last ' + (based.length === 1 ? dayName(based[0], { weekday: 'long' }) : based.length + ' ' + dayName(d.day, { weekday: 'long' }) + 's') + (d.orders_usual ? ', about ' + d.orders_usual + ' order' + (d.orders_usual == 1 ? '' : 's') : '') + '.' : 'No sales on this weekday yet, so these are the minimums.') +
+      (d.adjust_pct ? ' Adjusted ' + (d.adjust_pct > 0 ? '+' : '') + d.adjust_pct + '%' + (d.day_note ? ' (' + d.day_note + ')' : '') + '.' : '');
+    var adj = $('prAdjust'); adj.classList.toggle('hidden', !d.mgr);
+    if (d.mgr) adj.innerHTML = '<span>Busier or quieter than usual?</span>' + [-30, -15, 0, 15, 30, 50].map(function(p){
+      return '<button type="button" data-adj="' + p + '" class="' + ((d.adjust_pct || 0) === p ? 'on' : '') + '">' + (p === 0 ? 'Usual' : (p > 0 ? '+' : '−') + Math.abs(p) + '%') + '</button>'; }).join('');
+    var done = d.items.filter(function(i){ return i.done; }).length;
+    var h = '<div class="card op-prep"><div class="op-ck-head"><div><h3>Today</h3><p class="hint">Tap an item when it&rsquo;s prepped.</p></div><div class="op-progress"><b>' + done + '</b>/' + d.items.length + '<span><i style="width:' + (d.items.length ? Math.round(done * 100 / d.items.length) : 0) + '%"></i></span></div></div><ul class="op-prep-list">';
+    d.items.forEach(function(i){
+      h += '<li class="' + (i.done ? 'done' : '') + '"><button type="button" class="op-check" data-prep="' + i.id + '" aria-pressed="' + !!i.done + '"><span class="op-box" aria-hidden="true">' + (i.done ? '✓' : '') + '</span>' +
+        '<span class="op-label">' + esc(i.name) + '<small>' + (i.dishes ? 'for about ' + i.dishes + ' dishes' : 'minimum') + (i.note ? ' · ' + esc(i.note) : '') + (i.done ? ' · ' + esc(i.done.by || '') + ' ' + clock(i.done.at) : '') + '</small></span>' +
+        '<span class="op-amt">' + num(i.amount) + ' <small>' + esc(i.unit) + '</small></span></button></li>';
+    });
+    $('prList').innerHTML = h + '</ul></div>';
+    $('prMgr').classList.toggle('hidden', !d.mgr);
+    if (PR.edit) prEditPaint();
+  }
+  function words(m){ return (m || []).map(function(x){ return x.replace(/^%|%$/g, ''); }).join(', '); }
+  function prEditPaint(){
+    var box = $('prEdit'); box.classList.remove('hidden');
+    var row = function(i){ i = i || { id: '', name: '', unit: 'lb', per_order: 0.25, matches: [], round_to: 1, min: 0, note: '' };
+      return '<form class="card op-prep-edit" data-pid="' + i.id + '">' +
+        '<label class="wide">Item <input name="name" value="' + esc(i.name) + '" maxlength="60" required placeholder="e.g. Hummus"></label>' +
+        '<label>Unit <input name="unit" value="' + esc(i.unit) + '" maxlength="12"></label>' +
+        '<label>Per dish <input name="per" type="number" step="any" min="0" value="' + num(i.per_order) + '"></label>' +
+        '<label>Round up to <input name="round" type="number" step="any" min="0.01" value="' + num(i.round_to) + '"></label>' +
+        '<label>At least <input name="min" type="number" step="any" min="0" value="' + num(i.min) + '"></label>' +
+        '<label class="wide">Dishes that use it <input name="match" value="' + esc(words(i.matches)) + '" placeholder="chicken, shawarma, burrito"><small>Any dish whose name has one of these words counts.</small></label>' +
+        '<label class="wide">Note <input name="note" value="' + esc(i.note || '') + '" maxlength="120"></label>' +
+        '<div class="op-dlg-actions wide">' + (i.id ? '<button type="button" class="btn-ghost btn-small op-danger" data-prm="' + i.id + '">Remove</button>' : '<span></span>') + '<span></span><button type="submit" class="btn-primary btn-small">' + (i.id ? 'Save' : 'Add item') + '</button></div></form>'; };
+    box.innerHTML = PR.data.items.map(row).join('') + '<div class="section-title">New prep item</div>' + row(null);
+  }
+  function prWire(){
+    $('prList').addEventListener('click', function(e){
+      var b = e.target.closest('[data-prep]'); if (!b) return;
+      var it = PR.data.items.filter(function(i){ return i.id === b.getAttribute('data-prep'); })[0];
+      rpc('prep_mark', { p_item: it.id, p_done: !it.done, p_amount: it.amount }).then(function(d){ PR.data = d; prPaint(); todayStrip(); }, fail('prMsg'));
+    });
+    $('prAdjust').addEventListener('click', function(e){
+      var b = e.target.closest('[data-adj]'); if (!b) return;
+      rpc('prep_set_day', { p_day: PR.data.day, p_adjust: +b.getAttribute('data-adj'), p_note: null }).then(function(d){ PR.data = d; prPaint(); }, fail('prMsg'));
+    });
+    $('prEditBtn').addEventListener('click', function(){ PR.edit = !PR.edit; this.textContent = PR.edit ? 'Close editing' : 'Edit prep items'; if (PR.edit) prEditPaint(); else $('prEdit').classList.add('hidden'); });
+    $('prEdit').addEventListener('submit', function(e){
+      e.preventDefault(); var f = e.target, el = f.elements;
+      var m = el.match.value.split(',').map(function(w){ return w.trim(); }).filter(Boolean).map(function(w){ return '%' + w + '%'; });
+      rpc('prep_item_save', { p_id: f.getAttribute('data-pid') || null, p_name: el.name.value, p_unit: el.unit.value, p_per_order: Number(el.per.value), p_matches: m,
+        p_round: Number(el.round.value), p_min: Number(el.min.value), p_note: el.note.value || null }).then(function(d){ PR.data = d; prPaint(); say('prMsg', 'Saved.', 'ok'); }, fail('prMsg'));
+    });
+    $('prEdit').addEventListener('click', function(e){
+      var b = e.target.closest('[data-prm]'); if (!b) return;
+      rpc('prep_item_save', { p_id: b.getAttribute('data-prm'), p_remove: true }).then(function(d){ PR.data = d; prPaint(); }, fail('prMsg'));
+    });
+  }
+
+  // =============== SCHEDULE ===============
+  var SC = { week: null, data: null, edit: null };
+  function scLoad(){ return rpc('sched_week', { p_start: SC.week }).then(function(d){ SC.data = d; SC.week = d.week; scPaint(); }, function(e){ $('scBody').innerHTML = ''; fail('scMsg')(e); }); }
+  function scDays(){ var out = []; for (var i = 0; i < 7; i++) out.push(addDays(SC.data.week, i)); return out; }
+  function personName(id){ var p = SC.data.people.filter(function(x){ return x.id === id; })[0]; return p ? p.name : ''; }
+  function chip(s, mine){
+    var sw = s.swap, cls = 'op-shift' + (s.published ? '' : ' draft') + (mine ? ' mine' : '') + (sw ? ' swap' : '');
+    return '<button type="button" class="' + cls + '" data-shift="' + s.id + '"><b>' + hm(s.start) + '–' + hm(s.end) + '</b>' + (s.position ? '<span>' + esc(s.position) + '</span>' : '') +
+      (sw ? '<em>' + (sw.status === 'taken' ? esc(first(sw.to_name)) + ' wants it' : 'needs cover') + '</em>' : '') + (s.published ? '' : '<em>draft</em>') + '</button>';
+  }
+  function scPaint(){
+    var d = SC.data, days = scDays(), t = today();
+    $('scWeek').textContent = dayName(days[0], { month: 'short', day: 'numeric' }) + ' – ' + dayName(days[6], { month: 'short', day: 'numeric' });
+    $('scTools').innerHTML = d.mgr ? '<button type="button" class="btn-ghost btn-small" data-sc="copy">Copy last week</button><button type="button" class="btn-primary btn-small" data-sc="publish"' + (d.drafts ? '' : ' disabled') + '>' + (d.drafts ? 'Publish ' + d.drafts + ' shift' + (d.drafts === 1 ? '' : 's') : 'All published') + '</button>' : '';
+    var off = {}; (d.time_off || []).forEach(function(a){ off[a.emp + a.day] = a.status; });
+    var h = '';
+    // swaps waiting (managers) / offered to me (crew)
+    var swaps = d.shifts.filter(function(s){ return s.swap; });
+    if (d.mgr) {
+      var waiting = swaps.filter(function(s){ return s.swap.status === 'taken'; });
+      if (waiting.length) h += '<div class="card op-swaps"><h3>Swaps to approve</h3>' + waiting.map(function(s){
+        var open = s.swap.from === s.swap.to;
+        return '<div class="op-swap-row"><span>' + (open ? '<b>' + esc(first(s.swap.to_name)) + '</b> wants the open shift ' : '<b>' + esc(first(s.swap.to_name)) + '</b> takes <b>' + esc(first(s.swap.from_name)) + '</b>&rsquo;s shift ') + dayName(s.day) + ', ' + hm(s.start) + '–' + hm(s.end) + (s.swap.note ? ' · “' + esc(s.swap.note) + '”' : '') + '</span>' +
+          '<span><button type="button" class="btn-ghost btn-small" data-deny="' + s.swap.id + '">Deny</button><button type="button" class="btn-primary btn-small" data-approve="' + s.swap.id + '">Approve</button></span></div>'; }).join('') + '</div>';
+    } else {
+      var mine = d.shifts.filter(function(s){ return s.emp === d.me; });
+      var offered = swaps.filter(function(s){ return s.swap.status === 'asked' && s.swap.from !== d.me && (!s.swap.to || s.swap.to === d.me) && s.day >= t; });
+      var openShifts = d.shifts.filter(function(s){ return !s.emp && s.day >= t; });
+      h += '<div class="card op-mine"><h3>My shifts</h3>' + (mine.length ? mine.map(function(s){
+        var sw = s.swap, act = s.day < t ? '' : !sw ? '<button type="button" class="btn-ghost btn-small" data-ask="' + s.id + '">Ask for cover</button>' :
+          sw.status === 'asked' ? '<span class="op-pill mid">Waiting for someone</span><button type="button" class="btn-ghost btn-small" data-cancel="' + sw.id + '">Cancel</button>' :
+          '<span class="op-pill mid">' + esc(first(sw.to_name)) + ' will take it · manager to approve</span>';
+        return '<div class="op-swap-row"><span><b>' + dayName(s.day, { weekday: 'long', month: 'short', day: 'numeric' }) + '</b> ' + hm(s.start) + '–' + hm(s.end) + (s.position ? ' · ' + esc(s.position) : '') + (s.note ? ' · ' + esc(s.note) : '') + '</span><span>' + act + '</span></div>'; }).join('') : '<p class="hint">No shifts this week.</p>') + '</div>';
+      if (offered.length || openShifts.length) h += '<div class="card op-mine"><h3>Up for grabs</h3>' + openShifts.map(function(s){
+        var taken = s.swap && s.swap.status === 'taken';
+        return '<div class="op-swap-row"><span><b>' + dayName(s.day) + '</b> ' + hm(s.start) + '–' + hm(s.end) + (s.position ? ' · ' + esc(s.position) : '') + ' · open shift</span><span>' + (taken ? (s.swap.to === d.me ? '<span class="op-pill mid">You asked · manager to approve</span><button type="button" class="btn-ghost btn-small" data-cancel="' + s.swap.id + '">Cancel</button>' : '<span class="op-pill">Someone asked</span>') : '<button type="button" class="btn-primary btn-small" data-pick="' + s.id + '">Pick it up</button>') + '</span></div>'; }).join('') +
+        offered.map(function(s){ return '<div class="op-swap-row"><span><b>' + esc(first(s.swap.from_name)) + '</b> needs cover ' + dayName(s.day) + ', ' + hm(s.start) + '–' + hm(s.end) + (s.swap.note ? ' · “' + esc(s.swap.note) + '”' : '') + '</span><span><button type="button" class="btn-primary btn-small" data-take="' + s.swap.id + '">Take it</button></span></div>'; }).join('') + '</div>';
+      // takers who are waiting on approval for someone else's shift
+      var myTakes = swaps.filter(function(s){ return s.swap.status === 'taken' && s.swap.to === d.me && s.swap.from !== d.me; });
+      if (myTakes.length) h += '<div class="card op-mine"><h3>Waiting for approval</h3>' + myTakes.map(function(s){ return '<div class="op-swap-row"><span>' + esc(first(s.swap.from_name)) + '&rsquo;s shift ' + dayName(s.day) + ', ' + hm(s.start) + '–' + hm(s.end) + '</span><span><button type="button" class="btn-ghost btn-small" data-cancel="' + s.swap.id + '">Back out</button></span></div>'; }).join('') + '</div>';
+    }
+    // grid
+    var rows = [{ id: null, name: 'Open shifts' }].concat(d.people);
+    var hours = {}, cost = {};
+    h += '<div class="section-title">' + (d.mgr ? 'Week' : 'Everyone') + '</div><div class="op-grid-wrap"><table class="op-grid"><thead><tr><th scope="col"></th>' + days.map(function(x){ return '<th scope="col" class="' + (x === t ? 'today' : '') + '">' + dayName(x, { weekday: 'short' }) + '<small>' + dayName(x, { month: 'numeric', day: 'numeric' }) + '</small></th>'; }).join('') + (d.mgr ? '<th scope="col">Hours</th>' : '') + '</tr></thead><tbody>';
+    rows.forEach(function(p){
+      var tot = 0, list = d.shifts.filter(function(s){ return (s.emp || null) === p.id; });
+      if (!p.id && !list.length && !d.mgr) return;
+      h += '<tr class="' + (p.id === d.me ? 'me' : '') + (p.id ? '' : ' open') + '"><th scope="row">' + esc(p.id ? first(p.name) : p.name) + (p.minor ? '<small>under 18</small>' : '') + '</th>';
+      days.forEach(function(x, i){
+        var cell = list.filter(function(s){ return s.day === x; }), av = p.avail && p.avail[String(i)], o = p.id && off[p.id + x];
+        cell.forEach(function(s){ tot += Number(s.hours); hours[x] = (hours[x] || 0) + Number(s.hours); if (p.rate) cost[x] = (cost[x] || 0) + Number(s.hours) * Number(p.rate); });
+        var marks = (o ? '<span class="op-mark off">' + (o === 'approved' ? 'Off' : 'Off?') + '</span>' : '') + (av && av.status !== 'yes' ? '<span class="op-mark ' + av.status + '" title="' + esc(av.note || '') + '">' + (av.status === 'no' ? 'Can’t' : 'Limited') + '</span>' : '');
+        h += '<td class="' + (x === t ? 'today' : '') + (av && av.status === 'no' ? ' na' : '') + '">' + marks + cell.map(function(s){ return chip(s, s.emp === d.me); }).join('') +
+          (d.mgr ? '<button type="button" class="op-add-shift" data-add="' + (p.id || '') + '|' + x + '" aria-label="Add shift for ' + esc(p.name) + ' on ' + dayName(x) + '">+</button>' : '') + '</td>';
+      });
+      if (d.mgr) h += '<td class="op-tot' + (tot > 40 ? ' over' : '') + '">' + (tot ? num(tot) + 'h' + (tot > 40 ? '<small>' + num(tot - 40) + 'h overtime</small>' : '') : '') + '</td>';
+      h += '</tr>';
+    });
+    if (d.mgr) {
+      var wk = 0, wc = 0; days.forEach(function(x){ wk += hours[x] || 0; wc += cost[x] || 0; });
+      h += '<tr class="op-sum"><th scope="row">Labor</th>' + days.map(function(x){ return '<td>' + (hours[x] ? num(hours[x]) + 'h<small>' + money(cost[x]) + '</small>' : '') + '</td>'; }).join('') + '<td class="op-tot">' + num(wk) + 'h<small>' + money(wc) + '</small></td></tr>';
+    }
+    h += '</tbody></table></div>';
+    if (d.mgr) h += '<p class="hint">Tap + to add a shift, tap a shift to change it. New shifts stay drafts (only managers see them) until you publish. Labor is hours × pay rate, before tips and taxes.</p>';
+    else {
+      var my = (d.people.filter(function(p){ return p.id === d.me; })[0] || {}).avail || {};
+      h += '<div class="card op-avail"><h3>When can you work?</h3><p class="hint">Tap a day to change it. Managers see this when they make the schedule.</p><div class="op-avail-days">' +
+        ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(function(n, i){ var st = (my[String(i)] || {}).status || 'yes';
+          return '<button type="button" data-avail="' + i + '" class="' + st + '">' + n + '<small>' + (st === 'yes' ? 'Free' : st === 'limited' ? 'Limited' : 'Can’t') + '</small></button>'; }).join('') + '</div></div>';
+    }
+    $('scBody').innerHTML = h;
+  }
+  function scDlg(shift, emp, day){
+    var d = SC.data, dlg = $('scDlg');
+    $('scWho').innerHTML = '<option value="">Open shift (anyone can pick it up)</option>' + d.people.map(function(p){ return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('');
+    SC.edit = shift ? shift.id : null;
+    $('scDlgTitle').textContent = shift ? 'Change shift' : 'Add a shift';
+    $('scWho').value = shift ? (shift.emp || '') : (emp || '');
+    $('scDay').value = shift ? shift.day : day; $('scStart').value = shift ? shift.start : '11:00'; $('scEnd').value = shift ? shift.end : '19:00';
+    $('scPos').value = shift ? (shift.position || '') : ''; $('scNote').value = shift ? (shift.note || '') : '';
+    $('scDel').classList.toggle('hidden', !shift); say('scDlgMsg', '');
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+  function scClose(){ var dlg = $('scDlg'); if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
+  function scWire(){
+    document.body.appendChild($('scDlg'));
+    $('scPrev').addEventListener('click', function(){ SC.week = addDays(SC.week || today(), -7); scLoad(); });
+    $('scNext').addEventListener('click', function(){ SC.week = addDays(SC.week || today(), 7); scLoad(); });
+    $('scTools').addEventListener('click', function(e){
+      var b = e.target.closest('[data-sc]'); if (!b) return;
+      if (b.getAttribute('data-sc') === 'publish') rpc('sched_publish', { p_week: SC.week }).then(function(d){ SC.data = d; scPaint(); say('scMsg', 'Published. The crew can see this week now.', 'ok'); }, fail('scMsg'));
+      else rpc('sched_copy_week', { p_from: addDays(SC.week, -7), p_to: SC.week }).then(function(d){ SC.data = d; scPaint(); say('scMsg', 'Copied last week as drafts. Check it over, then publish.', 'ok'); }, fail('scMsg'));
+    });
+    $('scBody').addEventListener('click', function(e){
+      var b, d = SC.data, run = function(p){ p.then(function(x){ SC.data = x; scPaint(); say('scMsg', ''); todayStrip(); }, fail('scMsg')); };
+      if ((b = e.target.closest('[data-add]'))) { var a = b.getAttribute('data-add').split('|'); scDlg(null, a[0], a[1]); return; }
+      if ((b = e.target.closest('[data-shift]')) && d.mgr) { scDlg(d.shifts.filter(function(s){ return s.id === b.getAttribute('data-shift'); })[0]); return; }
+      if ((b = e.target.closest('[data-approve]'))) return run(rpc('swap_decide', { p_swap: b.getAttribute('data-approve'), p_approve: true }));
+      if ((b = e.target.closest('[data-deny]'))) return run(rpc('swap_decide', { p_swap: b.getAttribute('data-deny'), p_approve: false }));
+      if ((b = e.target.closest('[data-ask]'))) return run(rpc('swap_ask', { p_shift: b.getAttribute('data-ask'), p_to: null, p_note: null }));
+      if ((b = e.target.closest('[data-take]'))) return run(rpc('swap_take', { p_swap: b.getAttribute('data-take') }));
+      if ((b = e.target.closest('[data-pick]'))) return run(rpc('swap_take', { p_swap: null, p_open_shift: b.getAttribute('data-pick') }));
+      if ((b = e.target.closest('[data-cancel]'))) return run(rpc('swap_cancel', { p_swap: b.getAttribute('data-cancel') }));
+      if ((b = e.target.closest('[data-avail]'))) { var cyc = { yes: 'limited', limited: 'no', no: 'yes' }, cur = b.className.split(' ')[0] || 'yes';
+        rpc('sched_avail_save', { p_dow: +b.getAttribute('data-avail'), p_status: cyc[cur], p_note: null }).then(function(){ return scLoad(); }, fail('scMsg')); }
+    });
+    $('scForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      rpc('sched_shift_save', { p_id: SC.edit, p_emp: $('scWho').value || null, p_day: $('scDay').value, p_start: $('scStart').value, p_end: $('scEnd').value, p_position: $('scPos').value || null, p_note: $('scNote').value || null, p_remove: false })
+        .then(function(){ scClose(); return scLoad(); }, function(err){ say('scDlgMsg', err.message, 'bad'); });
+    });
+    $('scDel').addEventListener('click', function(){
+      rpc('sched_shift_save', { p_id: SC.edit, p_remove: true }).then(function(){ scClose(); return scLoad(); }, function(err){ say('scDlgMsg', err.message, 'bad'); });
+    });
+    $('scDlg').addEventListener('click', function(e){ if (e.target.closest('[data-close]')) scClose(); });
+  }
+
+  // =============== PERMITS & TRUCK ===============
+  var TR = { data: null, edit: null };
+  function trLoad(){ return rpc('rem_list').then(function(d){ TR.data = d; trPaint(); }, function(e){ $('trBody').innerHTML = ''; fail('trMsg')(e); }); }
+  function trState(r){
+    if (r.state === 'overdue') return '<span class="op-pill bad">' + (r.days_left != null ? 'Overdue ' + Math.abs(r.days_left) + ' day' + (Math.abs(r.days_left) === 1 ? '' : 's') : 'Overdue') + '</span>';
+    if (r.state === 'soon') return '<span class="op-pill mid">' + (r.days_left != null ? (r.days_left === 0 ? 'Due today' : 'Due in ' + r.days_left + ' day' + (r.days_left === 1 ? '' : 's')) : 'Due in ' + num(r.units_left) + (r.meter === 'generator' ? ' hrs' : ' mi')) + '</span>';
+    if (r.state === 'unset') return '<span class="op-pill">' + (r.meter ? 'Add a reading' : 'Set a date') + '</span>';
+    return '<span class="op-pill ok">OK</span>';
+  }
+  function trWhen(r){
+    var bits = [];
+    if (r.due) bits.push('Due ' + dayName(r.due, { month: 'short', day: 'numeric', year: 'numeric' }));
+    if (r.meter && r.every_units) bits.push('Every ' + num(r.every_units) + (r.meter === 'generator' ? ' generator hours' : ' miles') + (r.last_units != null ? ', last at ' + num(r.last_units) : '') + (r.units_left != null ? ' · ' + num(r.units_left) + ' to go' : ''));
+    else if (r.every_months) bits.push('Every ' + (r.every_months === 12 ? 'year' : r.every_months + ' months'));
+    if (r.last_done) bits.push('Last done ' + dayName(r.last_done, { month: 'short', day: 'numeric', year: 'numeric' }));
+    if (r.note) bits.push(r.note);
+    return bits.join(' · ');
+  }
+  function trForm(r){
+    r = r || { id: '', kind: 'permit', name: '', due: '', every_months: 12, meter: '', every_units: '', last_units: '', warn_days: 30, note: '' };
+    return '<form class="op-rem-form" data-rid="' + (r.id || '') + '">' +
+      '<label class="wide">Name <input name="name" value="' + esc(r.name) + '" required maxlength="100"></label>' +
+      '<label>Type <select name="kind"><option value="permit"' + (r.kind === 'permit' ? ' selected' : '') + '>Permit or license</option><option value="truck"' + (r.kind === 'truck' ? ' selected' : '') + '>Truck service</option></select></label>' +
+      '<label>Next due <input type="date" name="due" value="' + esc(r.due || '') + '"></label>' +
+      '<label>Repeats every <select name="months"><option value="">Doesn’t repeat</option>' + [1, 3, 6, 12, 24].map(function(m){ return '<option value="' + m + '"' + (r.every_months === m ? ' selected' : '') + '>' + (m === 12 ? 'year' : m === 24 ? '2 years' : m + ' month' + (m === 1 ? '' : 's')) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Remind me <select name="warn">' + [7, 14, 21, 30, 45, 60].map(function(w){ return '<option value="' + w + '"' + (r.warn_days === w ? ' selected' : '') + '>' + w + ' days before</option>'; }).join('') + '</select></label>' +
+      '<label>Or by meter <select name="meter"><option value="">No meter</option><option value="generator"' + (r.meter === 'generator' ? ' selected' : '') + '>Generator hours</option><option value="odometer"' + (r.meter === 'odometer' ? ' selected' : '') + '>Truck miles</option></select></label>' +
+      '<label>Every <input type="number" name="units" min="0" step="any" value="' + esc(r.every_units == null ? '' : num(r.every_units)) + '" placeholder="100"></label>' +
+      '<label>Last done at <input type="number" name="last" min="0" step="any" value="' + esc(r.last_units == null ? '' : num(r.last_units)) + '" placeholder="Reading"></label>' +
+      '<label class="wide">Note <input name="note" value="' + esc(r.note || '') + '" maxlength="200" placeholder="Policy number, who to call"></label>' +
+      '<div class="op-dlg-actions wide">' + (r.id ? '<button type="button" class="btn-ghost btn-small op-danger" data-rrm="' + r.id + '">Remove</button>' : '<span></span>') + '<span></span><button type="button" class="btn-ghost btn-small" data-rcancel>Cancel</button><button type="submit" class="btn-primary btn-small">Save</button></div></form>';
+  }
+  function trPaint(){
+    var d = TR.data, m = d.meters || {};
+    $('trMeters').innerHTML = '<h3>Meter readings</h3><p class="hint">The closing checklist updates the generator hours each night.</p><form class="op-row-form" id="trMeterForm">' +
+      '<label>Generator hours <input type="number" step="any" min="0" name="generator" placeholder="' + (m.generator != null ? num(m.generator) : 'Reading') + '"></label>' +
+      '<label>Truck miles <input type="number" step="any" min="0" name="odometer" placeholder="' + (m.odometer != null ? num(m.odometer) : 'Reading') + '"></label>' +
+      '<button type="submit" class="btn-ghost btn-small">Save readings</button></form>';
+    var groups = [['permit', 'Permits, licenses & insurance'], ['truck', 'Truck service']], h = '';
+    groups.forEach(function(g){
+      var items = d.items.filter(function(r){ return r.kind === g[0]; });
+      var rank = { overdue: 0, soon: 1, unset: 2, ok: 3 };
+      items.sort(function(a, b){ return rank[a.state] - rank[b.state] || String(a.due || '9').localeCompare(String(b.due || '9')); });
+      h += '<div class="section-title">' + g[1] + '</div><div class="card op-rems">' + items.map(function(r){
+        if (TR.edit === r.id) return trForm(r);
+        return '<div class="op-rem ' + r.state + '"><div><b>' + esc(r.name) + '</b><small>' + esc(trWhen(r)) + '</small></div><div class="op-rem-act">' + trState(r) +
+          '<button type="button" class="btn-ghost btn-small" data-redit="' + r.id + '">Edit</button>' + (r.state !== 'unset' ? '<button type="button" class="btn-ghost btn-small" data-rdone="' + r.id + '">Mark done</button>' : '') + '</div></div>'; }).join('') + '</div>';
+    });
+    if (TR.edit === 'new') h += '<div class="section-title">New reminder</div><div class="card op-rems">' + trForm(null) + '</div>';
+    $('trBody').innerHTML = h;
+  }
+  function trWire(){
+    $('trAdd').addEventListener('click', function(){ TR.edit = 'new'; trPaint(); var f = document.querySelector('[data-rid=""] input'); if (f) f.focus(); });
+    $('trMeters').addEventListener('submit', function(e){
+      e.preventDefault(); var el = e.target.elements, jobs = [];
+      ['generator', 'odometer'].forEach(function(k){ if (el[k].value !== '') jobs.push(rpc('meter_save', { p_key: k, p_value: Number(el[k].value) })); });
+      Promise.all(jobs).then(function(){ say('trMsg', 'Readings saved.', 'ok'); return trLoad(); }, fail('trMsg'));
+    });
+    $('trBody').addEventListener('click', function(e){
+      var b;
+      if ((b = e.target.closest('[data-redit]'))) { TR.edit = b.getAttribute('data-redit'); trPaint(); return; }
+      if (e.target.closest('[data-rcancel]')) { TR.edit = null; trPaint(); return; }
+      if ((b = e.target.closest('[data-rrm]'))) { rpc('rem_save', { p_id: b.getAttribute('data-rrm'), p_remove: true }).then(function(d){ TR.data = d; TR.edit = null; trPaint(); todayStrip(); }, fail('trMsg')); return; }
+      if ((b = e.target.closest('[data-rdone]'))) {
+        var r = TR.data.items.filter(function(x){ return x.id === b.getAttribute('data-rdone'); })[0];
+        rpc('rem_done', { p_id: r.id, p_on: null, p_units: null }).then(function(d){ TR.data = d; trPaint(); todayStrip(); say('trMsg', r.name + ' marked done.' + (r.every_months ? ' Next one is due ' + dayName((d.items.filter(function(x){ return x.id === r.id; })[0] || {}).due || today(), { month: 'short', day: 'numeric', year: 'numeric' }) + '.' : ''), 'ok'); }, fail('trMsg'));
+      }
+    });
+    $('trBody').addEventListener('submit', function(e){
+      e.preventDefault(); var f = e.target, el = f.elements;
+      rpc('rem_save', { p_id: f.getAttribute('data-rid') || null, p_kind: el.kind.value, p_name: el.name.value, p_due: el.due.value || null, p_every_months: el.months.value ? +el.months.value : null,
+        p_meter: el.meter.value || null, p_every_units: el.units.value === '' ? null : Number(el.units.value), p_last_units: el.last.value === '' ? null : Number(el.last.value), p_warn_days: +el.warn.value, p_note: el.note.value || null, p_remove: false })
+        .then(function(d){ TR.data = d; TR.edit = null; trPaint(); todayStrip(); say('trMsg', 'Saved.', 'ok'); }, fail('trMsg'));
+    });
+  }
+
+  // =============== TODAY STRIP ===============
+  function go(tab){ var b = document.querySelector('#tabs .nav-link[data-tab="' + tab + '"]:not(.rl-pin-copy)'); if (b) b.click(); }
+  function todayStrip(){
+    var home = $('panelHome'); if (!home) return;
+    rpc('ops_summary').then(function(s){
+      var box = $('opToday');
+      if (!box) { box = document.createElement('section'); box.id = 'opToday'; box.className = 'op-today'; box.setAttribute('aria-label', 'Today’s checks'); }
+      var g = $('tbGrid'); if (g && g.parentNode && box.nextElementSibling !== g) g.parentNode.insertBefore(box, g); else if (!box.parentNode) home.insertBefore(box, home.firstChild);
+      var items = [], h = +new Date().toLocaleString('en-US', { timeZone: TZ, hour: 'numeric', hour12: false });
+      s.lists.forEach(function(l){
+        var st, cls;
+        if (l.repeat) {
+          var due = l.last_at && l.every_min ? new Date(new Date(l.last_at).getTime() + l.every_min * 60000) : null;
+          if (!l.started) { st = 'Not started'; cls = h >= 11 ? 'mid' : ''; } else if (due && due < new Date()) { st = 'Due now'; cls = 'bad'; } else if (due) { st = 'Next ' + clock(due); cls = 'ok'; } else { st = 'In progress'; cls = 'mid'; }
+        } else if (l.done) { st = 'Done'; cls = 'ok'; } else if (l.started) { st = 'In progress'; cls = 'mid'; } else { st = 'To do'; cls = (l.key === 'open' && h >= 11) ? 'bad' : ''; }
+        if (l.flags) { st += ' · ' + l.flags + ' flagged'; cls = cls === 'ok' ? 'mid' : cls; }
+        items.push('<button type="button" class="op-t ' + cls + '" data-go="checklists" data-list="' + esc(l.key) + '"><span>' + esc(l.name) + '</span><b>' + st + '</b></button>');
+      });
+      if (s.prep && s.prep.items) items.push('<button type="button" class="op-t ' + (s.prep.done === s.prep.items ? 'ok' : s.prep.done ? 'mid' : '') + '" data-go="prep"><span>Prep</span><b>' + s.prep.done + ' of ' + s.prep.items + ' done</b></button>');
+      if (s.next_shift) items.push('<button type="button" class="op-t" data-go="schedule"><span>Your next shift</span><b>' + (s.next_shift.day === today() ? 'Today' : dayName(s.next_shift.day, { weekday: 'short' })) + ' ' + hm(s.next_shift.start) + '–' + hm(s.next_shift.end) + '</b></button>');
+      if (s.swaps_waiting) items.push('<button type="button" class="op-t mid" data-go="schedule"><span>Shift swaps</span><b>' + s.swaps_waiting + ' to approve</b></button>');
+      (s.reminders || []).slice(0, 3).forEach(function(r){
+        items.push('<button type="button" class="op-t ' + (r.state === 'overdue' ? 'bad' : 'mid') + '" data-go="truck"><span>' + esc(r.name.replace(/\s*\(.*\)$/, '')) + '</span><b>' + (r.state === 'overdue' ? 'Overdue' : r.days_left != null ? 'Due in ' + r.days_left + 'd' : num(r.units_left) + (r.meter === 'generator' ? ' hrs left' : ' mi left')) + '</b></button>');
+      });
+      box.innerHTML = '<div class="op-today-row">' + items.join('') + '</div>';
+    }, function(){ var b = $('opToday'); if (b) b.remove(); });
+  }
+
+  // =============== WIRING ===============
+  var loaded = {};
+  function boot(){
+    if (!$('panelChecklists')) return;
+    ckWire(); prWire(); scWire(); trWire();
+    var map = { checklists: ckLoad, prep: prLoad, schedule: scLoad, truck: trLoad };
+    Object.keys(map).forEach(function(tab){
+      document.querySelectorAll('#tabs .nav-link[data-tab="' + tab + '"]').forEach(function(b){ b.addEventListener('click', function(){ map[tab](); }); });
+    });
+    document.addEventListener('click', function(e){
+      var b = e.target.closest('#opToday [data-go]'); if (!b) return;
+      if (b.getAttribute('data-list')) { CK.pick = b.getAttribute('data-list'); CK.round = null; }
+      go(b.getAttribute('data-go'));
+    });
+    var t = setInterval(function(){
+      if (!role()) return; clearInterval(t);
+      if (isMgr()) $('tabTruckBtn').classList.remove('hidden');
+      todayStrip();
+      var homeBtn = document.querySelector('#tabs .nav-link[data-tab="home"]'); if (homeBtn) homeBtn.addEventListener('click', todayStrip);
+      setInterval(function(){ if (!document.hidden && !$('panelHome').classList.contains('hidden')) todayStrip(); }, 120000);
+    }, 400);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
 <script id="rollin-ux">/* Staff portal UX pass (Dec 1).
