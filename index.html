@@ -1604,6 +1604,7 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
       <div class="rh-show" aria-roledescription="carousel" aria-label="Our dishes">
         <div class="rh-dishwrap" id="rhDishes">
           <div class="rh-word" id="rhWord" aria-hidden="true">Shawarma</div>
+          <figure class="rh-dish rh-clip" data-from="2026-12-01T00:00:00-05:00" data-until="2026-12-27T00:00:00-05:00" data-name="Santa grabbed his. Did you?" data-word="Merry" data-price="" data-desc="Happy holidays from the Roll-In crew. Open through the season, snow or shine." data-bg="#1F2B45" data-ink="#F6EEDF" data-btn="#C8372D" data-btn-ink="#FFF6EA"><video muted playsinline loop preload="none" aria-label="Santa picking up his order at the Roll-In truck" data-src="santa-truck.mp4?v=1"></video></figure>
           <figure class="rh-dish on" data-name="Chicken Shawarma" data-word="Shawarma" data-cat="Shawarma" data-price="$11.99" data-desc="Carved fresh. Rolled with white sauce, fries and pickled cucumber." data-bg="#E7A322" data-ink="#2A1F16" data-btn="#2A1F16" data-btn-ink="#FBF6EC"><img src="hero-shawarma.png" alt="Chicken shawarma wrap" draggable="false" fetchpriority="high"></figure>
           <figure class="rh-dish" data-name="Loaded Fries" data-word="Fries" data-cat="Loaded Fries" data-price="$11.99" data-desc="Golden fries, marinated chicken, melted cheese and two sauces." data-bg="#B2402A" data-ink="#FBF1DE" data-btn="#FBF1DE" data-btn-ink="#7A2618"><img src="hero-fries.png" alt="Loaded fries with chicken and cheese" draggable="false" loading="lazy"></figure>
           <figure class="rh-dish" data-name="Cali Burrito" data-word="Burrito" data-cat="Burritos" data-price="$13.99" data-desc="Chicken, crispy fries, melted cheese, pico and white sauce, rolled up tight." data-bg="#2F5D62" data-ink="#F4EBD6" data-btn="#E39B17" data-btn-ink="#2A1F16"><img src="hero-cali-burrito.png" alt="Cali burrito cut in half" draggable="false" loading="lazy"></figure>
@@ -8260,6 +8261,19 @@ body{ background:var(--bg); color:var(--ink); }
   .rh, .rh-word, .rh-dish, .rh-fade, .rh-order, .rh .open-status{ transition:none !important; }
   .rh-dish.on img{ animation:none; }
 }
+
+/* Seasonal video slide (Christmas: Santa at the truck window) */
+.rh-clip video{
+  position:absolute; inset:0; margin:auto; display:block; width:auto; height:auto; max-width:96%; max-height:94%;
+  border-radius:18px; background:#2B2F3A; box-shadow:0 24px 50px rgba(0,0,0,.35), 0 0 0 6px rgba(246,238,223,.12);
+  -webkit-user-drag:none; pointer-events:none;
+}
+.rh-clip.on video{ animation:none; }
+@media (max-width:640px){ .rh-clip video{ max-width:100%; border-radius:14px; } }
+.rh-price[hidden]{ display:none; }
+
+/* Holiday snow layer (scripts/14-holidayjs.js) */
+#rhSnow{ position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:60; }
 </style>
 <script id="swipeHeroJs">
 /* Top section: swipe the dish. Each dish brings its own color, name, price and
@@ -8270,7 +8284,14 @@ body{ background:var(--bg); color:var(--ink); }
   var hero = document.getElementById('top'), box = document.getElementById('rhDishes');
   if (!hero || !box) return;
   var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Seasonal slides (data-from / data-until) only show inside their dates.
+  [].forEach.call(box.querySelectorAll('.rh-dish[data-until]'), function(el){
+    var now = Date.now(), a = Date.parse(el.getAttribute('data-from') || '') || 0, b = Date.parse(el.getAttribute('data-until'));
+    if (!(now >= a && now < b)) el.remove();
+  });
   var all = [].slice.call(box.querySelectorAll('.rh-dish')), list = all.slice(), i = 0, timer = 0, held = false, visible = true;
+  // A video slide starts first and is shown "on" right away.
+  if (all[0] && all[0].classList.contains('rh-clip')) all.forEach(function(el, k){ el.classList.toggle('on', k === 0); });
   var word = document.getElementById('rhWord'), info = document.getElementById('rhInfo'), dots = document.getElementById('rhDots');
   var nameEl = document.getElementById('rhName'), descEl = document.getElementById('rhDesc'), priceEl = document.getElementById('rhPrice'), order = document.getElementById('rhOrder');
   var OUT_R = 'translateX(70%) rotate(14deg) scale(.86)', OUT_L = 'translateX(-70%) rotate(-14deg) scale(.86)';
@@ -8295,13 +8316,17 @@ body{ background:var(--bg); color:var(--ink); }
     s.setProperty('--rh-bg', d(el, 'bg')); s.setProperty('--rh-ink', ink);
     s.setProperty('--rh-btn', d(el, 'btn')); s.setProperty('--rh-btn-ink', d(el, 'btn-ink'));
     s.setProperty('--rh-word', rgba(ink, dark ? .09 : .14)); s.setProperty('--rh-chip', rgba(ink, .12));
-    nameEl.textContent = d(el, 'name'); descEl.textContent = d(el, 'desc'); priceEl.textContent = d(el, 'price');
+    nameEl.textContent = d(el, 'name'); descEl.textContent = d(el, 'desc'); priceEl.textContent = d(el, 'price'); priceEl.hidden = !d(el, 'price');
+    clips(el);
     word.textContent = d(el, 'word') || d(el, 'name');
-    order.setAttribute('data-order-cat', d(el, 'cat')); order.setAttribute('aria-label', 'Order ' + d(el, 'name'));
+    if (d(el, 'cat')) { order.setAttribute('data-order-cat', d(el, 'cat')); order.setAttribute('aria-label', 'Order ' + d(el, 'name')); order.textContent = 'Order this'; }
+    else { order.removeAttribute('data-order-cat'); order.setAttribute('aria-label', 'Open the menu'); order.textContent = 'Order now'; }
     [].forEach.call(dots.children, function(b, k){ b.setAttribute('aria-current', k === i ? 'true' : 'false'); });
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta && window.innerWidth <= 640) meta.setAttribute('content', d(el, 'bg'));
   }
+  // The video slide plays only while it is showing.
+  function clips(cur){ all.forEach(function(el){ var v = el.querySelector('video'); if (!v) return; if (el === cur && !still) { var p = v.play(); if (p && p.catch) p.catch(function(){}); } else v.pause(); }); }
   function show(el){ el.style.transition = 'none'; el.style.transform = ''; el.classList.add('on'); void el.offsetWidth; el.style.transition = ''; }
   function go(n, dir){
     if (list.length < 2) return;
@@ -8322,9 +8347,9 @@ body{ background:var(--bg); color:var(--ink); }
     var s = hero.style; s.setProperty('--rh-bg', d(nxt, 'bg')); s.setProperty('--rh-ink', d(nxt, 'ink'));
   }
   function play(){
-    clearInterval(timer); timer = 0;
+    clearTimeout(timer); timer = 0;
     if (still || held || !visible || document.hidden || list.length < 2) return;
-    timer = setInterval(function(){ go(i + 1, 1); }, 6000);
+    timer = setTimeout(function(){ go(i + 1, 1); play(); }, list[i] && list[i].classList.contains('rh-clip') ? 9000 : 6000);
   }
   function hold(){ held = true; play(); }
   function setList(keep){
@@ -8373,8 +8398,9 @@ body{ background:var(--bg); color:var(--ink); }
 
   // A dish with no picture yet drops out.
   all.forEach(function(el){
-    var im = el.querySelector('img');
+    var im = el.querySelector('img'), vid = el.querySelector('video');
     function gone(){ if (list.indexOf(el) >= 0) setList(list.filter(function(x){ return x !== el; })); }
+    if (vid) { vid.addEventListener('error', gone); vid.src = vid.getAttribute('data-src'); vid.preload = 'auto'; return; }
     if (!im) { gone(); return; }
     im.addEventListener('error', gone);
     if (im.complete && im.naturalWidth === 0 && im.getAttribute('src')) gone();
@@ -8390,7 +8416,7 @@ body{ background:var(--bg); color:var(--ink); }
   }
   var tries = 0, w = setInterval(function(){
     var c = menuCats(); if (!c && ++tries < 40) return; clearInterval(w); if (!c) return;
-    var keep = list.filter(function(el){ return c[d(el, 'cat')] === true; });
+    var keep = list.filter(function(el){ return !d(el, 'cat') || c[d(el, 'cat')] === true; });
     if (keep.length && keep.length !== list.length) setList(keep);
   }, 400);
 
@@ -8629,6 +8655,48 @@ body{ background:var(--bg); color:var(--ink); }
   window.addEventListener('resize', kick);
   truck.querySelector('img').addEventListener('load', kick);
   draw();
+})();
+</script>
+<script id="holidayJs">
+/* Holiday snow: gentle snowflakes fall over the whole page from Dec 1 until
+   Jan 1. Flakes are white with a soft blue edge so they still show on the cream
+   page. Stops when the tab is hidden, and never runs for people who turned on
+   "reduce motion". */
+(function(){
+  var now = Date.now(), FROM = Date.parse('2026-12-01T00:00:00-05:00'), UNTIL = Date.parse('2027-01-01T00:00:00-05:00');
+  if (!(now >= FROM && now < UNTIL) && !/[?&]snow=1/.test(location.search)) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var cv = document.createElement('canvas'); cv.id = 'rhSnow'; cv.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(cv);
+  var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), flakes = [], raf = 0, last = 0;
+  function size(){
+    W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var want = Math.round(Math.min(90, Math.max(28, W * H / 16000)));
+    while (flakes.length < want) flakes.push(make(true));
+    flakes.length = want;
+  }
+  function make(anywhere){
+    var r = 1.2 + Math.random() * 2.6;
+    return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10, r: r, vy: 18 + r * 12 + Math.random() * 10, sway: 8 + Math.random() * 16, ph: Math.random() * 6.28, sp: .6 + Math.random() * .8, a: .55 + Math.random() * .4 };
+  }
+  function frame(t){
+    raf = requestAnimationFrame(frame);
+    var dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
+    ctx.clearRect(0, 0, W, H);
+    for (var k = 0; k < flakes.length; k++) {
+      var f = flakes[k];
+      f.y += f.vy * dt; f.ph += f.sp * dt;
+      var x = f.x + Math.sin(f.ph) * f.sway;
+      if (f.y > H + 10) { flakes[k] = make(false); continue; }
+      ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.2832);
+      ctx.fillStyle = 'rgba(255,255,255,' + f.a + ')'; ctx.fill();
+      ctx.lineWidth = .8; ctx.strokeStyle = 'rgba(120,140,175,' + (f.a * .45) + ')'; ctx.stroke();
+    }
+  }
+  function run(){ cancelAnimationFrame(raf); last = 0; if (!document.hidden) raf = requestAnimationFrame(frame); }
+  size(); run();
+  window.addEventListener('resize', size);
+  document.addEventListener('visibilitychange', run);
 })();
 </script>
 <script id="primeOfferJs">
