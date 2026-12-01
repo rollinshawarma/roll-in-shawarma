@@ -1554,6 +1554,14 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
 <nav class="gnav" aria-label="Main">
   <div class="wrap">
     <a class="brand" href="#" aria-label="Roll-In Shawarma, back to top"><img src="logo.jpg" alt="">Roll&#8209;In Shawarma</a>
+    <div class="nl" id="navLight" hidden>
+      <button class="nl-btn" type="button" id="navLightBtn" aria-expanded="false" aria-controls="navLightPop"><i class="nl-dot" aria-hidden="true"></i><span id="navLightTxt">Closed</span></button>
+      <div class="nl-pop" id="navLightPop" role="dialog" aria-label="Hours" hidden>
+        <p class="nl-now" id="navLightNow"></p>
+        <ul class="nl-week" id="navLightWeek"></ul>
+        <a class="nl-more" href="#find">Where to find us</a>
+      </div>
+    </div>
     <div class="navlinks">
       <a href="#menu">Menu</a>
       <a href="#deals" class="member-hide">Rewards</a>
@@ -1632,8 +1640,8 @@ document.addEventListener('click',function(e){if(!window.__pxIC&&e.target.closes
   </div>
   <div class="rh-sheet">
     <div class="rh-ctas">
-      <a class="rh-cta rh-cta-main" href="#menu" data-pickup-choose><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></i><span><b>Order pickup</b><small><span class="pk-open">Window or drive-up</span><span class="pk-closed">Order ahead</span></small></span></a>
-      <a class="rh-cta" href="https://www.doordash.com/store/50086293?utm_source=mx_share&aw=ylYjwOu0iKn5iKEG" target="_blank" rel="noopener" data-delivery-open><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h5l2-6h-4"/><path d="M15.5 11l2.5 6"/><path d="M14 7h2.5l1 4"/><path d="M3 11h6v3H4"/></svg></i><span><b>Order delivery</b><small>To your door</small></span></a>
+      <a class="rh-cta rh-cta-main" href="#menu" data-pickup-choose><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg></i><span><b id="rhPickB">Order pickup</b><small id="rhPickS"><span class="pk-open">Window or drive-up</span><span class="pk-closed">Order ahead</span></small></span></a>
+      <a class="rh-cta" href="https://www.doordash.com/store/50086293?utm_source=mx_share&aw=ylYjwOu0iKn5iKEG" target="_blank" rel="noopener" data-delivery-open><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h5l2-6h-4"/><path d="M15.5 11l2.5 6"/><path d="M14 7h2.5l1 4"/><path d="M3 11h6v3H4"/></svg></i><span><b>Order delivery</b><small id="rhDelS">To your door</small></span></a>
     </div>
     <p class="rh-halal" data-halal-claim="hero">100% Halal meat</p>
   </div>
@@ -8521,8 +8529,25 @@ body{ background:var(--bg); color:var(--ink); }
 @media (max-width:640px){ .rh-clip video{ max-width:100%; border-radius:14px; } }
 .rh-price[hidden]{ display:none; }
 
-/* Holiday snow layer (scripts/14-holidayjs.js) */
-#rhSnow{ position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:60; }
+/* Holiday snow over the top section only (scripts/14-holidayjs.js) */
+.rh-snow{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:4; pointer-events:none;
+  mix-blend-mode:screen; opacity:0; transition:opacity 1.2s; }
+.rh-snow.on{ opacity:.9; }
+@media (min-width:861px){ .rh-sheet{ position:relative; z-index:5; } }
+
+/* Snow piling up on the ground (scripts/14-holidayjs.js, hero-snowground.png) */
+.rh{ isolation:isolate; }
+.rh-ground{ position:absolute; left:0; right:0; bottom:-2px; z-index:3; height:clamp(70px, 8.5vw, 120px); pointer-events:none; }
+.rh-ground img{ position:absolute; left:-4%; bottom:0; width:108%; max-width:none; height:100%; object-fit:fill; transform-origin:50% 100%;
+  transform:scaleY(.04); opacity:0; }
+.rh-ground .back{ transform:scaleX(-1) scaleY(.04); filter:brightness(.88) saturate(.9); bottom:10%; }
+.rh-ground.grow .front{ transform:scaleY(1); opacity:1; transition:transform 70s cubic-bezier(.25,.6,.35,1), opacity 6s; }
+.rh-ground.grow .back{ transform:scaleX(-1) scaleY(1.15); opacity:.85; transition:transform 55s cubic-bezier(.25,.6,.35,1) 2s, opacity 6s 2s; }
+.rh-ground.full .front{ transform:none; opacity:1; }
+.rh-ground.full .back{ transform:scaleX(-1) scaleY(1.15); opacity:.85; }
+.rh-info, .rh-copy{ position:relative; z-index:4; }
+@media (min-width:861px){ .rh.has-ground{ padding-bottom:max(40px, calc(clamp(70px, 8.5vw, 120px) * .75)); } }
+@media (max-width:640px){ .rh-ground{ height:64px; bottom:10px; } .rh.has-ground .rh-info{ padding-bottom:46px; } }
 </style>
 <script id="swipeHeroJs">
 /* Top section: swipe the dish. Each dish brings its own color, name, price and
@@ -8670,6 +8695,33 @@ body{ background:var(--bg); color:var(--ink); }
   }, 400);
 
   setList(list);
+})();
+
+/* Order buttons follow the open status (Dec 1): #openStatus gets "is-open"
+   from the store hours script (On Location stops too). When closed, the pickup
+   button says "Order ahead" with the next opening time. */
+(function(){
+  var st = document.getElementById('openStatus');
+  if (!st) return;
+  var pkB = document.getElementById('rhPickB'), pkS = document.getElementById('rhPickS'), dlS = document.getElementById('rhDelS');
+  function cap(x){ x = String(x || '').trim(); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; }
+  function rest(){
+    var main = st.querySelector('.os-t');
+    var full = main && main.firstChild && main.firstChild.nodeType === 3 ? main.firstChild.nodeValue : (main ? main.textContent : st.textContent);
+    return cap(String(full || '').split(/\s+·\s+/).slice(1).join(' · '));
+  }
+  function sync(){
+    if (!st.textContent.trim()) return;
+    var open = st.classList.contains('is-open');
+    // "Opens tomorrow at 4:00 PM" -> "Tomorrow, 4:00 PM"; "Opens at 4:00 PM" -> "Today, 4:00 PM"
+    var when = rest().replace(/^Opens\s+/i, '').replace(/^Next:\s*/i, '').replace(/^at\s+/i, 'today at ').replace(/\s+at\s+/i, ', ');
+    when = cap(when);
+    if (pkB) pkB.textContent = open ? 'Order pickup' : 'Order ahead';
+    if (pkS) pkS.textContent = open ? 'Window or drive-up' : (when || 'Pick a time');
+    if (dlS) dlS.textContent = open ? 'To your door' : (when || 'When we open');
+  }
+  if ('MutationObserver' in window) new MutationObserver(sync).observe(st, { attributes:true, attributeFilter:['class'], childList:true, subtree:true, characterData:true });
+  sync();
 })();
 </script>
 <style id="saucePour">/* =====================================================================
@@ -8822,15 +8874,57 @@ body{ background:var(--bg); color:var(--ink); }
 .gx-progress b{ color:#C8372D; }
 
 /* Checkout: pay with a gift card */
-.gp-section{ padding:0 0 4px; margin-top:2px; }
+.gp-section{ padding:0 24px 4px; margin-top:12px; }
+body.ev-tab-mode .gp-section, body.ev-qr-mode .gp-section{ display:none !important; }
 #gpInput{ flex:1; min-width:0; height:48px; padding:0 14px; border:1.5px solid var(--line); border-radius:14px; font:inherit; font-size:16px; letter-spacing:.04em; background:var(--bg); color:inherit; }
 #gpInput:focus{ outline:none; border-color:var(--espresso, #2A1F16); box-shadow:0 0 0 4px rgba(227,155,23,.2); }
 #gpInput:disabled{ opacity:.75; }
-.gp-toggle{ background:none; border:0; padding:6px 0; font:inherit; font-size:14px; font-weight:600; color:var(--accent, #B4532A); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.gp-toggle{ display:block; background:none; border:0; padding:4px 0 6px; font:inherit; font-size:14px; font-weight:600; color:var(--accent, #B4532A); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .gp-section .promo-row{ padding:6px 0 0; }
 .gp-section .promo-msg{ padding:6px 0 0; }
 .gp-paid span:last-child{ color:var(--green, #2E7D4F); font-weight:600; }
 .gp-due{ margin-top:2px; }
+</style>
+<style id="navLightCss">/* Top bar open/closed light (Dec 1): a small neon dot + "Open"/"Closed" beside the logo.
+   Sticky with the top bar on every scroll; tap for the hours. */
+.gnav .wrap{ position:relative; }
+.nl{ position:relative; flex:none; margin-left:-14px; }
+.gnav .brand + .nl{ margin-left:-16px; }
+.nl-btn{
+  display:inline-flex; align-items:center; gap:7px; height:30px; padding:0 11px 0 9px; border-radius:999px;
+  border:1px solid rgba(42,31,22,.14); background:rgba(255,255,255,.55); color:#2A1F16;
+  font:600 13px/1 var(--sans, system-ui, sans-serif); letter-spacing:.01em; cursor:pointer; white-space:nowrap;
+}
+.nl-btn:hover{ background:#fff; }
+.nl-btn:focus-visible{ outline:2px solid #2A1F16; outline-offset:2px; }
+.nl-dot{ width:8px; height:8px; border-radius:50%; flex:none; background:#8C8279; box-shadow:inset 0 0 0 1px rgba(0,0,0,.15); }
+.nl.is-open .nl-dot{ background:#39E36B; box-shadow:0 0 0 2px rgba(57,227,107,.18), 0 0 6px 1px rgba(57,227,107,.85), 0 0 14px 2px rgba(57,227,107,.45); animation:nlGlow 2.4s ease-in-out infinite; }
+.nl.is-soon .nl-dot{ background:#FFC24B; box-shadow:0 0 6px 1px rgba(255,194,75,.8); }
+.nl:not(.is-open):not(.is-soon) .nl-dot{ background:#E5483B; box-shadow:0 0 5px rgba(229,72,59,.55); }
+@keyframes nlGlow{ 50%{ box-shadow:0 0 0 3px rgba(57,227,107,.12), 0 0 9px 2px rgba(57,227,107,.95), 0 0 20px 4px rgba(57,227,107,.4); } }
+.nl-pop{
+  position:absolute; top:calc(100% + 10px); left:0; z-index:120; width:max-content; min-width:250px; max-width:min(320px, calc(100vw - 32px));
+  box-sizing:border-box; padding:14px 16px 12px; border-radius:16px; background:#FFFCF6; color:#2A1F16;
+  box-shadow:0 12px 32px rgba(42,31,22,.18), 0 0 0 1px rgba(42,31,22,.08); font-size:14px; line-height:1.35;
+}
+.nl-now{ margin:0 0 10px; font-weight:700; }
+.nl-now small{ display:block; font-weight:500; opacity:.72; margin-top:2px; }
+.nl-week{ list-style:none; margin:0; padding:10px 0 0; border-top:1px solid rgba(42,31,22,.1); display:grid; gap:5px; }
+.nl-week li{ display:flex; justify-content:space-between; gap:18px; font-variant-numeric:tabular-nums; }
+.nl-week li span:last-child{ opacity:.8; }
+.nl-week li.today{ font-weight:700; }
+.nl-week li.today span:last-child{ opacity:1; }
+.nl-more{ display:inline-block; margin-top:11px; font-weight:600; color:#B2402A; }
+@media (max-width:640px){
+  .nl, .gnav .brand + .nl{ position:static; margin-left:8px; margin-right:auto; }
+  .nl-pop{ left:max(16px, env(safe-area-inset-left, 0px)); right:max(16px, env(safe-area-inset-right, 0px)); top:calc(100% + 6px); width:auto; max-width:none; }
+  .nl-btn{ height:28px; font-size:12.5px; padding:0 10px 0 8px; }
+}
+@media (prefers-reduced-motion:reduce){ .nl.is-open .nl-dot{ animation:none; } }
+/* The hero's own open/closed line is replaced by the top bar light.
+   It stays in the page (hidden) for screen readers and the pickup sheet's wording. */
+.rh .os-slot{ position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; margin:0 !important; }
+@media (max-width:640px){ .rh-copy{ min-height:0 !important; } }
 </style>
 <style id="truckIn">/* =====================================================================
    THE TRUCK ROLLS IN (Nov 30). Sits right before "Come find the truck".
@@ -8950,45 +9044,85 @@ body{ background:var(--bg); color:var(--ink); }
 })();
 </script>
 <script id="holidayJs">
-/* Holiday snow: gentle snowflakes fall over the whole page from Dec 1 until
-   Jan 1. Flakes are white with a soft blue edge so they still show on the cream
-   page. Stops when the tab is hidden, and never runs for people who turned on
-   "reduce motion". */
+/* Holiday snow, top section only (Dec 1 until Jan 1). Real snowfall filmed
+   on black (hero-snow.mp4, made in Higgsfield) laid over the top section with
+   "screen" blending, so only the white flakes show, and snow that piles up on
+   the ground along the bottom of the top section. Plays only while the top
+   section is on screen and the tab is visible; skipped for "reduce motion".
+   Add ?snow=1 to the address to preview it on other dates. */
 (function(){
   var now = Date.now(), FROM = Date.parse('2026-12-01T00:00:00-05:00'), UNTIL = Date.parse('2027-01-01T00:00:00-05:00');
   if (!(now >= FROM && now < UNTIL) && !/[?&]snow=1/.test(location.search)) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var cv = document.createElement('canvas'); cv.id = 'rhSnow'; cv.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(cv);
-  var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), flakes = [], raf = 0, last = 0;
-  function size(){
-    W = window.innerWidth; H = window.innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var want = Math.round(Math.min(90, Math.max(28, W * H / 16000)));
-    while (flakes.length < want) flakes.push(make(true));
-    flakes.length = want;
+  var hero = document.getElementById('top'); if (!hero) return;
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var stage = document.getElementById('rhStage'), phone = window.matchMedia && window.matchMedia('(max-width:640px)').matches;
+  var box = phone && stage ? stage : hero;   // phones: the colored part only (not the cream order card)
+
+  // Snow on the ground (hero-snowground.png, made in Higgsfield): two drifts that
+  // pile up slowly while the flakes fall (about a minute), then stay.
+  var g = document.createElement('div'); g.className = 'rh-ground'; g.setAttribute('aria-hidden', 'true');
+  g.innerHTML = '<img class="back" src="hero-snowground.png?v=1" alt=""><img class="front" src="hero-snowground.png?v=1" alt="">';
+  g.querySelector('.front').addEventListener('error', function(){ g.remove(); hero.classList.remove('has-ground'); });
+  box.appendChild(g); hero.classList.add('has-ground');
+  if (still) { g.classList.add('full'); return; }
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ g.classList.add('grow'); }); });
+  var v = document.createElement('video');
+  v.className = 'rh-snow'; v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+  v.preload = 'auto'; v.src = 'hero-snow.mp4?v=1';
+  v.addEventListener('error', function(){ v.remove(); });
+  v.addEventListener('loadeddata', function(){ v.classList.add('on'); });
+  box.insertBefore(v, g);
+  var seen = true;
+  function sync(){ if (seen && !document.hidden) { var p = v.play(); if (p && p.catch) p.catch(function(){}); } else v.pause(); }
+  if ('IntersectionObserver' in window) new IntersectionObserver(function(e){ seen = e[0].isIntersecting; sync(); }).observe(hero);
+  document.addEventListener('visibilitychange', sync);
+  sync();
+})();
+</script>
+<script id="navLightJs">/* Top bar open/closed light (Dec 1). Follows #openStatus (store hours, special
+   days and On Location stops); the hours list comes from window.RollinHours. */
+(function(){
+  var st = document.getElementById('openStatus'), box = document.getElementById('navLight');
+  if (!st || !box) return;
+  var btn = document.getElementById('navLightBtn'), txt = document.getElementById('navLightTxt'), pop = document.getElementById('navLightPop');
+  var now = document.getElementById('navLightNow'), week = document.getElementById('navLightWeek');
+  function cap(x){ x = String(x || '').trim(); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; }
+  function sync(){
+    var t = st.textContent.trim(); if (!t) return;
+    var open = st.classList.contains('is-open'), soon = st.classList.contains('is-soon');
+    box.hidden = false;
+    box.classList.toggle('is-open', open); box.classList.toggle('is-soon', soon && !open);
+    txt.textContent = open ? 'Open' : 'Closed';
+    btn.setAttribute('aria-label', (open ? 'Open now' : 'Closed now') + ', see hours');
+    var main = st.querySelector('.os-t'), sub = st.querySelector('.os-t small');
+    var full = main && main.firstChild && main.firstChild.nodeType === 3 ? main.firstChild.nodeValue : (main ? main.textContent : t);
+    var parts = String(full).split(/\s+·\s+/);
+    now.textContent = cap(parts[0]);
+    var rest = cap(parts.slice(1).join(' · ')) + (sub ? ' · ' + sub.textContent : '');
+    if (rest.trim()) { var s = document.createElement('small'); s.textContent = rest; now.appendChild(s); }
   }
-  function make(anywhere){
-    var r = 1.2 + Math.random() * 2.6;
-    return { x: Math.random() * W, y: anywhere ? Math.random() * H : -10, r: r, vy: 18 + r * 12 + Math.random() * 10, sway: 8 + Math.random() * 16, ph: Math.random() * 6.28, sp: .6 + Math.random() * .8, a: .55 + Math.random() * .4 };
+  function fillWeek(){
+    var H = window.RollinHours; if (!H || !H.groups) return;
+    var dow = H.dowOf(H.today()); week.textContent = '';
+    H.groups().forEach(function(g){
+      var li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+      var D = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], n = g.days.length;
+      a.textContent = n === 1 ? D[g.days[0]] : n === 2 ? D[g.days[0]] + ' & ' + D[g.days[1]] : D[g.days[0]] + ' – ' + D[g.days[n - 1]]; b.textContent = g.h ? H.fmt(g.h[0]).replace(':00', '') + ' – ' + H.fmt(g.h[1]).replace(':00', '') : 'Closed';
+      if (g.days.indexOf(dow) > -1) li.className = 'today';
+      li.appendChild(a); li.appendChild(b); week.appendChild(li);
+    });
   }
-  function frame(t){
-    raf = requestAnimationFrame(frame);
-    var dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
-    ctx.clearRect(0, 0, W, H);
-    for (var k = 0; k < flakes.length; k++) {
-      var f = flakes[k];
-      f.y += f.vy * dt; f.ph += f.sp * dt;
-      var x = f.x + Math.sin(f.ph) * f.sway;
-      if (f.y > H + 10) { flakes[k] = make(false); continue; }
-      ctx.beginPath(); ctx.arc(x, f.y, f.r, 0, 6.2832);
-      ctx.fillStyle = 'rgba(255,255,255,' + f.a + ')'; ctx.fill();
-      ctx.lineWidth = .8; ctx.strokeStyle = 'rgba(120,140,175,' + (f.a * .45) + ')'; ctx.stroke();
-    }
-  }
-  function run(){ cancelAnimationFrame(raf); last = 0; if (!document.hidden) raf = requestAnimationFrame(frame); }
-  size(); run();
-  window.addEventListener('resize', size);
-  document.addEventListener('visibilitychange', run);
+  function close(){ pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+  btn.addEventListener('click', function(e){
+    e.stopPropagation(); var show = pop.hidden; if (show) fillWeek();
+    pop.hidden = !show; btn.setAttribute('aria-expanded', String(show));
+  });
+  document.addEventListener('click', function(e){ if (!pop.hidden && !box.contains(e.target)) close(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !pop.hidden) { close(); btn.focus(); } });
+  pop.addEventListener('click', function(e){ if (e.target.closest('a')) close(); });
+  if (window.RollinHours && window.RollinHours.onChange) window.RollinHours.onChange(function(){ if (!pop.hidden) fillWeek(); });
+  if ('MutationObserver' in window) new MutationObserver(sync).observe(st, { attributes:true, attributeFilter:['class'], childList:true, subtree:true, characterData:true });
+  sync();
 })();
 </script>
 <script id="primeOfferJs">
