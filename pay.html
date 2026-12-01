@@ -69,6 +69,7 @@
   .overlay{ position:fixed; inset:0; background:rgba(255,255,255,.82); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; font-weight:700; color:var(--ink); z-index:10; }
   .hidden{ display:none !important; }
 </style>
+<script src="brand.js" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -153,11 +154,19 @@
     setTimeout(function(){ location.replace(redirect || thanksUrl()); }, 1600);
   }
 
-  if (!/^Kiosk\d{3,6}$/.test(REF) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(T)) {
+  // WEB = a website order part-paid with a gift card (the rest is paid here).
+  var WEB = /^Online\d{3,6}$/.test(REF);
+  if (WEB) {
+    $('lead').textContent = 'Your gift card is covering part of this order. Pay the rest here.';
+    $('doneText').textContent = 'Your order is on its way to the kitchen. We\u2019ll email your receipt.';
+    $('goneText').textContent = 'Your gift card wasn\u2019t charged. Please start your order again on our website.';
+    var bs = document.querySelector('.brand small'); if (bs) bs.textContent = 'Online order';
+  }
+  if (!/^(Kiosk|Online)\d{3,6}$/.test(REF) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(T)) {
     gone('This link isn’t complete', 'Please scan the code on the kiosk screen again.');
     return;
   }
-  $('refBadge').textContent = 'Order ' + REF.replace(/^Kiosk/, '#');
+  $('refBadge').textContent = 'Order ' + REF.replace(/^(Kiosk|Online)/, '#');
   $('refBadge').classList.remove('hidden');
 
   var order = null, total = 0;
@@ -189,9 +198,12 @@
     line('Tax', money(b.tax));
     if (b.tip > 0) line('Tip', money(b.tip));
     if (b.giftCards > 0) line('Gift cards', money(b.giftCards));
+    if (b.fee > 0) line('Online processing fee', money(b.fee));
     line('Total', money(o.total), 'total');
-    if (o.firstName && o.firstName !== 'Kiosk') $('lead').textContent = 'Hi ' + o.firstName + ', here’s your order from the kiosk.';
-    $('payBtn').textContent = 'Pay ' + money(o.total);
+    if (b.giftPay > 0) { line('Gift card' + (b.giftPayLast4 ? ' ending ' + b.giftPayLast4 : ''), '\u2212' + money(b.giftPay), 'save'); line('Left to pay', money(b.due), 'total'); }
+    if (!WEB && o.firstName && o.firstName !== 'Kiosk') $('lead').textContent = 'Hi ' + o.firstName + ', here’s your order from the kiosk.';
+    if (WEB && o.firstName) $('lead').textContent = 'Hi ' + o.firstName + ', your gift card covers ' + money(b.giftPay) + '. Pay the rest here.';
+    $('payBtn').textContent = 'Pay ' + money(b.giftPay > 0 ? b.due : o.total);
   }
 
   // ---- Waiting on the order: paid elsewhere (another phone, the window) ----
@@ -341,8 +353,9 @@
     }
     order = r.d;
     if (order.status === 'paid') return paid();
-    if (order.status !== 'pending') return gone('This order was cancelled', 'Please start a new order on the kiosk, or pay at the window.');
-    total = Number(order.total) || 0;
+    if (order.status !== 'pending') return WEB ? gone('This order timed out', 'Your gift card wasn\u2019t charged. Please start your order again on our website.') : gone('This order was cancelled', 'Please start a new order on the kiosk, or pay at the window.');
+    var bd = order.breakdown || {};
+    total = bd.giftPay > 0 ? Number(bd.due) || 0 : (Number(order.total) || 0);
     render(order);
     show('checkout');
     setupPayments();
