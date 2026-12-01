@@ -1724,12 +1724,6 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
         </div>
         <div id="menuAccContainer"><p class="menu-loading-hint">Loading menu&hellip;</p></div>
       </div>
-      <!-- Computer only (Dec 1): the shawarma cone turns as you scroll the menu (menu-cone.mp4, Higgsfield) -->
-      <aside class="mn-cone" id="mnCone" aria-hidden="true" hidden>
-        <div class="mn-cone-box"><video muted playsinline preload="none" data-src="menu-cone.mp4?v=2"></video></div>
-        <p class="mn-cone-cat" id="mnConeCat">Shawarma</p>
-        <p class="mn-cone-sub">Carved fresh every day</p>
-      </aside>
     </div>
 
     <div class="delivery-strip" aria-label="Order delivery">
@@ -9145,26 +9139,6 @@ body.ev-tab-mode .gp-section, body.ev-qr-mode .gp-section{ display:none !importa
 html{ overflow-x:hidden; }
 @supports (overflow:clip){ html, body{ overflow-x:clip; } }
 html, body{ max-width:100%; overscroll-behavior-x:none; }
-/* Menu cone panel (Dec 1, scripts/17-menuconejs.js): computers ≥1100px only.
-   A full-height panel pinned under the top bar, running to the right edge of the screen;
-   its left edge fades into the page. */
-.mn-cone{ display:none; }
-@media (min-width:1100px){
-  .mn.mn-flow.has-cone{ display:grid; grid-template-columns:minmax(0, 1fr) clamp(300px, 29vw, 500px); gap:24px; align-items:start; }
-  .mn.mn-flow.has-cone .ws-grid{ grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:28px 20px; }
-  .mn.mn-flow.has-cone .ws-popular .ws-pop-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
-  .mn-cone{ display:block; position:sticky; top:var(--nav-h); height:calc(100vh - var(--nav-h)); height:calc(100dvh - var(--nav-h)); background:#F3EADC; opacity:0; transition:opacity .6s; }
-  .mn-cone.on{ opacity:1; }
-  .mn-cone-box{ position:absolute; top:0; bottom:0; left:0; right:calc(-1 * var(--cone-bleed, 0px)); overflow:hidden; }
-  .mn-cone-box video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 50%; display:block; will-change:filter; transform:scale(.97);
-    -webkit-mask-image:linear-gradient(to right, transparent 0, #000 14%), linear-gradient(to bottom, transparent 0, #000 6%, #000 94%, transparent 100%);
-    -webkit-mask-composite:source-in; mask-image:linear-gradient(to right, transparent 0, #000 14%), linear-gradient(to bottom, transparent 0, #000 6%, #000 94%, transparent 100%); mask-composite:intersect; }
-  /* caption: a small cream pill at the bottom of the panel */
-  .mn-cone-cat{ position:absolute; z-index:1; left:50%; bottom:22px; transform:translateX(-40%); margin:0; padding:9px 18px 10px; border-radius:999px;
-    background:rgba(251,246,236,.92); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); box-shadow:0 6px 18px rgba(42,31,22,.15);
-    font-family:var(--display); font-size:20px; letter-spacing:-.01em; color:var(--ink); white-space:nowrap; }
-  .mn-cone-sub{ display:none; }
-}
 </style>
 <style id="truckIn">/* =====================================================================
    THE TRUCK ROLLS IN (Nov 30). Sits right before "Come find the truck".
@@ -9400,52 +9374,6 @@ html, body{ max-width:100%; overscroll-behavior-x:none; }
     var i = btns.indexOf(document.activeElement); if (i < 0) return;
     e.preventDefault(); var n = btns[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : btns.length - 1)) % btns.length]; pick(n); n.focus();
   });
-})();
-</script>
-<script id="menuConeJs">/* Menu cone (Dec 1). Computers only: a sticky column on the right of the one-scroll
-   menu with the shawarma cone (menu-cone.mp4, a seamless 360° turn made in Higgsfield).
-   Scrolling turns it (down = forward, up = back); fast scrolling blurs it a little.
-   The caption follows the category tab that's lit. Skipped on phones/tablets, for
-   "reduce motion", and if the video is missing. */
-(function(){
-  var box = document.getElementById('mnCone'), menu = document.getElementById('wsMenu');
-  if (!box || !menu || !window.matchMedia) return;
-  var wide = window.matchMedia('(min-width:1100px)');
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var v = box.querySelector('video'), cap = document.getElementById('mnConeCat');
-  var PX_PER_TURN = 2400;          // scroll distance for one full turn
-  var started = false, ready = false, lastY = window.pageYOffset, blur = 0, raf = 0;
-  function on(){ return wide.matches && menu.classList.contains('mn-flow'); }
-  // the panel runs to the right edge of the screen
-  function bleed(){ if (box.hidden) return; var r = box.getBoundingClientRect(); box.style.setProperty('--cone-bleed', Math.max(0, document.documentElement.clientWidth - r.right) + 'px'); }
-  window.addEventListener('resize', bleed);
-  function setup(){
-    box.hidden = !on(); menu.classList.toggle('has-cone', on()); bleed(); requestAnimationFrame(bleed);
-    if (on() && !started) { started = true; v.src = v.getAttribute('data-src'); v.load(); }
-  }
-  v.addEventListener('error', function(){ box.remove(); menu.classList.remove('has-cone'); });
-  v.addEventListener('loadeddata', function(){
-    ready = true; box.classList.add('on');
-    var p = v.play(); if (p && p.then) p.then(function(){ v.pause(); paint(); }).catch(function(){ paint(); }); else paint();   // iOS/Safari: prime once
-  });
-  function paint(){
-    raf = 0;
-    if (!ready || box.hidden) return;
-    var y = window.pageYOffset, d = v.duration || 5;
-    var t = ((y / PX_PER_TURN) % 1 + 1) % 1 * d;
-    if (Math.abs(v.currentTime - t) > 0.02) { try { v.currentTime = t; } catch (e) {} }
-    var speed = Math.abs(y - lastY); lastY = y;
-    blur = Math.max(blur * 0.8, Math.min(3, speed / 40));
-    v.style.filter = blur > 0.2 ? 'blur(' + blur.toFixed(1) + 'px)' : '';
-    var cur = document.querySelector('#wsRail .ws-chip[aria-current="true"]');
-    if (cur && cap.textContent !== cur.textContent) cap.textContent = cur.textContent;
-    if (blur > 0.2) raf = requestAnimationFrame(paint);   // let the blur settle after scrolling stops
-  }
-  window.addEventListener('scroll', function(){ if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
-  if (wide.addEventListener) wide.addEventListener('change', setup); else if (wide.addListener) wide.addListener(setup);
-  // start loading when the visitor gets near the menu
-  if ('IntersectionObserver' in window) new IntersectionObserver(function(es){ if (es[0].isIntersecting) setup(); }, { rootMargin: '600px 0px' }).observe(menu);
-  else setup();
 })();
 </script>
 <script id="primeOfferJs">
