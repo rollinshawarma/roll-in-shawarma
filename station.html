@@ -1064,6 +1064,22 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
 #stNoAccess .na-who{ font-size:14px; color:#7D6F5F; }
 #stNoAccess .na-who:empty{ display:none; }
 #stNoAccess .na-btn{ margin-top:14px; padding:14px 24px; border-radius:100px; border:1px solid #D6C5A8; color:#241A12; font-size:16px; font-weight:700; background:#FFFDF9; }
+
+/* Station flow (Dec 2): Tap to continue → sign in / unlock → two tiles */
+.st-sketch{ width:min(300px, 60vw); height:auto; margin-bottom:6px; mix-blend-mode:multiply; }
+#mainMenuScreen.sp-look{ gap:26px; }
+.st-menu-h{ font-size:40px; }
+.st-tiles{ display:grid; grid-template-columns:repeat(2, minmax(0, 280px)); gap:20px; padding:0 24px; }
+.st-tile{ display:flex; flex-direction:column; align-items:flex-start; gap:6px; text-align:left; padding:28px 26px 26px; min-height:220px; border-radius:24px;
+  background:#FFFDF9; color:#241A12; border:1px solid #E6D9C3; box-shadow:0 1px 2px rgba(42,31,22,.06), 0 10px 28px rgba(42,31,22,.08); }
+.st-tile svg{ width:44px; height:44px; fill:none; stroke:#8A5300; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; margin-bottom:auto; }
+.st-tile b{ font-family:"Fraunces", Georgia, serif; font-size:30px; font-weight:600; letter-spacing:-.015em; margin-top:22px; }
+.st-tile small{ font-size:15px; color:#7D6F5F; font-weight:500; }
+.st-tile-dark{ background:#2A1F16; color:#FBF6EC; border-color:#2A1F16; }
+.st-tile-dark svg{ stroke:#E39B17; }
+.st-tile-dark small{ color:#CDBFAE; }
+.st-tile:active{ transform:scale(.98); }
+@media (max-width:620px){ .st-tiles{ grid-template-columns:1fr; } .st-tile{ min-height:150px; } }
 </style>
 </head>
 <body>
@@ -1076,10 +1092,18 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
 </div>
 
 <div id="mainMenuScreen" class="hidden sp-look">
-  <img class="logo-small" src="logo.jpg" alt="Roll-In Shawarma">
-  <button type="button" class="menu-choice-btn" id="menuClockInBtn">Clock In</button>
-  <button type="button" class="menu-choice-btn" id="menuKitchenBtn">Kitchen Mode</button>
-  <button type="button" id="mainMenuBackBtn">&larr; Back</button>
+  <h1 class="st-menu-h">Staff station</h1>
+  <div class="st-tiles">
+    <button type="button" class="st-tile" id="menuClockInBtn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <b>Clock in</b><small>Start or end your shift</small>
+    </button>
+    <button type="button" class="st-tile st-tile-dark" id="menuKitchenBtn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-2 1-3 1.5-4 .5 1.5 1.5 2 2.5 2C12 7 11 5 12 3z"/><path d="M6 21h12"/></svg>
+      <b>Launch station</b><small>Open the kitchen board</small>
+    </button>
+  </div>
+  <button type="button" id="mainMenuBackBtn">&#128274; Lock</button>
 </div>
 </div>
 
@@ -1116,8 +1140,9 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
 </div>
 
 <div id="kitchenLoginScreen" class="hidden sp-look">
-  <h1>Kitchen Sign-In Required</h1>
-  <p class="login-hint">One staff member signs in here once per device. After that, anyone on shift can unlock the kitchen with Google.</p>
+  <img class="st-sketch" src="sk-rail.png" alt="">
+  <h1>Sign in to the station</h1>
+  <p class="login-hint">One staff member signs in here once per tablet. After that, anyone on shift can unlock it with Google.</p>
   <div id="kitchenLoginMsg"></div>
   <button type="button" class="g-btn" id="kitchenGoogleBtn"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button>
   <div class="g-or" id="kitchenEmailOr"><span>or get a code by email</span></div>
@@ -1130,12 +1155,13 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
     <button type="button" id="kitchenVerifyCodeBtn">Verify &amp; Sign In</button>
     <button type="button" id="kitchenBackToEmailBtn">Use a different email</button>
   </div>
-  <button type="button" id="kitchenLoginBackBtn">&larr; Back to menu</button>
+  <button type="button" id="kitchenLoginBackBtn">&larr; Back</button>
 </div>
 
 <div id="pinScreen" class="hidden sp-look">
-  <h1>Unlock the kitchen</h1>
-  <p class="login-hint">Sign in with your work Google account. Anyone on the staff list can open the board.</p>
+  <img class="st-sketch" src="sk-rail.png" alt="">
+  <h1>Unlock the station</h1>
+  <p class="login-hint">Sign in with your work Google account. Anyone on the staff list can use the station.</p>
   <div id="pinGoogleMsg"></div>
   <button type="button" class="g-btn" id="pinGoogleBtn"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button>
   <button type="button" class="pin-alt" id="pinShowPadBtn" aria-expanded="false">Use the kitchen PIN instead</button>
@@ -1159,7 +1185,7 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
     <button type="button" class="pin-key wide" id="pinBackspace">&larr;</button>
   </div>
   </div>
-  <button type="button" id="kdsBackToMenuBtn">&larr; Back to menu</button>
+  <button type="button" id="kdsBackToMenuBtn">&larr; Back</button>
 </div>
 
 <!-- No access: signed in, but not on the staff list. Only this shows. -->
@@ -2029,11 +2055,22 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
       });
     }
 
+    // Dec 2 flow: Tap to continue → sign in (first time) or unlock → Clock in / Launch station.
+    function gate(){
+      sb.auth.getSession().then(function(res){
+        if (!(res.data && res.data.session)) { showOnly(document.getElementById('kitchenLoginScreen')); return; }
+        proceedToKitchenPinOrBoard();
+      }, function(){ showOnly(document.getElementById('kitchenLoginScreen')); });
+    }
+    window.__stGate = gate;
     document.getElementById('startStationBtn').addEventListener('click', function(){
-      showOnly(mainMenuScreen);
+      if (window.initKdsAudio) window.initKdsAudio();
+      gate();
     });
 
     document.getElementById('mainMenuBackBtn').addEventListener('click', function(){
+      // Lock: the next person signs in again.
+      try { sessionStorage.removeItem('kdsUnlocked'); } catch(e){}
       showOnly(idleScreen);
     });
 
@@ -2042,15 +2079,15 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
       // stepping back to the outer menu isn't the same as locking the
       // board, so a return trip to Kitchen Mode should still skip the
       // PIN if it was already entered this session.
-      showOnly(mainMenuScreen);
+      showOnly(idleScreen);
     });
 
     function proceedToKitchenPinOrBoard(){
       var alreadyUnlocked = false;
       try { alreadyUnlocked = sessionStorage.getItem('kdsUnlocked') === '1'; } catch(e){}
       if (alreadyUnlocked) {
-        pinScreen.classList.add('hidden');
-        document.getElementById('stationChoiceScreen').classList.remove('hidden');
+        // Signed in and unlocked: the two tiles (Clock in / Launch station).
+        showOnly(mainMenuScreen);
         if (window.refreshLunchVisibility) window.refreshLunchVisibility(true);
       } else {
         showOnly(pinScreen);
@@ -2058,20 +2095,12 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
       }
     }
 
+    // Launch station: straight to the Main board (Sub, Event and Lunch are tabs on it).
     document.getElementById('menuKitchenBtn').addEventListener('click', function(){
-      idleScreen.classList.add('hidden');
-      mainMenuScreen.classList.add('hidden');
-      employeePinScreen.classList.add('hidden');
-      employeeClockScreen.classList.add('hidden');
-
-      sb.auth.getSession().then(function(res){
-        var hasSession = !!(res.data && res.data.session);
-        if (!hasSession) {
-          showOnly(document.getElementById('kitchenLoginScreen'));
-          return;
-        }
-        proceedToKitchenPinOrBoard();
-      });
+      var ok = false; try { ok = sessionStorage.getItem('kdsUnlocked') === '1'; } catch(e){}
+      if (!ok) { gate(); return; }
+      showOnly(null);
+      document.getElementById('chooseMainStationBtn').click();
     });
 
     // ---- Kitchen login (email + code) ----
@@ -2225,7 +2254,7 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
     })();
 
     document.getElementById('kitchenLoginBackBtn').addEventListener('click', function(){
-      showOnly(mainMenuScreen);
+      showOnly(idleScreen);
     });
 
     // ---- Employee clock-in PIN entry ----
@@ -2366,7 +2395,7 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
     document.getElementById('employeeExitBtn').addEventListener('click', function(){
       empEntered = '';
       currentStationEmployee = null;
-      showOnly(idleScreen);
+      showOnly(mainMenuScreen);   // still unlocked: back to the two tiles
     });
   })();
 
@@ -2413,7 +2442,8 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
     function unlockBoard(){
       if (window.refreshLunchVisibility) window.refreshLunchVisibility(true);
       pinScreen.classList.add('hidden');
-      document.getElementById('stationChoiceScreen').classList.remove('hidden');
+      // Dec 2: no Main/Sub choice any more; the two tiles come next.
+      document.getElementById('mainMenuScreen').classList.remove('hidden');
     }
 
     document.getElementById('chooseMainStationBtn').addEventListener('click', function(){
