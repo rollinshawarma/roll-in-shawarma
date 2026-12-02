@@ -2705,6 +2705,13 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
         <div id="rewardChoices" class="rw-co-list"></div>
       </div>
 
+      <div id="creditSection" class="rw-co hidden">
+        <div class="pickup-time-label">Store credit</div>
+        <div class="rw-co-list">
+          <button type="button" class="rw-co-opt" role="checkbox" aria-checked="true" id="scToggle"><span class="box">&#10003;</span><span class="t">Use my store credit<span class="s"></span></span><span class="v"></span></button>
+        </div>
+      </div>
+
       <div id="tipSection" class="tip-section hidden">
         <div class="pickup-time-label">Add a tip for the crew</div>
         <div class="tip-choice" role="radiogroup" aria-label="Tip">
@@ -2741,6 +2748,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
           <div class="cart-breakdown-row promo-discount-row hidden" id="promoDiscountRow">Discount <span id="cartCheckoutDiscount">&minus;$0.00</span></div>
           <div class="cart-breakdown-row promo-discount-row hidden" id="rewardDiscountRow">Rewards <span id="cartCheckoutReward">&minus;$0.00</span></div>
           <div class="cart-breakdown-row promo-discount-row hidden" id="firstRollRow">First order: free roll <span id="cartCheckoutFirstRoll">&minus;$0.00</span></div>
+          <div class="cart-breakdown-row promo-discount-row hidden" id="creditRow">Store credit <span id="cartCheckoutCredit">&minus;$0.00</span></div>
           <div class="cart-breakdown-row">Sales Tax (6.75%) <span id="cartCheckoutTax">$0.00</span></div>
           <div class="cart-breakdown-row hidden" id="giftCardTotalRow">Gift Cards <span id="cartCheckoutGiftCards">$0.00</span></div>
           <div class="cart-breakdown-row">Online Processing Fee <span id="cartCheckoutFee">$0.00</span></div>
@@ -4718,16 +4726,65 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       var rw = rewardSummary();
       var fr = firstRollSummary(rw, promo);
       if (fr.promoDropped) promo = 0;
-      var t = computeOrderTotals(cartTotal(), promo + rw.cents / 100 + fr.cents / 100, giftCardCartTotal());
+      // Store credit (signed-in members, online only): after promo, rewards and the free roll, before tax.
+      var room = Math.max(0, Math.round(cartTotal() * 100) - Math.min(Math.round(promo * 100), Math.round(cartTotal() * 100)) - (rw.cents || 0) - fr.cents);
+      var creditCents = scCanUse() && scUse ? Math.min(scBal, room) : 0;
+      var t = computeOrderTotals(cartTotal(), promo + rw.cents / 100 + fr.cents / 100 + creditCents / 100, giftCardCartTotal());
       var promoPart = Math.min(Math.round(promo * 100), Math.round(t.subtotal * 100));
       t.firstRoll = fr.cents / 100;
       t.firstRollInfo = fr;
-      t.reward = Math.round(t.discount * 100 - promoPart - fr.cents) / 100;
+      t.credit = creditCents / 100;
+      t.creditRoom = room;
+      t.reward = Math.round(t.discount * 100 - promoPart - fr.cents - creditCents) / 100;
       t.promo = promoPart / 100;
       t.rewardIds = t.reward > 0 ? rw.ids : [];
       t.points = Math.floor(Math.max(0, t.subtotal - t.discount)) * 10;
       return t;
     }
+    // ---- Store credit (store-credit-online.sql) ----
+    // Shown only to signed-in members who have a balance. On by default.
+    var scBal = 0, scUse = true, scFor = null;
+    function scCanUse(){ return scBal > 0 && !!(window.rollinRewards && window.rollinRewards.signedIn()) && !window.wsOnEventLink() && cart.length > 0; }
+    function scLoad(){
+      var R = window.rollinRewards, tok = R && R.signedIn() ? R.token() : null;
+      if (!tok) { if (scBal) { scBal = 0; refreshCheckoutBreakdown(); } scFor = null; return; }
+      if (scFor === tok) return;
+      scFor = tok;
+      try {
+        sbShared.rpc('sc_my_balance').then(function(r){
+          var c = r && !r.error ? Math.max(0, Math.round(Number(r.data) || 0)) : 0;
+          if (c !== scBal) { scBal = c; refreshCheckoutBreakdown(); }
+        }, function(){});
+      } catch (e) {}
+    }
+    window.__scReload = function(){ scFor = null; scLoad(); };
+    function renderCredit(totals){
+      var sec = document.getElementById('creditSection');
+      if (!sec) return;
+      scLoad();
+      var show = scCanUse();
+      sec.classList.toggle('hidden', !show);
+      document.getElementById('creditRow').classList.toggle('hidden', !(totals.credit > 0));
+      document.getElementById('cartCheckoutCredit').textContent = '\u2212$' + (totals.credit || 0).toFixed(2);
+      if (!show) return;
+      var bal = '$' + (scBal / 100).toFixed(2), b = document.getElementById('scToggle');
+      b.setAttribute('aria-checked', String(scUse));
+      b.querySelector('.box').textContent = scUse ? '\u2713' : '';
+      b.querySelector('.t').firstChild.nodeValue = 'Use my ' + bal + ' store credit';
+      var left = scBal - Math.round((totals.credit || 0) * 100);
+      b.querySelector('.s').textContent = !scUse ? 'Saved for later'
+        : totals.creditRoom <= 0 ? 'Nothing left to pay on the food'
+        : left > 0 ? '$' + (left / 100).toFixed(2) + ' stays on your account' : 'Covers ' + bal + ' of this order';
+      var v = b.querySelector('.v');
+      v.textContent = totals.credit > 0 ? '\u2212$' + totals.credit.toFixed(2) : '';
+    }
+    document.addEventListener('click', function(e){
+      if (!(e.target.closest && e.target.closest('#scToggle'))) return;
+      scUse = !scUse;
+      refreshCheckoutBreakdown();
+    });
+    if (window.rollinRewards) window.rollinRewards.onChange(scLoad);
+
     function renderRewardChoices(){
       var sec = document.getElementById('rewardSection');
       if (!sec) return;
@@ -4803,6 +4860,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       if (fri.promoDropped) discountRow.classList.add('hidden');
       document.getElementById('cartCheckoutReward').textContent = '\u2212$' + (totals.reward || 0).toFixed(2);
       renderRewardChoices();
+      renderCredit(totals);
       // Rewards cover everything: no wallet sheet for $0, just place it.
       var freeOrder = cart.length > 0 && totals.total === 0;
       window.__rollinFreeOrder = freeOrder;
@@ -5277,6 +5335,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
           scheduledPickupAt: scheduledPickupAt || undefined,
           tipAmount: totals.tip || undefined,
           rewardIds: totals.rewardIds && totals.rewardIds.length && !window.wsOnEventLink() ? totals.rewardIds : undefined,
+          useStoreCredit: totals.credit > 0 ? true : undefined,
           pickupMethod: (window.rollinPickup && window.rollinPickup.method()) || undefined,
           carModel: (window.rollinPickup && window.rollinPickup.car()) || undefined,
           pickupOtherDay: scheduledPickupAt && window.rollinPickup && window.rollinPickup.otherDay() ? true : undefined,
@@ -5313,6 +5372,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
           if ((d.code === 'CLOSED' || d.code === 'BAD_PICKUP_TIME' || d.code === 'OTHER_DAY') && window.rollinPickup) { window.rollinPickup.forceSchedule(); showCoStep('details'); }
           if (/^EVENT_VERIFY/.test(d.code || '') && window.rollinEvent && window.rollinEvent.resetVerify) window.rollinEvent.resetVerify();
           if (/^REWARD_/.test(d.code || '') && window.rollinRewards) { window.rollinRewards.reload(); showCoStep('details'); }
+          if (/^CREDIT_/.test(d.code || '') && window.__scReload) { window.__scReload(); showCoStep('details'); }
           if (d.code === 'TOTAL_CHANGED') {
             // A price changed since the menu loaded: reload today's prices
             // so the next tap shows (and Apple Pay approves) the real total.
