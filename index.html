@@ -403,6 +403,8 @@
   .tile.nt-tile.wide .tile-img img{ height:400px; }
   .tile.nt-tile.nt-solo{ grid-column:1 / -1; min-height:620px; }   /* alone in its row: full width */
   .tile.nt-tile.nt-solo .tile-img img{ height:400px; }
+  .tile.nt-tile.wide.nt-half{ grid-column:auto; min-height:560px; }   /* paired beside a lone tile */
+  .tile.nt-tile.wide.nt-half .tile-img img{ height:320px; }
   .tile.nt-tile.fit .tile-img img{ object-fit:contain; background:transparent; }
   .tile.nt-tile:hover .tile-img img{ transform:scale(1.02); }
   /* Platter: the whole photo fills the tile; it's blurred and dimmed behind the text. */
@@ -4562,16 +4564,17 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; pointer-events:
               (s ? '<a class="link link-more" href="#menu" data-order-cat="' + escHtml(cat) + '">Take a look</a>' : '');
           }
         });
-        // Keep the two-up grid closed: a half-width tile left alone in its row
-        // (because a dish next to it is turned off) spans the full row instead.
-        var run = [];
-        function closeRun(){ if (run.length % 2) run[run.length - 1].classList.add('nt-solo'); run = []; }
+        // Keep the two-up grid closed: a half-width tile left alone (because a dish
+        // next to it is turned off) pairs with the next tile, which drops to half
+        // width beside it. Only a last odd tile with nothing to pair with stretches.
+        var wait = null;
         sec.querySelectorAll('[data-new-cat]').forEach(function(tile){
-          tile.classList.remove('nt-solo');
+          tile.classList.remove('nt-solo', 'nt-half');
           if (tile.hidden) return;
-          if (tile.classList.contains('wide')) closeRun(); else run.push(tile);
+          if (wait) { if (tile.classList.contains('wide')) tile.classList.add('nt-half'); wait = null; }
+          else if (!tile.classList.contains('wide')) wait = tile;
         });
-        closeRun();
+        if (wait) wait.classList.add('nt-solo');
         sec.hidden = !any;
       };
       sbShared.rpc('get_menu_teaser').then(function(r){
