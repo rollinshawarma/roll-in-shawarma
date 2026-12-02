@@ -1093,6 +1093,9 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
 .st-back{ font-size:15px; color:#7D6F5F; font-weight:700; padding:10px 16px; margin-top:4px; }
 #employeePinScreen .login-hint{ margin-top:-14px; }
 #employeeClockScreen #employeeClockStatus{ color:#7D6F5F; }
+
+/* Never show the phone's own play button on the cone (autoplay can be blocked in Low Power Mode) */
+video::-webkit-media-controls, video::-webkit-media-controls-start-playback-button, video::-webkit-media-controls-overlay-play-button{ display:none !important; -webkit-appearance:none; opacity:0 !important; }
 </style>
 </head>
 <body>
@@ -1180,7 +1183,7 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
 <!-- No access: signed in, but not on the staff list. Only this shows. -->
 <div id="stNoAccess" class="sp-look hidden" role="alert" aria-live="assertive">
   <div class="na-stage" id="stNaStage">
-    <video class="na-cone" id="stNaCone" muted autoplay loop playsinline preload="none" aria-hidden="true" data-src="loader-cone.mp4?v=1"></video>
+    <video class="na-cone" id="stNaCone" muted autoplay loop playsinline disablepictureinpicture disableremoteplayback preload="none" aria-hidden="true" data-src="loader-cone.mp4?v=1"></video>
     <img class="na-logo" src="logo.jpg" alt="">
   </div>
   <h1>This account doesn’t have access</h1>
@@ -2092,7 +2095,7 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
       }).catch(function(){}).then(function(){ sb.auth.signOut(); });
       setUnlocked(false);
       var v = $('stNaCone');
-      if (v && !v.src) { v.addEventListener('loadeddata', function(){ $('stNaStage').classList.add('has-cone'); }); v.src = v.getAttribute('data-src'); try { v.play(); } catch(e){} }
+      if (v && !v.src) { v.src = v.getAttribute('data-src'); (function(v, show){ var done=false; function ok(){ if(done) return; done=true; show(); } v.addEventListener('playing', ok); v.addEventListener('timeupdate', function(){ if (v.currentTime > 0.05) ok(); }); var p = v.play && v.play(); if (p && p.catch) p.catch(function(){}); })(v, function(){ $('stNaStage').classList.add('has-cone'); }); }
       showOnly(noAccess);
     }
     $('stNaSwitch').addEventListener('click', function(){ openSignIn(); });
