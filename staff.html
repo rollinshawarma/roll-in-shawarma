@@ -3471,6 +3471,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
 .scr-set input, .scr-form input:not([type=hidden]), .scr-qrow input{ box-sizing:border-box; min-height:40px; padding:8px 11px; border:1px solid var(--ds-border-strong); border-radius:10px; font:inherit; font-size:15px; color:var(--ds-text); background:var(--ds-surface); }
 .scr-set input:focus, .scr-form input:focus, .scr-qrow input:focus{ outline:none; border-color:var(--ds-accent); box-shadow:var(--ds-ring); }
 .scr-set .wide input{ width:100%; }
+.scr-how{ margin:12px 0 0; padding:10px 12px; border-radius:12px; background:var(--ds-subtle); font-size:13.5px; line-height:1.45; color:var(--ds-text-2); }
 </style>
 </head>
 <body>
@@ -19156,7 +19157,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   function paintOverview(){
     var o = S.ov; if (!o) return;
     $('scrNew').classList.toggle('hidden', !o.mgr);
-    $('scrSub').innerHTML = o.mgr ? 'Give credit to a customer, or use their credit at the window. Every credit needs a code from an email before it counts.' : 'Look up a customer to use their credit. They get a code by email and read it to you.';
+    $('scrSub').innerHTML = o.mgr ? 'Give credit to a customer. Every credit needs a code from an email before it counts. Customers use it online: they sign in with the same email and it comes off at checkout.' : 'Look up a customer\u2019s credit. They use it online: they sign in on the website or the drive-up page with the same email, and it comes off at checkout.';
     var st = $('scrStats'); st.classList.toggle('hidden', !o.mgr);
     if (o.mgr) {
       var L = o.limits;
@@ -19176,7 +19177,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   }
   function kindText(l){
     if (l.kind === 'grant') return 'Given by ' + esc(l.by) + (l.reason ? ' (' + esc(l.reason) + ')' : '') + (l.via === 'owner' ? ', owner approved' : '');
-    if (l.kind === 'redeem') return 'Used, ' + esc(l.by) + ' at the window' + (l.order_ref ? ' · ' + esc(l.order_ref) : '');
+    if (l.kind === 'redeem') return (l.via === 'online' ? 'Used online' : 'Used, ' + esc(l.by) + ' at the window') + (l.order_ref ? ' · ' + esc(l.order_ref) : '');
     return 'Taken back by ' + esc(l.by) + (l.reason ? ' (' + esc(l.reason) + ')' : '');
   }
 
@@ -19202,12 +19203,13 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
     var o = S.ov || {};
     var h = '<div class="card scr-acct"><div class="scr-ahead"><div><h3>' + esc(a.name || 'Customer') + '</h3><p class="hint">' + esc(a.email) + (a.phone ? ' · ' + esc(a.phone) : '') + '</p></div>' +
       '<div class="scr-big"><span>Credit</span><b>' + money(a.balance) + '</b></div></div>' +
-      '<div class="scr-aacts"><button type="button" class="btn-primary" data-use' + (a.balance > 0 ? '' : ' disabled') + '>Use credit</button>' + (o.mgr ? '<button type="button" class="btn-ghost" data-give>Give credit</button>' : '') + '<button type="button" class="btn-ghost" data-close-acct>Close</button></div>';
+      (a.balance > 0 ? '<p class="scr-how">To use it, they sign in at rollinshawarma.com with <b>' + esc(a.email) + '</b> and order online (website or drive-up page). It comes off at checkout automatically.</p>' : '') +
+      '<div class="scr-aacts">' + (o.mgr ? '<button type="button" class="btn-primary" data-give>Give credit</button>' : '') + '<button type="button" class="btn-ghost" data-close-acct>Close</button></div>';
     (a.pending || []).forEach(function(r){
       h += '<div class="scr-pend"><span>' + (r.kind === 'grant' ? 'Giving ' : 'Using ') + money(r.cents) + ': waiting for the code sent to ' + esc((r.masked || []).join(', ')) + '</span><button type="button" class="btn-primary btn-small" data-enter="' + r.id + '" data-kind="' + r.kind + '" data-cents="' + r.cents + '" data-appr="' + r.approver + '">Enter code</button></div>';
     });
     h += '<div class="scr-hist">' + (a.history.length ? a.history.map(function(l){
-      return '<div class="scr-hrow"><b class="' + (l.cents > 0 ? 'scr-plus' : 'scr-minus') + '">' + (l.cents > 0 ? '+' : '−') + money(Math.abs(l.cents)) + '</b><span>' + kindText(l) + (l.note ? '<small>“' + esc(l.note) + '”</small>' : '') + '<small>' + when(l.at) + (l.via === 'customer' ? ' · customer confirmed with their email code' : l.via === 'owner' ? ' · owner approved by email code' : l.via === 'self' ? ' · confirmed with ' + esc(l.by || '') + '\u2019s email code' : '') + (l.voided ? ' · taken back' : '') + '</small></span>' +
+      return '<div class="scr-hrow"><b class="' + (l.cents > 0 ? 'scr-plus' : 'scr-minus') + '">' + (l.cents > 0 ? '+' : '−') + money(Math.abs(l.cents)) + '</b><span>' + kindText(l) + (l.note ? '<small>“' + esc(l.note) + '”</small>' : '') + '<small>' + when(l.at) + (l.via === 'online' ? '' : l.via === 'customer' ? ' · customer confirmed with their email code' : l.via === 'owner' ? ' · owner approved by email code' : l.via === 'self' ? ' · confirmed with ' + esc(l.by || '') + '\u2019s email code' : '') + (l.voided ? ' · taken back' : '') + '</small></span>' +
         (o.admin && l.kind === 'grant' && !l.voided ? '<button type="button" class="btn-ghost btn-small op-danger" data-void="' + l.id + '">Take back</button>' : '') + '</div>'; }).join('') : '<p class="hint">No history yet.</p>') + '</div></div>';
     $('scrAcct').innerHTML = h;
   }
@@ -19229,14 +19231,6 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       '<label>Note<input name="note" maxlength="300" placeholder="What happened (the customer won’t see this)"></label>' +
       '<p class="hint scr-rule" id="scrRule">' + (S.ov && S.ov.admin ? 'A code goes to your email to confirm.' : 'Up to ' + money(L.self) + ': a code goes to your email. Above that, the code goes to the owner.') + '</p>' +
       '<div class="pr-msg" id="scrDMsg" role="status"></div><div class="op-dlg-actions"><span></span><button type="button" class="btn-ghost btn-small" data-x>Cancel</button><button type="submit" class="btn-primary btn-small">Send code</button></div></form>');
-  }
-  function useDlg(){
-    var a = S.acct;
-    dlg('<form id="scrUse" class="scr-form"><h3 id="scrDlgT">Use store credit</h3><p class="scr-who"><b>' + esc(a.name || 'Customer') + '</b> · ' + money(a.balance) + ' available</p>' +
-      '<label>Amount to use<span class="scr-money">$<input name="amount" inputmode="decimal" required value="' + (a.balance / 100).toFixed(2) + '"></span></label>' +
-      '<label>Order number<input name="order_ref" maxlength="40" placeholder="Optional, e.g. #A123"></label>' +
-      '<p class="hint">We’ll email a code to ' + esc(a.masked) + '. Ask the customer to read it to you.</p>' +
-      '<div class="pr-msg" id="scrDMsg" role="status"></div><div class="op-dlg-actions"><span></span><button type="button" class="btn-ghost btn-small" data-x>Cancel</button><button type="submit" class="btn-primary btn-small">Send code to customer</button></div></form>');
   }
   function codeDlg(r){
     S.pend = r;
@@ -19279,7 +19273,6 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       var b;
       if ((b = e.target.closest('[data-open]'))) return openAcct(b.getAttribute('data-open'));
       if ((b = e.target.closest('[data-new-for]'))) return giveDlg({ email: b.getAttribute('data-new-for') });
-      if (e.target.closest('[data-use]')) return useDlg();
       if (e.target.closest('[data-give]')) return giveDlg(S.acct);
       if (e.target.closest('[data-close-acct]')) { S.acct = null; paintAcct(); return; }
       if ((b = e.target.closest('[data-enter]'))) return codeDlg({ request_id: b.getAttribute('data-enter'), kind: b.getAttribute('data-kind'), cents: +b.getAttribute('data-cents'), approver: b.getAttribute('data-appr'), sent_to: [] });
@@ -19310,13 +19303,6 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
         fn({ action: 'grant', email: el.email.value, name: el.name ? el.name.value : null, phone: el.phone ? el.phone.value : null, cents: c, reason: f.dataset.pickWhy, note: el.note.value || null })
           .then(function(r){ codeDlg({ request_id: r.request_id, kind: 'grant', cents: r.cents, approver: r.approver, sent_to: r.sent_to, expires_in: r.expires_in }); load(); },
                 function(err){ busy(btn, false, 'Send code'); dmsg(err.message, 'bad'); });
-      } else if (f.id === 'scrUse') {
-        var u = cents(el.amount.value); if (!u) return dmsg('Enter an amount.', 'bad');
-        if (u > S.acct.balance) return dmsg('They only have ' + money(S.acct.balance) + '.', 'bad');
-        busy(btn, true, 'Sending…');
-        fn({ action: 'redeem', account_id: S.acct.id, cents: u, order_ref: el.order_ref.value || null })
-          .then(function(r){ codeDlg({ request_id: r.request_id, kind: 'redeem', cents: r.cents, approver: 'customer', sent_to: r.sent_to, expires_in: r.expires_in }); },
-                function(err){ busy(btn, false, 'Send code to customer'); dmsg(err.message, 'bad'); });
       } else if (f.id === 'scrCode') {
         if (!/^\d{6}$/.test(el.code.value)) return dmsg('Enter the 6 digits.', 'bad');
         busy(btn, true, 'Checking…');
