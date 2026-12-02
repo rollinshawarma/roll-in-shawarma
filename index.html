@@ -1715,6 +1715,9 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       <span class="hl-note" id="wsHalalNote">Ask about our Halal options, or switch this on to see only halal items.</span>
     </div>
 
+    <!-- Diet filters (customize-pack.sql): shown once dishes carry diet / allergen tags. -->
+    <div class="cz-diet-bar" id="czDiet" role="group" aria-label="Diet filters" hidden></div>
+
     <div class="mn mn-flow" id="wsMenu" data-view="detail">
       <div class="mn-index" id="wsIndex" aria-label="Menu categories"></div>
       <div class="mn-detail">
@@ -3870,6 +3873,19 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       var all = cat === 'Wings';   // square wing photos: show the whole picture
       return '<img' + (all ? ' class="fit-all"' : whole ? ' class="fit-whole"' : '') + ' src="' + escHtml(src) + '" alt="" loading="lazy" decoding="async" data-fallback="' + escHtml(ITEM_FALLBACK_PHOTOS[groupName || item.name] || categoryImages[cat] || '') + '" onerror="wsImgFallback(this)">';
     }
+    // For "Order again" (17-customizejs.js): add a saved cart line back exactly as it was.
+    window.__ws = {
+      groups: function(){ return wsGroups; }, item: function(id){ return itemsById[id]; }, avail: wsAvail, open: function(k){ wsOpenSheet(k); }, toast: function(m, ms){ wsToast(m, ms); },
+      add: function(line){
+        var it = itemsById[line.menu_item_id], RI = window.RollinIngredients; if (!wsAvail(it)) return 'gone';
+        var c = { remove: line.remove, add: line.add, note: line.note, spice: line.spice, pick: line.pick };
+        if (RI && ((RI.needsSpice && RI.needsSpice(it, RI.cleanSpice(it, c.spice))) || (RI.needsPicks && RI.needsPicks(it, RI.cleanPicks(it, c.pick))))) return 'choose';
+        for (var n = 0; n < Math.max(1, Math.min(WS_MAX_QTY, +line.quantity || 1)); n++) wsAddRaw(it.id, c);
+        return 'ok';
+      },
+      done: function(){ wsSyncCombos(); saveCart(); renderCartUI(); },
+      rerender: function(){ if (wsBaseMenu) renderMenu(wsMenuWithSecret()); }
+    };
     var wsToastTimer = null;
     function wsToast(msg, ms){
       var t = wsEl('wsToast'); t.textContent = msg; t.classList.add('show');
@@ -3967,6 +3983,8 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
         if (WS_HIDDEN[item.category]) return;
         // Halal only: items that aren't halal stay off the menu (still known to the cart).
         if (halalOnly && item.halal === false) { if (!byCat[item.category]) wsHalalHidden[item.category] = 1; return; }
+        // Diet filters (customize-pack.sql): Vegetarian / Vegan / Gluten-free / no nuts / no dairy.
+        if (window.__czSkip && window.__czSkip(item)) { if (!byCat[item.category]) wsHalalHidden[item.category] = 1; return; }
         delete wsHalalHidden[item.category];
         if (!byCat[item.category]) { byCat[item.category] = { cat: item.category, groups: [] }; wsSections.push(byCat[item.category]); }
         var key = wsGrpKey(item);
@@ -4018,6 +4036,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       if (window.rollinDealsRender) window.rollinDealsRender();
       wsStartAvailability();
       if (window.__wsAfterRender) window.__wsAfterRender();
+      if (window.__czAfterRender) window.__czAfterRender();
     }
 
     // "Most ordered" row at the top of the one-scroll menu: these dishes, if on the menu today.
@@ -4054,12 +4073,13 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
         '<button type="button" class="ws-open" data-ws-open="' + escHtml(g.key) + '"' + (soldOut ? ' disabled' : '') +
           ' aria-label="' + escHtml(g.name + ', ' + price.replace(/<[^>]+>/g, '') + (soon ? (wsHold(g) ? ', coming later' : ', coming soon') : soldOut ? ', sold out' : ', see details')) + '">' +
           '<span class="ws-photo">' + wsPhoto(g.items[0], g.cat, g.name) + '</span>' +
-          '<span class="ws-body"><span class="ws-name">' + wsTitle(g) + wsHalalTag(g) + '</span>' +
+          '<span class="ws-body"><span class="ws-name">' + wsTitle(g) + wsHalalTag(g) + (window.__czTags ? window.__czTags(g) : '') + '</span>' +
           (g.items[0].description ? '<span class="ws-blurb">' + escHtml(g.items[0].description) + '</span>' : '') +
           (g.items.length > 1 ? '<span class="ws-sub">' + g.items.length + ' options</span>' : '') +
           '<span class="ws-price">' + price + '</span>' + wsComboHint(g) + '</span>' +
         '</button>' +
         '<div class="ws-anchor" data-ws-action="' + escHtml(g.key) + '">' + wsActionHtml(g) + '</div>' +
+        (window.__czHeart ? window.__czHeart(g) : '') +
       '</article>';
     }
     function wsActionHtml(g){
@@ -4224,7 +4244,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
       var html = '<div class="ws-sheet-photo">' + wsPhoto(item.image_url || WS_FLAVOR_CATS[g.cat] ? item : g.items[0], g.cat, g.name) + '</div>' +
         '<h3 class="ws-title" id="wsTitle">' + wsTitle(g) + '</h3>' +
         '<div class="ws-sheet-price">' + wsMoney(item.price) + '</div>' +
-        (desc ? '<p class="ws-desc">' + escHtml(desc) + '</p>' : '');
+        (desc ? '<p class="ws-desc">' + escHtml(desc) + '</p>' : '') + (window.__czSheet ? window.__czSheet(item) : '');
       if (g.items.length > 1) {
         var diff = g.items.some(function(i){ return Number(i.price) !== Number(g.items[0].price); });
         html += '<fieldset class="ws-opts"><legend>' + (/Bowls|Shawarma|Frankie/.test(g.cat) ? 'Choose your protein' : ((g.cat === 'Secret Menu' || g.cat === 'Wings' || g.cat === 'Burritos') && /wings|burrito/i.test(g.name)) || WS_FLAVOR_CATS[g.cat] ? 'Choose your flavor' : 'Choose one') + '<small>Required</small></legend>' +
@@ -5248,6 +5268,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; animation:none;
           var d = result.data || {};
           window.__rollinLastErr = result.ok ? null : (d.code || 'ERROR');
           if (result.ok && (d.url || d.paid)) {
+            if (d.orderId && memberToken && window.__czRemember) window.__czRemember(d.orderId, body.items);
             if (body.promoCode && window.rollinWelcome && String(body.promoCode).toUpperCase() === window.rollinWelcome.CODE) window.rollinWelcome.used();
             return d;
           }
@@ -8684,6 +8705,7 @@ body{ background:var(--bg); color:var(--ink); }
     if (!(now >= a && now < b)) el.remove();
   });
   var all = [].slice.call(box.querySelectorAll('.rh-dish')), list = all.slice(), i = 0, timer = 0, held = false, visible = true;
+  var out = [];   // slides dropped (no picture, or the dish isn't on today's menu)
   // A video slide starts first and is shown "on" right away.
   if (all[0] && all[0].classList.contains('rh-clip')) all.forEach(function(el, k){ el.classList.toggle('on', k === 0); });
   var word = document.getElementById('rhWord'), info = document.getElementById('rhInfo'), dots = document.getElementById('rhDots');
@@ -8796,7 +8818,7 @@ body{ background:var(--bg); color:var(--ink); }
   // A dish with no picture yet drops out.
   all.forEach(function(el){
     var im = el.querySelector('img'), vid = el.querySelector('video');
-    function gone(){ if (list.indexOf(el) >= 0) setList(list.filter(function(x){ return x !== el; })); }
+    function gone(){ if (out.indexOf(el) < 0) out.push(el); if (list.indexOf(el) >= 0) setList(list.filter(function(x){ return x !== el; })); }
     if (vid) { vid.addEventListener('error', gone); vid.src = vid.getAttribute('data-src'); vid.preload = 'auto'; return; }
     if (!im) { gone(); return; }
     im.addEventListener('error', gone);
@@ -8813,11 +8835,38 @@ body{ background:var(--bg); color:var(--ink); }
   }
   var tries = 0, w = setInterval(function(){
     var c = menuCats(); if (!c && ++tries < 40) return; clearInterval(w); if (!c) return;
-    var keep = list.filter(function(el){ return !d(el, 'cat') || c[d(el, 'cat')] === true; });
+    var keep = list.filter(function(el){ var ok = !d(el, 'cat') || c[d(el, 'cat')] === true; if (!ok && out.indexOf(el) < 0) out.push(el); return ok; });
     if (keep.length && keep.length !== list.length) setList(keep);
   }, 400);
 
+  // Site Studio (customize-pack.sql): the owner's own photo slides, and built-in
+  // slides switched off. Called again with each change while previewing.
+  window.__rhNames = function(){ return all.filter(function(el){ return !el.classList.contains('rh-studio'); }).map(function(el){ return d(el, 'name'); }); };
+  window.__rhStudio = function(cfg){
+    cfg = cfg || {};
+    all = all.filter(function(el){ if (el.classList.contains('rh-studio')) { el.remove(); return false; } return true; });
+    var hide = cfg.hide || [], now = Date.now(), firsts = [], lasts = [];
+    (cfg.slides || []).forEach(function(sl){
+      if (!sl || sl.on === false || !sl.img || !sl.title) return;
+      var a = sl.from ? Date.parse(sl.from + 'T00:00:00') : 0, b = sl.until ? Date.parse(sl.until + 'T23:59:59') : Infinity;
+      if (!(now >= a && now <= b) && !cfg.preview) return;
+      var f = document.createElement('figure'); f.className = 'rh-dish rh-photo rh-studio';
+      var attrs = { name: sl.title, word: String(sl.title).split(/\s+/)[0], desc: sl.text || '', price: '', bg: sl.bg || '#2A1F16', ink: sl.ink || '#FBF6EC', btn: sl.btn || '#E39B17', 'btn-ink': sl.btn_ink || '#2A1F16', href: sl.href || '#menu', cta: sl.cta || 'Take a look' };
+      Object.keys(attrs).forEach(function(k){ f.setAttribute('data-' + k, attrs[k]); });
+      var fr = document.createElement('span'); fr.className = 'rh-frame'; var im = new Image(); im.src = sl.img; im.alt = sl.title; im.draggable = false; fr.appendChild(im); f.appendChild(fr);
+      im.addEventListener('error', function(){ if (list.indexOf(f) >= 0) setList(list.filter(function(x){ return x !== f; })); });
+      (sl.first ? firsts : lasts).push(f);
+    });
+    firsts.forEach(function(f){ box.insertBefore(f, box.querySelector('.rh-dish')); });
+    lasts.forEach(function(f){ box.appendChild(f); });
+    all = firsts.concat(all, lasts);
+    var keep = all.filter(function(el){ return out.indexOf(el) < 0 && hide.indexOf(d(el, 'name')) < 0; });
+    all.forEach(function(el){ if (keep.indexOf(el) >= 0) el.hidden = false; });
+    if (cfg.preview && cfg.show != null) { var t = keep.filter(function(el){ return el.classList.contains('rh-studio'); })[cfg.show]; if (t) { list.forEach(function(el){ el.classList.remove('on'); }); list = keep; i = keep.indexOf(t); keep.forEach(function(el){ el.classList.toggle('on', el === t); }); dotsPaint(); paint(); hold(); return; } }
+    if (keep.length) setList(keep);
+  };
   setList(list);
+  if (window.__rhStudioWaiting) window.__rhStudio(window.__rhStudioWaiting);
 })();
 
 /* Order buttons follow the open status (Dec 1): #openStatus gets "is-open"
@@ -9140,6 +9189,70 @@ html{ overflow-x:hidden; }
 @supports (overflow:clip){ html, body{ overflow-x:clip; } }
 html, body{ max-width:100%; overscroll-behavior-x:none; }
 </style>
+<style id="customizeCss">/* Customize pack (Dec 3): diet filters + tags, favorites, order again, Site Studio */
+
+/* ---- diet filters ---- */
+.cz-diet-bar{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 22px; }
+@media (max-width:699px){
+  .cz-diet-bar{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0 -20px 18px; padding:2px 20px; }
+  .cz-diet-bar::-webkit-scrollbar{ display:none; }
+  .cz-chip, .cz-clear{ flex:none; }
+  .cz-diet-note{ display:none; }
+}
+.cz-diet-bar[hidden]{ display:none; }
+.cz-diet-lab{ white-space:nowrap; flex:none; font-size:14px; font-weight:600; color:var(--muted); margin-right:2px; }
+.cz-chip{ padding:8px 14px; border-radius:999px; background:var(--card, #fff); box-shadow:var(--sh-1); font-size:14.5px; font-weight:600; color:var(--ink); cursor:pointer; transition:background .2s ease, color .2s ease; }
+.cz-chip[aria-pressed="true"]{ background:var(--espresso); color:var(--cz-on-dark, #FBF6EC); box-shadow:none; }
+.cz-chip:focus-visible, .cz-clear:focus-visible, .cz-heart:focus-visible, .cz-again:focus-visible, .cz-fav:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.cz-clear{ font-size:14px; font-weight:600; color:var(--accent); padding:8px 6px; cursor:pointer; }
+.cz-diet-note{ flex-basis:100%; font-size:13.5px; color:var(--muted); }
+.cz-tag.cz-gf{ color:#8A5A00; }
+.cz-allergy{ margin:10px 0 0; padding:11px 14px; border-radius:12px; background:var(--panel); font-size:14px; line-height:1.45; color:var(--ink-2); }
+.cz-allergy b{ color:var(--ink); }
+.cz-diet{ display:inline-block; margin-right:8px; padding:2px 8px; border-radius:6px; background:#E3F1E1; color:#2E6B2B; font-size:12px; font-weight:700; }
+.cz-shared{ display:block; margin-top:3px; font-size:12.5px; color:var(--muted); }
+
+/* ---- heart on each dish ---- */
+.cz-heart{ position:absolute; z-index:2; top:24px; left:6px; width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:rgba(255,255,255,.92); box-shadow:0 1px 3px rgba(0,0,0,.18); cursor:pointer; }
+.cz-heart svg{ width:18px; height:18px; fill:none; stroke:#5B4A3A; stroke-width:2; transition:transform .2s ease, fill .2s ease, stroke .2s ease; }
+.cz-heart[aria-pressed="true"] svg{ fill:#D93A2F; stroke:#D93A2F; transform:scale(1.08); }
+@media (prefers-reduced-motion: no-preference){ .cz-heart[aria-pressed="true"] svg{ animation:czPop .35s ease; } }
+@keyframes czPop{ 50%{ transform:scale(1.35); } }
+@media (min-width:700px){ .cz-heart{ top:10px; left:auto; right:10px; } }
+.ws-popular .cz-heart{ top:10px; left:auto; right:10px; }
+
+/* ---- order again / favorites strip ---- */
+.cz-usuals .ws-sec-title{ margin-top:8px; }
+.cz-orders{ display:flex; gap:14px; overflow-x:auto; padding:10px 2px 6px; scroll-snap-type:x mandatory; scrollbar-width:none; }
+.cz-orders::-webkit-scrollbar, .cz-favs::-webkit-scrollbar{ display:none; }
+.cz-order{ flex:0 0 min(300px, 82%); scroll-snap-align:start; display:flex; flex-direction:column; gap:8px; padding:16px; border-radius:18px; background:var(--card, #fff); box-shadow:var(--sh-1); }
+.cz-o-top{ display:flex; justify-content:space-between; font-size:14px; color:var(--muted); }
+.cz-o-top b{ color:var(--ink); font-weight:700; }
+.cz-order p{ margin:0; flex:1; font-size:15.5px; line-height:1.4; color:var(--ink); }
+.cz-again{ align-self:flex-start; padding:10px 18px; border-radius:999px; background:var(--espresso); color:var(--cz-on-dark, #FBF6EC); font-weight:700; font-size:15px; cursor:pointer; }
+.cz-sub{ margin:18px 0 0; font-size:16px; font-weight:700; color:var(--ink); }
+.cz-favs{ display:flex; gap:12px; overflow-x:auto; padding:10px 2px 6px; scrollbar-width:none; }
+.cz-fav{ flex:none; display:flex; align-items:center; gap:10px; padding:6px 16px 6px 6px; border-radius:999px; background:var(--card, #fff); box-shadow:var(--sh-1); text-align:left; cursor:pointer; }
+.cz-fav img{ width:48px; height:48px; border-radius:50%; object-fit:cover; background:var(--panel); }
+.cz-fav b{ display:block; font-size:14.5px; font-weight:650; color:var(--ink); white-space:nowrap; }
+.cz-fav small{ font-size:13px; color:var(--muted); }
+.cz-hint{ margin:8px 0 0; font-size:13.5px; color:var(--muted); }
+
+/* ---- Site Studio ---- */
+.cz-off{ display:none !important; }
+.cz-themed .gnav{ background:color-mix(in srgb, var(--bg) 86%, transparent); }
+.cz-themed .gnav.mo-scrolled{ background:color-mix(in srgb, var(--bg) 96%, transparent); }
+.cz-themed .nav-order, .cz-themed .btn-accent{ color:var(--cz-on-dark); }
+.cz-themed ::selection{ background:color-mix(in srgb, var(--accent) 30%, transparent); color:var(--ink); }
+.cz-dark .ws-add{ color:var(--ink); }
+.cz-dark .ws-add:has(.ws-count), .cz-dark .ws-step{ background:var(--accent); color:#16140F; }
+.cz-dark .ws-step button{ color:#16140F; }
+.cz-dark .mn.mn-flow .ws-photo{ background:var(--panel); }
+.cz-dark .cz-heart{ background:rgba(30,27,21,.9); }
+.cz-dark .cz-heart svg{ stroke:#EADFCB; }
+.cz-dark .cz-allergy{ color:var(--ink-2); }
+.cz-preview #rlLoader{ display:none !important; }
+</style>
 <style id="truckIn">/* =====================================================================
    THE TRUCK ROLLS IN (Nov 30). Sits right before "Come find the truck".
    The section is taller than the screen; its inside sticks while you scroll.
@@ -9374,6 +9487,253 @@ html, body{ max-width:100%; overscroll-behavior-x:none; }
     var i = btns.indexOf(document.activeElement); if (i < 0) return;
     e.preventDefault(); var n = btns[(i + (e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : btns.length - 1)) % btns.length]; pick(n); n.focus();
   });
+})();
+</script>
+<script id="customizeJs">/* Customize pack (customize-pack.sql, Dec 3 2026)
+   1. Diet & allergen tags on dishes, and diet filters above the menu.
+   2. Favorites (heart on each dish) and "Order again" for signed-in members.
+   3. Site Studio: the owner's colors, fonts, photo slides and section order.
+      ?studio=preview shows a draft sent from the staff portal (live preview). */
+(function(){
+  if (typeof sbShared === 'undefined') return;
+  var sb = sbShared;
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function money(n){ return '$' + Number(n || 0).toFixed(2); }
+  function signedIn(){ return !!(window.rollinRewards && window.rollinRewards.signedIn && window.rollinRewards.signedIn()); }
+
+  // =============== 1. DIET & ALLERGENS ===============
+  var CONTAINS = { milk: 'Dairy', eggs: 'Egg', fish: 'Fish', shellfish: 'Shellfish', tree_nuts: 'Tree nuts', peanuts: 'Peanuts', wheat: 'Wheat (gluten)', soy: 'Soy', sesame: 'Sesame' };
+  var FILTERS = [
+    ['vegetarian', 'Vegetarian', function(d){ return d.indexOf('vegetarian') >= 0 || d.indexOf('vegan') >= 0; }],
+    ['vegan', 'Vegan', function(d){ return d.indexOf('vegan') >= 0; }],
+    ['gluten_free', 'Gluten-free', function(d){ return d.indexOf('gluten_free') >= 0; }],
+    ['no_nuts', 'No nuts', function(d){ return d.indexOf('tree_nuts') < 0 && d.indexOf('peanuts') < 0; }],
+    ['no_dairy', 'No dairy', function(d){ return d.indexOf('milk') < 0; }]
+  ];
+  var dietUsed = false, on = [];
+  try { on = JSON.parse(store('rollinDiet') || '[]') || []; } catch (e) { on = []; }
+  function tags(it){ return it && Array.isArray(it.diet) ? it.diet : []; }
+  window.__czSkip = function(it){
+    if (!on.length || !dietUsed) return false;
+    var d = tags(it); if (!d.length) return true;   // not tagged yet: can't promise, so it's left out
+    return !FILTERS.every(function(f){ return on.indexOf(f[0]) < 0 || f[2](d); });
+  };
+  function all(g, key){ return g.items.every(function(i){ return tags(i).indexOf(key) >= 0; }); }
+  window.__czTags = function(g){
+    if (!dietUsed) return '';
+    var out = '', vegName = /\(Veg\)|Veggie|Paneer|Falafel|Samosa/i.test(g.name || '');
+    if (all(g, 'vegan')) out += '<span class="hl-tag vg-tag cz-tag">Vegan</span>';
+    else if (all(g, 'vegetarian') && !vegName) out += '<span class="hl-tag vg-tag cz-tag">Veg</span>';
+    if (all(g, 'gluten_free')) out += '<span class="hl-tag cz-tag cz-gf" title="Gluten-free">GF</span>';
+    return out;
+  };
+  window.__czSheet = function(it){
+    if (!dietUsed) return '';
+    var d = tags(it), has = Object.keys(CONTAINS).filter(function(k){ return d.indexOf(k) >= 0; });
+    var diet = [d.indexOf('vegan') >= 0 ? 'Vegan' : d.indexOf('vegetarian') >= 0 ? 'Vegetarian' : '', d.indexOf('gluten_free') >= 0 ? 'Gluten-free' : ''].filter(Boolean);
+    if (!d.length) return '<p class="cz-allergy"><b>Allergies?</b> Ask us before you order. We cook everything on the same grill.</p>';
+    return '<p class="cz-allergy">' + (diet.length ? '<span class="cz-diet">' + diet.map(esc).join(' · ') + '</span>' : '') +
+      (has.length ? '<b>Contains:</b> ' + has.map(function(k){ return esc(CONTAINS[k]); }).join(', ') + '.' : '<b>Contains:</b> none of the 9 major allergens.') +
+      ' <span class="cz-shared">Cooked on a shared grill, so traces are possible.</span></p>';
+  };
+  function dietBar(){
+    var bar = document.getElementById('czDiet'); if (!bar) return;
+    bar.hidden = !dietUsed;
+    bar.innerHTML = '<span class="cz-diet-lab">Show me</span>' + FILTERS.map(function(f){
+      return '<button type="button" class="cz-chip" data-cz-diet="' + f[0] + '" aria-pressed="' + (on.indexOf(f[0]) >= 0) + '">' + esc(f[1]) + '</button>'; }).join('') +
+      (on.length ? '<button type="button" class="cz-clear" data-cz-diet="">Clear</button><span class="cz-diet-note">Showing dishes we&rsquo;ve tagged. Ask us about anything else.</span>' : '');
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cz-diet]'); if (!b) return;
+    var k = b.getAttribute('data-cz-diet');
+    if (!k) on = []; else if (on.indexOf(k) >= 0) on = on.filter(function(x){ return x !== k; }); else on = on.concat([k]);
+    store('rollinDiet', on.length ? JSON.stringify(on) : null);
+    dietBar(); if (window.__ws) window.__ws.rerender();
+  });
+
+  // =============== 2. FAVORITES & ORDER AGAIN ===============
+  var favs = [], recent = [], loaded = false;
+  function localFavs(){ try { return JSON.parse(store('rollinFavs') || '[]') || []; } catch (e) { return []; } }
+  favs = localFavs();
+  var HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.5 4.5 7 4.5c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.5 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>';
+  window.__czHeart = function(g){
+    var f = favs.indexOf(g.key) >= 0;
+    return '<button type="button" class="cz-heart" data-cz-fav="' + esc(g.key) + '" aria-pressed="' + f + '" aria-label="' + (f ? 'Remove ' : 'Save ') + esc(g.name) + (f ? ' from' : ' to') + ' favorites">' + HEART + '</button>';
+  };
+  function paintHearts(){
+    document.querySelectorAll('[data-cz-fav]').forEach(function(b){ var f = favs.indexOf(b.getAttribute('data-cz-fav')) >= 0; b.setAttribute('aria-pressed', f); });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cz-fav]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var key = b.getAttribute('data-cz-fav'), add = favs.indexOf(key) < 0;
+    favs = add ? favs.concat([key]) : favs.filter(function(x){ return x !== key; });
+    paintHearts(); usuals();
+    var name = key.split('::').slice(1).join('::');
+    if (window.__ws) window.__ws.toast(add ? 'Saved ' + name + ' to your favorites' : 'Removed from favorites');
+    if (signedIn()) sb.rpc('member_set_favorite', { p_dish: key, p_on: add }).then(function(r){ if (!r.error && Array.isArray(r.data)) favs = r.data; });
+    else store('rollinFavs', JSON.stringify(favs));
+  }, true);
+
+  function loadMember(){
+    if (!signedIn()) { recent = []; favs = localFavs(); loaded = true; paintHearts(); usuals(); return; }
+    sb.rpc('member_recent_orders').then(function(r){
+      if (r.error || !r.data) return;
+      recent = r.data.orders || []; var server = r.data.favorites || [], local = localFavs();
+      // favorites saved on this device before signing in move to the account
+      local.filter(function(k){ return server.indexOf(k) < 0; }).forEach(function(k){ sb.rpc('member_set_favorite', { p_dish: k, p_on: true }); server.push(k); });
+      if (local.length) store('rollinFavs', null);
+      favs = server; loaded = true; paintHearts(); usuals();
+    });
+  }
+  window.__czRemember = function(orderId, items){ sb.rpc('member_remember_order', { p_order: orderId, p_lines: items || [] }).then(function(){}, function(){}); };
+
+  function when(ts){
+    var d = new Date(ts), days = Math.floor((Date.now() - d.getTime()) / 86400000);
+    if (days < 1) return 'Today'; if (days < 2) return 'Yesterday';
+    if (days < 7) return d.toLocaleDateString('en-US', { weekday: 'long' });
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  function lines(o){ return (o.lines && o.lines.length ? o.lines : o.items).filter(function(l){ return l.menu_item_id; }); }
+  function label(l){ var it = window.__ws && window.__ws.item(l.menu_item_id); return (it ? it.name + (it.variant_name ? ' (' + it.variant_name + ')' : '') : (l.name || 'Item')); }
+  function isCombo(l){ var it = window.__ws && window.__ws.item(l.menu_item_id); return it && it.category === 'Combo Add-ons'; }
+  function groupOf(id){ var g = window.__ws.groups(); return Object.keys(g).filter(function(k){ return g[k].items.some(function(i){ return i.id === id; }); })[0]; }
+  function photo(key){ var g = window.__ws.groups()[key]; var it = g && g.items[0]; if (!it) return ''; return it.image_url || ('item-' + String(g.name).toLowerCase().replace(/[()]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') + '.jpg?v=2'); }
+  function usuals(){
+    var box = document.getElementById('menuAccContainer'); if (!box || !window.__ws) return;
+    var old = document.getElementById('czUsuals'); if (old) old.remove();
+    var groups = window.__ws.groups();
+    var favList = favs.filter(function(k){ return groups[k] && groups[k].items.some(window.__ws.avail); }).slice(0, 8);
+    var orders = recent.filter(function(o){ return lines(o).some(function(l){ return !isCombo(l) && window.__ws.avail(window.__ws.item(l.menu_item_id)); }); }).slice(0, 3);
+    if (!favList.length && !orders.length) return;
+    var h = '<section class="ws-sec cz-usuals" id="czUsuals" aria-labelledby="czUsualsT"><h3 class="ws-sec-title" id="czUsualsT">' + (orders.length ? 'Order again' : 'Your favorites') + '</h3>';
+    if (orders.length) h += '<div class="cz-orders">' + orders.map(function(o){
+      var ls = lines(o).filter(function(l){ return !isCombo(l); });
+      var txt = ls.slice(0, 4).map(function(l){ return (l.quantity > 1 ? l.quantity + '× ' : '') + label(l); }).join(', ') + (ls.length > 4 ? ' +' + (ls.length - 4) + ' more' : '');
+      return '<article class="cz-order"><div class="cz-o-top"><b>' + esc(when(o.at)) + '</b><span>' + money(o.total) + '</span></div><p>' + esc(txt) + '</p>' +
+        '<button type="button" class="cz-again" data-cz-again="' + esc(o.id) + '">Add to cart</button></article>'; }).join('') + '</div>';
+    if (favList.length) h += (orders.length ? '<h4 class="cz-sub">Your favorites</h4>' : '') + '<div class="cz-favs">' + favList.map(function(k){
+      var g = groups[k], pr = Math.min.apply(null, g.items.filter(window.__ws.avail).map(function(i){ return Number(i.price); }));
+      return '<button type="button" class="cz-fav" data-cz-open="' + esc(k) + '"><img src="' + esc(photo(k)) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span><b>' + esc(g.name) + '</b><small>' + money(pr) + '</small></span></button>'; }).join('') + '</div>';
+    if (!signedIn() && favList.length) h += '<p class="cz-hint">Favorites are saved on this phone. Sign in to Roll-In Rewards to keep them and order again in one tap.</p>';
+    box.insertAdjacentHTML('afterbegin', h + '</section>');
+  }
+  var SPICE_RE = /🌶\s*([A-Za-z ]+)/;
+  document.addEventListener('click', function(e){
+    var o = e.target.closest('[data-cz-open]'); if (o) { window.__ws.open(o.getAttribute('data-cz-open')); return; }
+    var b = e.target.closest('[data-cz-again]'); if (!b || !window.__ws) return;
+    var ord = recent.filter(function(x){ return x.id === b.getAttribute('data-cz-again'); })[0]; if (!ord) return;
+    var ok = 0, gone = [], choose = [];
+    lines(ord).forEach(function(l){
+      var line = l;
+      if (!ord.lines && l.note) { var m = SPICE_RE.exec(l.note); if (m) line = Object.assign({}, l, { spice: m[1].trim().toLowerCase().replace(/\s+/g, '_') }); }
+      var r = window.__ws.add(line);
+      if (r === 'ok') ok += Math.max(1, +l.quantity || 1); else if (r === 'gone') { if (!isCombo(l)) gone.push(label(l)); } else choose.push(l);
+    });
+    window.__ws.done();
+    var msg = ok ? 'Added ' + ok + (ok === 1 ? ' item' : ' items') + ' to your cart.' : '';
+    if (gone.length) msg += ' ' + gone.join(', ') + (gone.length === 1 ? ' isn’t' : ' aren’t') + ' available today.';
+    if (choose.length) { msg += ' Pick the spice for ' + label(choose[0]) + '.'; var k = groupOf(choose[0].menu_item_id); if (k) setTimeout(function(){ window.__ws.open(k); }, 600); }
+    window.__ws.toast(msg.trim() || 'Nothing from that order is on the menu today.', 3600);
+  });
+
+  window.__czAfterRender = function(){
+    var items = []; var g = window.__ws ? window.__ws.groups() : {};
+    Object.keys(g).forEach(function(k){ items = items.concat(g[k].items); });
+    var was = dietUsed; dietUsed = dietUsed || items.some(function(i){ return tags(i).length; });
+    dietBar(); usuals();
+    if (dietUsed && !was && window.__ws) window.__ws.rerender();   // first time we see tags: draw tags (and saved filters)
+  };
+  // The menu may already be on screen (it loads before this script): draw it again with tags and hearts.
+  if (window.__ws && Object.keys(window.__ws.groups()).length) window.__ws.rerender();
+  var waitR = setInterval(function(){ if (!window.rollinRewards) return; clearInterval(waitR); window.rollinRewards.onChange(loadMember); setTimeout(loadMember, 800); }, 300);
+
+  // =============== 3. SITE STUDIO ===============
+  var PRESETS = window.STUDIO_PRESETS = {
+    cream:   { bg: '#FBF6EC', panel: '#F3EADB', ink: '#241A12', accent: '#B4532A', dark: '#2A1F16' },
+    saffron: { bg: '#FFF7E6', panel: '#FCEBC6', ink: '#2B1C06', accent: '#D9480F', dark: '#3A2408' },
+    night:   { bg: '#16140F', panel: '#221F18', ink: '#F4ECDD', accent: '#F2A93B', dark: '#F2A93B' },
+    garden:  { bg: '#F4F6EE', panel: '#E5EBD8', ink: '#1E2618', accent: '#3F7D3A', dark: '#22331E' },
+    holiday: { bg: '#FBF6EC', panel: '#F1E3D3', ink: '#1B2233', accent: '#C8372D', dark: '#16213A' }
+  };
+  var FONTS = { 'Fraunces': 'Fraunces:opsz,wght@9..144,400..700', 'Playfair Display': 'Playfair+Display:wght@400..800', 'DM Serif Display': 'DM+Serif+Display',
+    'Poppins': 'Poppins:wght@400;500;600;700', 'Archivo': 'Archivo:wght@400..800', 'Bricolage Grotesque': 'Bricolage+Grotesque:opsz,wght@12..96,400..800',
+    'Inter': 'Inter:wght@400;500;600;700', 'DM Sans': 'DM+Sans:opsz,wght@9..40,400..700', 'Nunito Sans': 'Nunito+Sans:wght@400;600;700', 'Source Sans 3': 'Source+Sans+3:wght@400;600;700' };
+  var SERIF = { 'Fraunces': 1, 'Playfair Display': 1, 'DM Serif Display': 1 };
+  function lum(hex){ var n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(function(v){ v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+  function mix(a, b, t){ var x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); var r = function(s){ return Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t); }; return '#' + ((1 << 24) + (r(16) << 16) + (r(8) << 8) + r(0)).toString(16).slice(1).toUpperCase(); }
+  var root = document.documentElement, applied = '';
+  function applyTheme(t){
+    var keys = ['--bg', '--panel', '--ink', '--ink-2', '--muted', '--line', '--accent', '--accent-dark', '--espresso', '--card'];
+    keys.forEach(function(k){ root.style.removeProperty(k); }); root.classList.remove('cz-themed', 'cz-dark');
+    if (!t || (!t.preset && !t.bg && !t.accent) || (t.preset === 'cream' && !t.bg && !t.accent && !t.ink && !t.panel && !t.dark)) return;
+    var p = Object.assign({}, PRESETS[t.preset] || PRESETS.cream); ['bg', 'panel', 'ink', 'accent', 'dark'].forEach(function(k){ if (t[k]) p[k] = t[k]; });
+    var dark = lum(p.bg) < .2;
+    root.style.setProperty('--bg', p.bg); root.style.setProperty('--panel', p.panel); root.style.setProperty('--ink', p.ink);
+    root.style.setProperty('--ink-2', mix(p.ink, p.bg, .22)); root.style.setProperty('--muted', mix(p.ink, p.bg, .45)); root.style.setProperty('--line', mix(p.ink, p.bg, .84));
+    root.style.setProperty('--accent', p.accent); root.style.setProperty('--accent-dark', mix(p.accent, '#000000', .18));
+    root.style.setProperty('--espresso', p.dark); root.style.setProperty('--card', dark ? mix(p.bg, '#FFFFFF', .06) : '#FFFFFF');
+    root.classList.add('cz-themed'); root.classList.toggle('cz-dark', dark);
+    root.style.setProperty('--cz-on-dark', lum(p.dark) > .35 ? '#1A140D' : '#FBF6EC');
+  }
+  function applyFonts(f){
+    root.style.removeProperty('--display'); root.style.removeProperty('--body');
+    var need = [];
+    if (f && f.head && FONTS[f.head] && f.head !== 'Fraunces') { need.push(FONTS[f.head]); root.style.setProperty('--display', '"' + f.head + '", ' + (SERIF[f.head] ? 'Georgia, serif' : 'system-ui, sans-serif')); }
+    if (f && f.body && FONTS[f.body] && f.body !== 'Inter') { need.push(FONTS[f.body]); root.style.setProperty('--body', '"' + f.body + '", system-ui, -apple-system, "Segoe UI", sans-serif'); }
+    if (!need.length) return;
+    var href = 'https://fonts.googleapis.com/css2?family=' + need.join('&family=') + '&display=swap', l = document.getElementById('czFonts');
+    if (!l) { l = document.createElement('link'); l.id = 'czFonts'; l.rel = 'stylesheet'; document.head.appendChild(l); }
+    if (l.href !== href) l.href = href;
+  }
+  var SEC_IDS = ['sauce', 'newdishes', 'flavors', 'wrapbuild', 'signatures', 'deals', 'story', 'reviews', 'catering', 'gift-cards', 'truckin', 'find'];
+  var homeOrder = null;
+  function applySections(list){
+    var els = SEC_IDS.map(function(id){ return document.getElementById(id); }).filter(Boolean);
+    if (!els.length) return;
+    if (!homeOrder) homeOrder = els.slice();   // the built-in order, to put things back
+    els.forEach(function(el){ el.classList.remove('cz-off'); });
+    var order = homeOrder.slice();
+    if (list && list.length) {
+      var named = list.map(function(s){ return document.getElementById(s.id); }).filter(function(el){ return el && homeOrder.indexOf(el) >= 0; });
+      order = named.concat(homeOrder.filter(function(el){ return named.indexOf(el) < 0; }));
+      list.forEach(function(s){ var el = document.getElementById(s.id); if (el && s.on === false) el.classList.add('cz-off'); });
+    }
+    // move them into the slots the built-in sections take, in the new order
+    var anchor = homeOrder[homeOrder.length - 1].nextSibling, parent = homeOrder[0].parentNode;
+    if (homeOrder.some(function(el){ return el.parentNode !== parent; })) return;   // page layout changed: leave it
+    order.forEach(function(el){ parent.insertBefore(el, anchor); });
+  }
+  function applySlides(cfg, preview, show){
+    var c = { slides: cfg.slides || [], hide: cfg.hide_slides || [], preview: preview, show: show };
+    if (window.__rhStudio) window.__rhStudio(c); else window.__rhStudioWaiting = c;
+  }
+  function apply(cfg, preview, show){
+    cfg = cfg || {};
+    var sig = JSON.stringify(cfg) + (show == null ? '' : show);
+    if (sig === applied) return; applied = sig;
+    applyTheme(cfg.theme); applyFonts(cfg.fonts); applySections(cfg.sections); applySlides(cfg, preview, show);
+  }
+  window.__czApplyStudio = apply;
+
+  if (/[?&]studio=preview/.test(location.search)) {
+    // Live preview inside the staff portal: the draft comes from the parent page.
+    document.documentElement.classList.add('cz-preview');
+    window.addEventListener('message', function(e){
+      if (e.origin !== location.origin || !e.data || e.data.type !== 'studio') return;
+      apply(e.data.cfg, true, e.data.show);
+      if (e.data.scrollTo) { var t = document.getElementById(e.data.scrollTo); if (t) t.scrollIntoView({ block: 'start' }); }
+    });
+    if (window.parent !== window) window.parent.postMessage({ type: 'studio-ready', names: window.__rhNames ? window.__rhNames() : [] }, location.origin);
+    return;
+  }
+  var cached = null; try { cached = JSON.parse(store('rollinStudio') || 'null'); } catch (e) {}
+  if (cached) apply(cached);
+  sb.rpc('get_site_studio').then(function(r){
+    if (r.error || !r.data) return;
+    store('rollinStudio', JSON.stringify(r.data)); apply(r.data);
+  }, function(){});
 })();
 </script>
 <script id="primeOfferJs">
