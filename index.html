@@ -401,6 +401,8 @@
   .tile.nt-tile .tile-img{ padding:28px 0 0; align-items:stretch; width:calc(100% + 48px); margin:0 -24px; }
   .tile.nt-tile .tile-img img{ width:100%; max-width:none; height:320px; max-height:none; object-fit:cover; border-radius:22px 22px 0 0; }
   .tile.nt-tile.wide .tile-img img{ height:400px; }
+  .tile.nt-tile.nt-solo{ grid-column:1 / -1; min-height:620px; }   /* alone in its row: full width */
+  .tile.nt-tile.nt-solo .tile-img img{ height:400px; }
   .tile.nt-tile.fit .tile-img img{ object-fit:contain; background:transparent; }
   .tile.nt-tile:hover .tile-img img{ transform:scale(1.02); }
   /* Platter: the whole photo fills the tile; it's blurred and dimmed behind the text. */
@@ -1778,7 +1780,7 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; pointer-events:
       </div>
       <div class="tile-img"><img src="item-build-your-platter.jpg" alt="A platter of jeera rice with two curries" loading="lazy" onerror="this.parentNode.remove()"></div>
     </article>
-    <article class="tile nt-tile fit" data-new-cat="Wings">
+    <article class="tile nt-tile" data-new-cat="Wings">
       <span class="nt-badge"></span>
       <h3>Wings</h3>
       <p>8 wings tossed in Tikka, Butter Chicken, Tandoori or our Signature sauce.</p>
@@ -4560,6 +4562,16 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; pointer-events:
               (s ? '<a class="link link-more" href="#menu" data-order-cat="' + escHtml(cat) + '">Take a look</a>' : '');
           }
         });
+        // Keep the two-up grid closed: a half-width tile left alone in its row
+        // (because a dish next to it is turned off) spans the full row instead.
+        var run = [];
+        function closeRun(){ if (run.length % 2) run[run.length - 1].classList.add('nt-solo'); run = []; }
+        sec.querySelectorAll('[data-new-cat]').forEach(function(tile){
+          tile.classList.remove('nt-solo');
+          if (tile.hidden) return;
+          if (tile.classList.contains('wide')) closeRun(); else run.push(tile);
+        });
+        closeRun();
         sec.hidden = !any;
       };
       sbShared.rpc('get_menu_teaser').then(function(r){
