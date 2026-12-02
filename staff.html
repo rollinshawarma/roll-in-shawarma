@@ -3775,6 +3775,19 @@ html[data-theme="dark"] .sl-tag{ background:rgba(243,233,216,.12); }
 .sl-bar i{ display:block; width:40%; height:100%; border-radius:3px; background:#C8372D; animation:slBar 1.1s ease-in-out infinite; }
 @keyframes slBar{ 0%{ transform:translateX(-100%); } 100%{ transform:translateX(250%); } }
 @media (prefers-reduced-motion:reduce){ .sl-logo, .sl-bar i{ animation:none; } }
+
+/* No-access screen (Dec 2): someone signed in who isn't on the staff list sees only this. */
+.na{ position:fixed; inset:0; z-index:99990; display:grid; place-items:center; background:#F6EEDF; color:#2A1F16; overflow:auto; }
+html[data-theme="dark"] .na{ background:#17120D; color:#F3E9D8; }
+.na-in{ display:flex; flex-direction:column; align-items:center; gap:12px; padding:32px 24px; text-align:center; max-width:460px; }
+.na-stage.sl-stage{ width:min(220px, 56vw); margin-bottom:8px; }
+.na-h{ margin:0; font:600 clamp(26px, 5vw, 34px)/1.12 "Fraunces", Georgia, "Times New Roman", serif; letter-spacing:-.02em; text-wrap:balance; }
+.na-p{ margin:0; font:500 17px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; opacity:.85; }
+.na-who{ margin:4px 0 0; font:500 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; opacity:.6; }
+.na-who:empty{ display:none; }
+.na-btn{ margin-top:14px; padding:12px 22px; border-radius:999px; border:1px solid rgba(42,31,22,.25); background:transparent; color:inherit; font:600 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; cursor:pointer; }
+html[data-theme="dark"] .na-btn{ border-color:rgba(243,233,216,.3); }
+.na-btn:hover{ background:rgba(42,31,22,.06); }
 </style>
 <div id="slLoader" role="status" aria-label="Loading the staff portal">
   <div class="sl-in">
@@ -3806,6 +3819,20 @@ html[data-theme="dark"] .sl-tag{ background:rgba(243,233,216,.12); }
   (function tick(){ if (ended) return; if (ready() || Date.now() - t0 > 8000) setTimeout(window.slDone, 80); else setTimeout(tick, 80); })();
 })();
 </script>
+
+<!-- No access: signed in, but not on the staff list. Only this shows, nothing else. -->
+<div id="noAccess" class="na hidden" role="alert" aria-live="assertive">
+  <div class="na-in">
+    <div class="sl-stage na-stage">
+      <video class="sl-cone" muted autoplay loop playsinline preload="none" aria-hidden="true" data-src="loader-cone.mp4?v=1"></video>
+      <img class="sl-logo" src="logo.jpg" alt="">
+    </div>
+    <h1 class="na-h">This account doesn’t have access</h1>
+    <p class="na-p">Contact Roll-In Shawarma staff to get access.</p>
+    <p class="na-who" id="noAccessWho"></p>
+    <button type="button" class="na-btn" id="noAccessSwitch">Use a different account</button>
+  </div>
+</div>
 
 <!-- LOGIN -->
 <div id="loginWrap">
@@ -7150,14 +7177,37 @@ html[data-theme="dark"] .sl-tag{ background:rgba(243,233,216,.12); }
     if (err) setTimeout(function(){ showMsg('loginMsg', /denied|cancel/i.test(err + (q.get('error') || h.get('error') || '')) ? 'Google sign-in was cancelled.' : 'Google sign-in didn’t work: ' + err.replace(/\+/g, ' '), 'error'); }, 0);
   })();
 
+  // Signed in, but not on the staff list: only the spinning shawarma and who to contact.
+  // The account is signed out right away, so nothing else can load.
+  function showNoAccess(){
+    var na = document.getElementById('noAccess'); if (!na) return;
+    sb.auth.getSession().then(function(r){
+      var em = r && r.data && r.data.session && r.data.session.user && r.data.session.user.email;
+      document.getElementById('noAccessWho').textContent = em ? 'Signed in as ' + em : '';
+    }).catch(function(){}).then(function(){ sb.auth.signOut(); });
+    document.getElementById('loginWrap').classList.add('hidden');
+    document.getElementById('app').classList.add('hidden');
+    var v = na.querySelector('video');
+    if (v && !v.src) { v.addEventListener('loadeddata', function(){ v.classList.add('on'); v.parentNode.classList.add('has-cone'); }); v.src = v.getAttribute('data-src'); try { v.play(); } catch (e) {} }
+    na.classList.remove('hidden');
+    window.__slNoSession = true;
+  }
+  document.getElementById('noAccessSwitch').addEventListener('click', function(){
+    document.getElementById('noAccess').classList.add('hidden');
+    document.getElementById('loginWrap').classList.remove('hidden');
+    clearMsg('loginMsg');
+  });
+
   function afterLogin(){
     sb.rpc('claim_employee_record').then(function(res){
-      if (res.error || !res.data) {
-        showMsg('loginMsg', "This email isn't registered as staff. Ask your manager to add you.", 'error');
+      if (res.error && !/permission|not authorized|jwt|denied/i.test(res.error.message || '')) {
+        // Couldn't check (network or server): don't turn a real staff member away.
+        showMsg('loginMsg', 'Couldn’t check your account. Check the connection and try again.', 'error');
         window.__slNoSession = true;
         sb.auth.signOut();
         return;
       }
+      if (res.error || !res.data || !res.data.id) { showNoAccess(); return; }
       currentEmployee = res.data;
       document.getElementById('loginWrap').classList.add('hidden');
       document.getElementById('app').classList.remove('hidden');
