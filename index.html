@@ -1553,7 +1553,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 <div id="rlLoader" role="status" aria-label="Loading Roll-In Shawarma">
   <div class="rl-in">
     <div class="rl-stage" id="rlStage">
-      <video class="rl-cone" id="rlCone" muted autoplay loop playsinline disablepictureinpicture disableremoteplayback preload="auto" aria-hidden="true" src="loader-cone.mp4?v=1"></video>
+      <img class="rl-cone" id="rlCone" src="loader-cone.webp?v=1" alt="" aria-hidden="true" decoding="async" fetchpriority="high">
       <img class="rl-logo" src="logo.jpg" alt="">
     </div>
     <p class="rl-name">Roll-In Shawarma</p>
@@ -1566,9 +1566,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
    or video ready (and the page is parsed), or after 4.5 s at most. */
 (function(){
   var d = document.documentElement, t0 = Date.now(), cone = document.getElementById('rlCone');
-  // Show the cone only once it's really playing; if the phone blocks autoplay, the pulsing logo stays.
-  if (cone) { (function(v, show){ var done=false; function ok(){ if(done) return; done=true; show(); } v.addEventListener('playing', ok); v.addEventListener('timeupdate', function(){ if (v.currentTime > 0.05) ok(); }); var p = v.play && v.play(); if (p && p.catch) p.catch(function(){}); })(cone, function(){ cone.classList.add('on'); document.getElementById('rlStage').classList.add('has-cone'); });
-    cone.addEventListener('error', function(){ cone.remove(); }); }
+  // The cone is an animated image, so it spins even when a phone blocks video (Low Power Mode).
+  if (cone) { var coneOn = function(){ cone.classList.add('on'); document.getElementById('rlStage').classList.add('has-cone'); };
+    if (cone.complete && cone.naturalWidth) coneOn(); else { cone.addEventListener('load', coneOn); cone.addEventListener('error', function(){ cone.remove(); }); } }
   function ready(){
     if (document.readyState === 'loading') return false;
     var f = document.querySelector('#rhDishes .rh-dish:not([hidden])'); if (!f) return true;
