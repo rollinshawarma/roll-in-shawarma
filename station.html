@@ -1183,7 +1183,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 <!-- No access: signed in, but not on the staff list. Only this shows. -->
 <div id="stNoAccess" class="sp-look hidden" role="alert" aria-live="assertive">
   <div class="na-stage" id="stNaStage">
-    <video class="na-cone" id="stNaCone" muted autoplay loop playsinline disablepictureinpicture disableremoteplayback preload="none" aria-hidden="true" data-src="loader-cone.mp4?v=1"></video>
+    <img class="na-cone" id="stNaCone" alt="" aria-hidden="true" decoding="async" data-src="loader-cone.webp?v=1">
     <img class="na-logo" src="logo.jpg" alt="">
   </div>
   <h1>This account doesn’t have access</h1>
@@ -2095,7 +2095,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       }).catch(function(){}).then(function(){ sb.auth.signOut(); });
       setUnlocked(false);
       var v = $('stNaCone');
-      if (v && !v.src) { v.src = v.getAttribute('data-src'); (function(v, show){ var done=false; function ok(){ if(done) return; done=true; show(); } v.addEventListener('playing', ok); v.addEventListener('timeupdate', function(){ if (v.currentTime > 0.05) ok(); }); var p = v.play && v.play(); if (p && p.catch) p.catch(function(){}); })(v, function(){ $('stNaStage').classList.add('has-cone'); }); }
+      if (v && !v.getAttribute('src')) { var st = $('stNaStage'); v.addEventListener('load', function(){ st.classList.add('has-cone'); }); v.src = v.getAttribute('data-src'); }
       showOnly(noAccess);
     }
     $('stNaSwitch').addEventListener('click', function(){ openSignIn(); });
