@@ -1050,6 +1050,20 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
 /* the closed slide-out panel sits just off the right edge; its shadow showed on the light board */
 .grp-slide:not(.open){ box-shadow:none; }
 #kdsThemeBtn{ font-size:18px; color:var(--cream); font-weight:700; padding:8px 14px; border:1px solid var(--line); border-radius:100px; min-width:44px; display:inline-flex; align-items:center; justify-content:center; }
+
+/* No-access screen (Dec 2): signed in, not on the staff list */
+#stNoAccess{ height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:0 32px; text-align:center; }
+#stNoAccess h1{ font-size:34px; line-height:1.12; max-width:520px; }
+.na-stage{ position:relative; width:220px; aspect-ratio:1; margin-bottom:10px; }
+.na-cone{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; opacity:0; transition:opacity .4s;
+  -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 58%, transparent 71%); mask-image:radial-gradient(circle at 50% 50%, #000 58%, transparent 71%); }
+.na-stage.has-cone .na-cone{ opacity:1; }
+.na-logo{ position:absolute; left:50%; top:50%; width:46%; height:46%; transform:translate(-50%,-50%); border-radius:50%; object-fit:cover; transition:opacity .3s; }
+.na-stage.has-cone .na-logo{ opacity:0; }
+#stNoAccess .na-p{ font-size:19px; color:#4A3D31; }
+#stNoAccess .na-who{ font-size:14px; color:#7D6F5F; }
+#stNoAccess .na-who:empty{ display:none; }
+#stNoAccess .na-btn{ margin-top:14px; padding:14px 24px; border-radius:100px; border:1px solid #D6C5A8; color:#241A12; font-size:16px; font-weight:700; background:#FFFDF9; }
 </style>
 </head>
 <body>
@@ -1146,6 +1160,18 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
   </div>
   </div>
   <button type="button" id="kdsBackToMenuBtn">&larr; Back to menu</button>
+</div>
+
+<!-- No access: signed in, but not on the staff list. Only this shows. -->
+<div id="stNoAccess" class="sp-look hidden" role="alert" aria-live="assertive">
+  <div class="na-stage" id="stNaStage">
+    <video class="na-cone" id="stNaCone" muted autoplay loop playsinline preload="none" aria-hidden="true" data-src="loader-cone.mp4?v=1"></video>
+    <img class="na-logo" src="logo.jpg" alt="">
+  </div>
+  <h1>This account doesn’t have access</h1>
+  <p class="na-p">Contact Roll-In Shawarma staff to get access.</p>
+  <p class="na-who" id="stNaWho"></p>
+  <button type="button" class="na-btn" id="stNaSwitch">Use a different account</button>
 </div>
 
 <div id="stationChoiceScreen" class="hidden sp-look">
@@ -1998,7 +2024,7 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
     var pinScreen = document.getElementById('pinScreen');
 
     function showOnly(screen){
-      [idleScreen, mainMenuScreen, employeePinScreen, employeeClockScreen, pinScreen, document.getElementById('kitchenLoginScreen')].forEach(function(s){
+      [idleScreen, mainMenuScreen, employeePinScreen, employeeClockScreen, pinScreen, document.getElementById('kitchenLoginScreen'), document.getElementById('stNoAccess'), document.getElementById('stationChoiceScreen')].forEach(function(s){
         s.classList.toggle('hidden', s !== screen);
       });
     }
@@ -2111,15 +2137,28 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
         // this confirms the account is actually a registered employee
         // before granting kitchen access, same safeguard staff.html uses.
         sb.rpc('claim_employee_record').then(function(claimRes){
-          if (claimRes.error || !claimRes.data) {
-            showKitchenLoginMsg("This email isn't registered as staff. Ask a manager to add you first.", 'error');
-            sb.auth.signOut();
-            return;
-          }
+          if (claimRes.error || !claimRes.data || !claimRes.data.id) { stNoAccess(); return; }
           document.getElementById('kitchenCodeInput').value = '';
           proceedToKitchenPinOrBoard();
         });
       });
+    });
+
+    // ---- No access (Dec 2): signed in, but not on the staff list ----
+    // Only the spinning shawarma and who to contact; the account is signed out.
+    function stNoAccess(){
+      sb.auth.getSession().then(function(r){
+        var em = r && r.data && r.data.session && r.data.session.user && r.data.session.user.email;
+        document.getElementById('stNaWho').textContent = em ? 'Signed in as ' + em : '';
+      }).catch(function(){}).then(function(){ sb.auth.signOut(); });
+      try { sessionStorage.removeItem('kdsUnlocked'); } catch(e){}
+      var v = document.getElementById('stNaCone');
+      if (v && !v.src) { v.addEventListener('loadeddata', function(){ document.getElementById('stNaStage').classList.add('has-cone'); }); v.src = v.getAttribute('data-src'); try { v.play(); } catch(e){} }
+      showOnly(document.getElementById('stNoAccess'));
+    }
+    document.getElementById('stNaSwitch').addEventListener('click', function(){
+      gMsg('kitchenLoginMsg', '', '');
+      showOnly(document.getElementById('kitchenLoginScreen'));
     });
 
     // ---- Google sign-in (Dec 2) ----
@@ -2176,12 +2215,7 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
         tidy();
         if (!(res.data && res.data.session)) { showOnly(document.getElementById('kitchenLoginScreen')); gMsg('kitchenLoginMsg', 'Google sign-in didn’t finish. Try again.', 'error'); return; }
         return sb.rpc('claim_employee_record').then(function(claimRes){
-          if (claimRes.error || !claimRes.data) {
-            sb.auth.signOut();
-            showOnly(document.getElementById('kitchenLoginScreen'));
-            gMsg('kitchenLoginMsg', 'That Google account isn’t on the staff list. Ask a manager to add you first.', 'error');
-            return;
-          }
+          if (claimRes.error || !claimRes.data || !claimRes.data.id) { stNoAccess(); return; }
           gMsg(msgId, '', '');
           // Signing in with Google is the check, so no PIN after it.
           try { sessionStorage.setItem('kdsUnlocked', '1'); } catch(e){}
