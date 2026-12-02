@@ -1746,6 +1746,12 @@
   .ki-defs summary{ cursor:pointer; font-weight:700; }
   .ki-defs ul{ margin:10px 0 0; padding-left:18px; color:var(--ki-ink2); font-size:14px; line-height:1.6; }
   @media (max-width:900px){ .ki-grid2{ grid-template-columns:minmax(0,1fr); } .ki-kpis{ grid-template-columns:repeat(2, minmax(0,1fr)); } .ki-kpi .v{ font-size:24px; } }
+
+  /* Diet & allergen chips (customize-pack.sql) */
+  .mn-dietrow{ margin:14px 0 4px; }
+  .mn-contains{ margin-top:8px; align-items:center; }
+  .mn-contains-lab{ font-size:12.5px; font-weight:700; color:var(--ds-text-3); margin-right:4px; }
+  .mn-contains button.on{ border-color:#c2410c; background:rgba(194,65,12,.08); color:#9a3412; }
 </style>
 <style id="ds">
 /* ==========================================================================
@@ -3269,6 +3275,136 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   .op-read{ gap:8px; }
 }
 </style>
+<style id="cz-css">/* Customize pack (Dec 3): Team board + Site Studio */
+
+/* ---------- Team board ---------- */
+.tbd-compose{ margin-bottom:18px; }
+.tbd-compose .op-seg{ margin-bottom:12px; }
+.tbd-form{ display:grid; gap:10px; }
+.tbd-form input[type=text], .tbd-form textarea{ width:100%; box-sizing:border-box; }
+.tbd-form textarea{ resize:vertical; min-height:84px; font:inherit; }
+.tbd-opts{ display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
+.tbd-until{ display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--ds-text-2); }
+.tbd-actions{ display:flex; align-items:center; gap:8px; justify-content:flex-end; flex-wrap:wrap; }
+.tbd-actions .pr-msg{ margin-right:auto; }
+.tbd-actions button, .tbd-mgr button, .tbd-note-act button, .tbd-post footer button, .tbd-today button{ width:auto; margin:0; white-space:nowrap; }
+.tbd-topics{ display:flex; flex-wrap:wrap; gap:6px; }
+.tbd-topics button{ all:unset; cursor:pointer; padding:6px 12px; border-radius:999px; border:1px solid var(--ds-border); font-size:13px; font-weight:600; color:var(--ds-text-2); background:var(--ds-surface); }
+.tbd-topics button.on{ background:var(--ds-strong); color:var(--ds-on-strong); border-color:var(--ds-strong); }
+.tbd-topics button:focus-visible{ box-shadow:var(--ds-ring); }
+.tbd-post{ margin-bottom:12px; border-left:4px solid transparent; }
+.tbd-post.pinned{ border-left-color:var(--ds-accent); }
+.tbd-post.unread{ box-shadow:0 0 0 2px var(--ds-accent-soft), var(--ds-shadow-sm); }
+.tbd-post header{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.tbd-post h3{ margin:0; font-size:17px; font-weight:700; }
+.tbd-pin{ font-size:11.5px; font-weight:750; padding:2px 8px; border-radius:6px; background:var(--ds-accent-soft); color:var(--ds-accent-ink); }
+.tbd-body p{ margin:8px 0 0; font-size:15px; line-height:1.5; color:var(--ds-text); }
+.tbd-post footer{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; }
+.tbd-by{ font-size:12.5px; color:var(--ds-text-3); }
+.tbd-read{ font-size:13px; font-weight:650; color:var(--ds-green-ink); }
+.tbd-mgr{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-top:10px; padding-top:10px; border-top:1px solid var(--ds-border); font-size:13.5px; }
+.tbd-mgr details summary{ cursor:pointer; color:var(--ds-text-2); }
+.tbd-mgr details p{ margin:6px 0 0; }
+.tbd-mgr > span{ display:flex; gap:6px; }
+.tbd-empty p{ margin:0; }
+.tbd-day{ margin-bottom:14px; }
+.tbd-day h4{ margin:0 0 6px; font-size:13px; font-weight:700; color:var(--ds-text-3); }
+.tbd-note{ display:flex; gap:12px; align-items:flex-start; padding:12px 14px; background:var(--ds-surface); border:1px solid var(--ds-border); border-radius:var(--ds-r-lg); margin-bottom:8px; flex-wrap:wrap; }
+.tbd-note > div{ flex:1; min-width:200px; }
+.tbd-note p{ margin:0; font-size:14.5px; line-height:1.45; }
+.tbd-note small{ display:block; margin-top:4px; font-size:12px; color:var(--ds-text-3); }
+.tbd-note-act{ display:flex; gap:6px; }
+.tbd-topic{ flex:none; font-size:11.5px; font-weight:750; padding:3px 9px; border-radius:999px; background:var(--ds-subtle); color:var(--ds-text-2); margin-top:1px; }
+.tbd-topic.t-sales{ background:var(--ds-green-bg); color:var(--ds-green-ink); }
+.tbd-topic.t-equipment{ background:var(--ds-red-bg); color:var(--ds-red-ink); }
+.tbd-topic.t-staff{ background:var(--ds-blue-bg); color:var(--ds-blue-ink); }
+.tbd-topic.t-food{ background:var(--ds-amber-bg); color:var(--ds-amber-ink); }
+.tbd-topic.t-customers{ background:var(--ds-accent-soft); color:var(--ds-accent-ink); }
+.tbd-today{ display:flex; gap:14px; align-items:center; padding:14px 16px; margin:0 0 14px; border-radius:var(--ds-r-lg); background:var(--ds-accent-soft); border:1px solid var(--ds-accent); flex-wrap:wrap; }
+.tbd-today-ic{ font-size:24px; }
+.tbd-today > div{ flex:1; min-width:200px; }
+.tbd-today b{ font-size:15px; }
+.tbd-today p{ margin:2px 0 0; font-size:14px; color:var(--ds-text-2); }
+.tbd-today small{ font-size:12px; color:var(--ds-accent-ink); font-weight:650; }
+.tbd-today-act{ display:flex; gap:6px; }
+
+/* ---------- Site Studio ---------- */
+.ss-wrap{ display:grid; grid-template-columns:minmax(300px, 380px) minmax(0, 1fr); gap:18px; align-items:start; padding-bottom:80px; }
+.ss-side{ display:grid; gap:10px; }
+.ss-sec{ background:var(--ds-surface); border:1px solid var(--ds-border); border-radius:var(--ds-r-lg); overflow:hidden; }
+.ss-head{ all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:14px 16px; }
+.ss-head:focus-visible{ box-shadow:inset var(--ds-ring); }
+.ss-head b{ display:block; font-size:15px; font-weight:700; }
+.ss-head small{ display:block; font-size:12.5px; color:var(--ds-text-3); margin-top:1px; }
+.ss-head .icon{ width:16px; height:16px; transition:transform .2s; transform:rotate(90deg); color:var(--ds-text-3); }
+.ss-sec.open .ss-head .icon{ transform:rotate(-90deg); }
+.ss-body{ padding:0 16px 16px; display:grid; gap:12px; }
+.ss-presets{ display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; }
+.ss-presets button{ all:unset; cursor:pointer; display:grid; gap:4px; text-align:center; font-size:12px; font-weight:600; color:var(--ds-text-2); }
+.ss-prev{ position:relative; display:grid; place-items:center; height:52px; border-radius:10px; font-family:Georgia, serif; font-size:17px; font-weight:700; border:2px solid var(--ds-border); }
+.ss-prev i{ position:absolute; bottom:6px; width:10px; height:10px; border-radius:50%; }
+.ss-prev i:first-child{ left:8px; } .ss-prev i:last-of-type{ left:21px; }
+.ss-presets button.on .ss-prev{ border-color:var(--ds-strong); box-shadow:0 0 0 2px var(--ds-surface), 0 0 0 4px var(--ds-strong); }
+.ss-presets button:focus-visible .ss-prev{ box-shadow:var(--ds-ring); }
+.ss-colors{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.ss-colors label{ display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--ds-text-2); cursor:pointer; }
+.ss-colors input[type=color]{ width:34px; height:34px; padding:0; border:1px solid var(--ds-border); border-radius:8px; background:none; flex:none; cursor:pointer; }
+.ss-colors small{ display:block; font-weight:500; color:var(--ds-text-3); font-size:11.5px; }
+.ss-warn{ margin:0; padding:9px 12px; border-radius:10px; background:var(--ds-amber-bg); color:var(--ds-amber-ink); font-size:13px; font-weight:600; }
+.ss-field{ display:grid; gap:4px; font-size:12.5px; font-weight:600; color:var(--ds-text-2); }
+.ss-field.hidden{ display:none; }
+.ss-two{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.ss-sub{ font-size:12.5px; font-weight:700; color:var(--ds-text-3); margin-top:4px; }
+.ss-slide{ display:flex; gap:10px; align-items:center; padding:8px; border:1px solid var(--ds-border); border-radius:12px; flex-wrap:wrap; }
+.ss-slide.off{ opacity:.55; }
+.ss-slide img{ width:56px; height:56px; border-radius:8px; object-fit:cover; background:var(--ds-subtle); flex:none; }
+.ss-slide > div{ flex:1; min-width:120px; }
+.ss-slide b{ display:block; font-size:14px; }
+.ss-slide small{ font-size:12px; color:var(--ds-text-3); }
+.ss-slide-act{ display:flex; gap:4px; align-items:center; }
+.ss-slide-act button:not(.switch), .ss-body > button, .ss-sform button, .ss-hist button{ width:auto; margin:0; white-space:nowrap; }
+.ss-builtin{ display:grid; gap:4px; }
+.ss-sform{ display:grid; gap:10px; padding:12px; border:1px dashed var(--ds-border-strong); border-radius:12px; }
+.ss-photo{ display:flex; align-items:center; gap:10px; }
+.ss-photo img, .ss-photo > span{ width:88px; height:66px; border-radius:8px; object-fit:cover; background:var(--ds-subtle); display:grid; place-items:center; font-size:12px; color:var(--ds-text-3); flex:none; }
+.ss-photo label{ cursor:pointer; }
+.ss-scol{ display:flex; gap:6px; flex-wrap:wrap; }
+.ss-scol button{ all:unset; cursor:pointer; position:relative; width:46px; height:36px; border-radius:8px; display:grid; place-items:center; font-weight:700; font-size:14px; border:2px solid transparent; }
+.ss-scol button i{ position:absolute; right:4px; bottom:4px; width:8px; height:8px; border-radius:50%; }
+.ss-scol button.on{ box-shadow:0 0 0 2px var(--ds-surface), 0 0 0 4px var(--ds-strong); }
+.ss-scol button:focus-visible{ box-shadow:var(--ds-ring); }
+.ss-order{ list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+.ss-order li{ display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:10px; background:var(--ds-subtle); }
+.ss-order li.off span{ color:var(--ds-text-3); text-decoration:line-through; }
+.ss-order li span{ flex:1; font-size:14px; font-weight:550; cursor:pointer; }
+.ss-arrow{ all:unset; cursor:pointer; width:30px; height:30px; display:grid; place-items:center; border-radius:8px; font-size:15px; color:var(--ds-text-2); }
+.ss-arrow:hover:not([disabled]){ background:var(--ds-surface); }
+.ss-arrow[disabled]{ opacity:.25; cursor:default; }
+.ss-arrow:focus-visible{ box-shadow:var(--ds-ring); }
+.ss-hist{ display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13.5px; }
+.ss-preview{ position:sticky; top:12px; }
+.ss-pbar{ display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+.ss-pbar .op-seg{ margin:0; }
+.ss-pnote{ font-size:12.5px; color:var(--ds-text-3); }
+.ss-frame{ height:min(76vh, 820px); border-radius:14px; overflow:hidden; border:1px solid var(--ds-border); background:#fff; box-shadow:var(--ds-shadow-sm); transition:width .25s; }
+.ss-frame{ position:relative; }
+.ss-frame iframe{ width:100%; height:100%; border:0; display:block; }
+.ss-frame:not(.phone) iframe{ position:absolute; top:0; left:0; width:1280px; transform-origin:0 0; }
+.ss-field input, .ss-field select{ width:100%; box-sizing:border-box; min-height:40px; padding:8px 11px; border:1px solid var(--ds-border-strong); border-radius:10px; font:inherit; font-size:14px; font-weight:500; color:var(--ds-text); background:var(--ds-surface); }
+.ss-field input:focus, .ss-field select:focus{ outline:none; border-color:var(--ds-accent); box-shadow:var(--ds-ring); }
+.ss-frame.phone{ width:390px; max-width:100%; margin:0 auto; border-radius:28px; border:8px solid #1d1d1f; }
+.ss-bar{ position:sticky; bottom:0; z-index:30; display:flex; align-items:center; gap:10px; margin-top:-64px; padding:12px 16px; background:var(--ds-surface); border:1px solid var(--ds-border); border-radius:var(--ds-r-lg) var(--ds-r-lg) 0 0; box-shadow:0 -4px 16px rgba(0,0,0,.06); }
+.ss-state{ flex:1; font-size:13.5px; color:var(--ds-text-2); }
+.ss-bar.dirty .ss-state b{ color:var(--ds-amber-ink); }
+.ss-bar button{ width:auto; margin:0; }
+@media (max-width:1000px){
+  .ss-wrap{ grid-template-columns:1fr; }
+  .ss-preview{ position:static; order:-1; }
+  .ss-frame{ height:60vh; }
+  .ss-bar{ flex-wrap:wrap; }
+  .ss-state{ flex-basis:100%; }
+}
+</style>
 </head>
 <body>
 
@@ -3326,6 +3462,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
     <div class="tabs" id="tabs">
       <div class="nav-section-label">Me</div>
       <button class="nav-link active" data-tab="home"><svg class="icon"><use href="#ic-home"/></svg>Today</button>
+      <button class="nav-link" data-tab="teamboard" id="tabTeamboardBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Team board<span class="nav-badge hidden" id="navTeamBadge"></span></button>
       <button class="nav-link" data-tab="dashboard"><svg class="icon"><use href="#ic-chart"/></svg>My stats</button>
       <button class="nav-link" data-tab="clock"><svg class="icon"><use href="#ic-clock"/></svg>My hours</button>
       <button class="nav-link hidden" data-tab="mypay" id="tabMypayBtn"><svg class="icon"><use href="#ic-dollar"/></svg>My pay<span class="nav-badge hidden" id="navMypayBadge"></span></button>
@@ -3348,6 +3485,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       <button class="nav-link hidden" data-tab="truck" id="tabTruckBtn"><svg class="icon"><use href="#ic-file"/></svg>Permits &amp; truck</button>
       <button class="nav-link hidden" data-tab="banner" id="tabBannerBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Banner</button>
       <button class="nav-link hidden" data-tab="sign" id="tabSignBtn"><svg class="icon"><use href="#ic-flame"/></svg>LED signs</button>
+      <button class="nav-link hidden" data-tab="studio" id="tabStudioBtn"><svg class="icon"><use href="#ic-heart"/></svg>Site Studio</button>
       <button class="nav-link hidden" data-tab="brand" id="tabBrandBtn"><svg class="icon"><use href="#ic-tag"/></svg>Brand</button>
       <button class="nav-link hidden" data-tab="features" id="tabFeaturesBtn"><svg class="icon"><use href="#ic-gift"/></svg>Secret menu<span class="nav-badge nav-badge-soft hidden" id="navFeatSecret">Off</span></button>
 
@@ -3942,6 +4080,11 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
             <label class="iv-chk mn-shared hidden" id="mnSharedWrap"><input type="checkbox" id="mnShared" checked> <span id="mnSharedTxt"></span></label>
           </div>
 
+          <div class="mn-dietrow hidden" id="mnDietRow">
+            <div class="mn-sub">Diet &amp; allergens <small>Shown on the website. Customers can filter for vegetarian, vegan, gluten-free, no nuts or no dairy.</small></div>
+            <div class="mn-chips" id="mnDiet" role="group" aria-label="Diet"></div>
+            <div class="mn-chips mn-contains" id="mnContains" role="group" aria-label="Contains"></div>
+          </div>
           <label class="iv-chk hidden" id="mnHalalRow"><input type="checkbox" id="mnHalal"> Halal <small style="font-weight:400;color:var(--muted)">(untick if this item isn&rsquo;t halal; customers can filter the menu to halal only)</small></label>
           <details class="mn-more">
             <summary>More options</summary>
@@ -4491,6 +4634,57 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   </div>
 
   <!-- NEW FEATURES: SECRET MENU -->
+  <!-- CUSTOMIZE PACK (customize-pack.sql) -->
+  <div class="tab-panel hidden" id="panelTeamboard">
+    <div class="page-head">
+      <h2>Team board</h2>
+      <p class="hint" id="tbdSub">News from the managers. Tap <b>Got it</b> so they know you&rsquo;ve read it.</p>
+    </div>
+    <div class="tbd-compose card hidden" id="tbdCompose">
+      <div class="op-seg tbd-kind" role="tablist" aria-label="Post type">
+        <button type="button" role="tab" data-kind="announce" class="on" aria-selected="true">Announcement</button>
+        <button type="button" role="tab" data-kind="log" aria-selected="false">Shift log note</button>
+      </div>
+      <form id="tbdForm" class="tbd-form">
+        <input type="text" id="tbdTitle" maxlength="80" placeholder="Headline, e.g. New white sauce recipe" aria-label="Headline">
+        <div class="tbd-topics hidden" id="tbdTopics" role="group" aria-label="Topic"></div>
+        <textarea id="tbdBody" rows="3" maxlength="2000" required placeholder="What does the team need to know?" aria-label="Message"></textarea>
+        <div class="tbd-opts" id="tbdOpts">
+          <label class="iv-chk"><input type="checkbox" id="tbdPin"> Pin to the top</label>
+          <label class="iv-chk"><input type="checkbox" id="tbdAck" checked> Ask everyone to tap &ldquo;Got it&rdquo;</label>
+          <label class="tbd-until">Show until <input type="date" id="tbdUntil"></label>
+        </div>
+        <div class="tbd-actions"><span class="pr-msg" id="tbdMsg" role="status"></span><button type="button" class="btn-ghost btn-small hidden" id="tbdCancel">Cancel</button><button type="submit" class="btn-primary btn-small" id="tbdPost">Post to the team</button></div>
+      </form>
+    </div>
+    <div id="tbdAnn"></div>
+    <div id="tbdLog"></div>
+  </div>
+
+  <div class="tab-panel hidden" id="panelStudio">
+    <div class="page-head">
+      <h2>Site Studio</h2>
+      <p class="hint">Change how the website looks. Changes are saved as a draft and show in the preview right away. Customers only see them after you press <b>Publish</b>.</p>
+    </div>
+    <div class="pr-msg" id="stMsg" role="status"></div>
+    <div class="ss-wrap" id="stWrap">
+      <div class="ss-side" id="stSide"></div>
+      <div class="ss-preview">
+        <div class="ss-pbar">
+          <div class="op-seg ss-dev" role="group" aria-label="Preview size"><button type="button" data-dev="desk" class="on" aria-pressed="true">Computer</button><button type="button" data-dev="phone" aria-pressed="false">Phone</button></div>
+          <span class="ss-pnote">Preview of your draft</span>
+        </div>
+        <div class="ss-frame" id="stFrameBox"><iframe id="stFrame" title="Website preview"></iframe></div>
+      </div>
+    </div>
+    <div class="ss-bar" id="stBar">
+      <span class="ss-state" id="stState"></span>
+      <button type="button" class="btn-ghost btn-small" id="stUndo">Undo my changes</button>
+      <button type="button" class="btn-primary btn-small" id="stPublish">Publish</button>
+    </div>
+  </div>
+
+
   <!-- OPS PACK (ops-pack.sql) -->
   <div class="tab-panel hidden" id="panelChecklists">
     <div class="page-head">
@@ -7890,8 +8084,18 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   function mnErr(e){ var m = (e && (e.message || e.error_description)) || String(e || 'Something went wrong'); if (/menu_admin_|does not exist|schema cache/i.test(m)) m = 'The Menu tools aren’t set up yet. Run menu-studio.sql in Supabase → SQL Editor.'; return m; }
   function mnRpc(fn, args){ return sb.rpc(fn, args || {}).then(function(r){ if (r.error) throw r.error; mn.d = r.data; return r.data; }); }
   // Halal yes/no per item (halal-filter.sql). Until that file is run, the checkbox stays hidden.
+  // Diet & allergen tags (customize-pack.sql). mn.diet = { itemId: [tags] } or null before the SQL is run.
+  var MN_DIET = [['vegetarian', 'Vegetarian'], ['vegan', 'Vegan'], ['gluten_free', 'Gluten-free']];
+  var MN_CONTAINS = [['milk', 'Dairy'], ['eggs', 'Egg'], ['wheat', 'Wheat'], ['tree_nuts', 'Tree nuts'], ['peanuts', 'Peanuts'], ['soy', 'Soy'], ['sesame', 'Sesame'], ['fish', 'Fish'], ['shellfish', 'Shellfish']];
+  function mnDietLoad(){ return sb.rpc('menu_admin_diet').then(function(r){ mn.diet = r.error ? null : (r.data || {}); }, function(){ mn.diet = null; }); }
+  function mnDietPaint(){
+    var row = mnEl('mnDietRow'); if (!row) return; row.classList.toggle('hidden', !mn.diet);
+    var on = mn.dietSel || [], chip = function(p){ var a = on.indexOf(p[0]) !== -1; return '<button type="button" data-diet="' + p[0] + '" aria-pressed="' + a + '" class="' + (a ? 'on' : '') + '">' + esc(p[1]) + '</button>'; };
+    mnEl('mnDiet').innerHTML = MN_DIET.map(chip).join('');
+    mnEl('mnContains').innerHTML = '<span class="mn-contains-lab">Contains</span>' + MN_CONTAINS.map(chip).join('');
+  }
   function mnHalalLoad(){ return sb.rpc('menu_admin_halal').then(function(r){ mn.halal = r.error ? null : (r.data || {}); if (mn.d && mn.d.items) mnRender(); }, function(){ mn.halal = null; }); }
-  function mnLoad(){ mnLaunchLoad(); mnHalalLoad(); return mnRpc('menu_admin_get').then(function(){ mnRender(); mnSqShow(); }, function(e){ mnMsg('mnMsg', mnErr(e)); mnEl('mnList').innerHTML = ''; }); }
+  function mnLoad(){ mnLaunchLoad(); mnHalalLoad(); mnDietLoad(); return mnRpc('menu_admin_get').then(function(){ mnRender(); mnSqShow(); }, function(e){ mnMsg('mnMsg', mnErr(e)); mnEl('mnList').innerHTML = ''; }); }
   function mnSlug(n){ return String(n || '').toLowerCase().replace(/[()]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
   function mnStdPhoto(name){ return 'item-' + mnSlug(name) + '.jpg'; }
   window.mnImgErr = function(img){ var fb = img.getAttribute('data-fb'); if (fb && img.getAttribute('src') !== fb) { img.removeAttribute('data-fb'); img.src = fb; } else { img.onerror = null; img.style.visibility = 'hidden'; } };
@@ -8019,6 +8223,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
     mnEl('mnSecret').checked = !!(i && i.platinum_only);
     mnEl('mnHalalRow').classList.toggle('hidden', !mn.halal);
     mnEl('mnHalal').checked = !(i && mn.halal && mn.halal[i.id] === false);
+    mn.dietSel = (i && mn.diet && mn.diet[i.id] || []).slice(); mn.dietWas = mn.dietSel.slice().sort().join(','); mnDietPaint();
     mnEl('mnRemove').classList.toggle('hidden', !i || i.archived);
     mn.photo = i && i.image_url || '';
     mnSetAvail(i ? !!i.is_available : true);
@@ -8118,13 +8323,19 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       price:String(price), combo_upcharge: combo === '' ? '' : String(combo), image_url:mn.photo, is_available:mn.avail, platinum_only:mnEl('mnSecret').checked };
     var isNew = !mn.item;
     btn.disabled = true; btn.textContent = 'Saving…';
-    var halal = mnEl('mnHalal').checked, vname = p.variant_name;
+    var halal = mnEl('mnHalal').checked, vname = p.variant_name, dietSel = (mn.dietSel || []).slice(), dietWas = mn.dietWas || '';
     mnRpc('menu_admin_save_item', { p:p }).then(function(){ return mnSaveChoices(cat, name); }).then(function(){
       // Halal yes/no is saved separately (only when it changed, or for a new item that isn't halal).
       if (!mn.halal) return;
       var it = (mn.d.items || []).filter(function(x){ return p.id ? x.id === p.id : (!x.archived && x.category === cat && x.name === name && (x.variant_name || '') === vname); })[0];
       if (!it || (mn.halal[it.id] !== false) === halal) return;
       return sb.rpc('menu_admin_set_halal', { p_id: it.id, p_halal: halal }).then(function(r){ if (r.error) throw r.error; mn.halal = r.data || {}; });
+    }).then(function(){
+      // Diet & allergen tags, only when they changed
+      if (!mn.diet || dietSel.slice().sort().join(',') === dietWas) return;
+      var it = (mn.d.items || []).filter(function(x){ return p.id ? x.id === p.id : (!x.archived && x.category === cat && x.name === name && (x.variant_name || '') === vname); })[0];
+      if (!it) return;
+      return sb.rpc('menu_admin_set_diet', { p_id: it.id, p_tags: dietSel }).then(function(r){ if (r.error) throw r.error; mn.diet = r.data || {}; });
     }).then(function(){
       btn.disabled = false; mnCloseAll(); mn.cat = mn.cat && mn.cat !== cat ? cat : mn.cat; mnRender();
       mnMsg('mnMsg', (isNew ? name + ' is on the menu.' : 'Saved ' + name + '.'), true); mnSqQueue();
@@ -8555,6 +8766,22 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
     mnEl('mnExtrasBtn').onclick = function(){ if (!mn.d) return; mnMsg('mnXMsg', ''); mnExtrasRender(); mnShowPanel('mnExtras', true); };
   })();
 
+
+  // Diet & allergen chips in the item drawer (customize-pack.sql)
+  (function(){
+    var row = document.getElementById('mnDietRow'); if (!row) return;
+    row.addEventListener('click', function(e){
+      var b = e.target.closest('[data-diet]'); if (!b) return;
+      var k = b.getAttribute('data-diet'), sel = mn.dietSel || [], has = sel.indexOf(k) !== -1, animal = ['milk', 'eggs', 'fish', 'shellfish'];
+      sel = has ? sel.filter(function(x){ return x !== k; }) : sel.concat([k]);
+      if (!has && k === 'vegan') { if (sel.indexOf('vegetarian') < 0) sel.push('vegetarian'); sel = sel.filter(function(x){ return animal.indexOf(x) < 0; }); }
+      if (!has && animal.indexOf(k) !== -1) sel = sel.filter(function(x){ return x !== 'vegan'; });
+      if (has && k === 'vegetarian') sel = sel.filter(function(x){ return x !== 'vegan'; });
+      if (!has && k === 'gluten_free') sel = sel.filter(function(x){ return x !== 'wheat'; });
+      if (!has && k === 'wheat') sel = sel.filter(function(x){ return x !== 'gluten_free'; });
+      mn.dietSel = sel; mnDietPaint();
+    });
+  })();
   // ---------------- CLOCK ACTIONS (single set of controls, lives on Home) ----------------
   function refreshTodayUI(todaysEntries){
     var openEntry = todaysEntries.find(function(e){ return e.clock_in && !e.clock_out; });
@@ -18456,6 +18683,348 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       todayStrip();
       var homeBtn = document.querySelector('#tabs .nav-link[data-tab="home"]'); if (homeBtn) homeBtn.addEventListener('click', todayStrip);
       setInterval(function(){ if (!document.hidden && !$('panelHome').classList.contains('hidden')) todayStrip(); }, 120000);
+    }, 400);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<script id="cz-js">/* Customize pack (customize-pack.sql, Dec 3 2026)
+   - Team board: announcements (everyone reads, taps "Got it") and the managers' shift log.
+     Unread announcements show on the Today page and as a badge on the side list.
+   - Site Studio (owner): colors, fonts, hero photo slides and home-page sections,
+     saved as a draft with a live preview of the website; Publish puts it live. */
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var TZ = 'America/New_York';
+  var SETUP = 'Run 20261203000100_customize-pack.sql in Supabase (SQL Editor) to switch this on.';
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function me(){ return window.currentEmployee || (typeof currentEmployee !== 'undefined' ? currentEmployee : null); }
+  function role(){ var e = me(); return e && e.role || ''; }
+  function rpc(name, args){ return sb.rpc(name, args || {}).then(function(r){ if (r.error) throw r.error; return r.data; }); }
+  function missing(err){ return /does not exist|schema cache|could not find/i.test((err && err.message) || ''); }
+  function say(id, t, kind){ var m = $(id); if (!m) return; m.textContent = t || ''; m.className = 'pr-msg' + (kind ? ' ' + kind : ''); }
+  function fail(id){ return function(err){ say(id, missing(err) ? SETUP : (err && err.message) || 'Something went wrong.', 'bad'); }; }
+  function today(){ return new Date().toLocaleDateString('en-CA', { timeZone: TZ }); }
+  function ago(ts){
+    var d = new Date(ts), mins = Math.round((Date.now() - d) / 60000);
+    if (mins < 1) return 'just now'; if (mins < 60) return mins + ' min ago';
+    var day = d.toLocaleDateString('en-CA', { timeZone: TZ }), t = d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+    if (day === today()) return 'today ' + t;
+    return d.toLocaleDateString('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + t;
+  }
+  function dayLabel(ds){
+    var t = today(); if (ds === t) return 'Today';
+    var y = new Date(Date.parse(t + 'T12:00:00Z') - 86400000).toISOString().slice(0, 10); if (ds === y) return 'Yesterday';
+    var p = ds.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric' });
+  }
+  function para(t){ return esc(t).replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>'); }
+
+  // =============== TEAM BOARD ===============
+  var TB = { data: null, kind: 'announce', topic: 'Other', edit: null };
+  var TOPICS = ['Sales', 'Staff', 'Equipment', 'Food', 'Customers', 'Other'];
+  function tbLoad(){ return rpc('team_board').then(function(d){ TB.data = d; tbPaint(); tbBadge(); tbToday(); }, function(e){ fail('tbdMsg')(e); $('tbdAnn').innerHTML = ''; }); }
+  function tbBadge(){ var b = $('navTeamBadge'); if (!b || !TB.data) return; var n = TB.data.unread || 0; b.textContent = n; b.classList.toggle('hidden', !n); }
+  function tbPaint(){
+    var d = TB.data; if (!d) return;
+    $('tbdCompose').classList.toggle('hidden', !d.mgr);
+    $('tbdSub').innerHTML = d.mgr ? 'Post news for everyone, and keep a shift log the next manager can read.' : 'News from the managers. Tap <b>Got it</b> so they know you&rsquo;ve read it.';
+    var h = '<div class="section-title">Announcements</div>';
+    if (!d.announce.length) h += '<div class="card tbd-empty"><p class="hint">' + (d.mgr ? 'Nothing posted yet. Your first announcement shows here and on everyone&rsquo;s Today page.' : 'Nothing new from the managers.') + '</p></div>';
+    d.announce.forEach(function(a){
+      h += '<article class="card tbd-post' + (a.pinned ? ' pinned' : '') + (a.needs_ack && !a.read ? ' unread' : '') + '">' +
+        '<header>' + (a.pinned ? '<span class="tbd-pin">Pinned</span>' : '') + (a.title ? '<h3>' + esc(a.title) + '</h3>' : '') + '</header>' +
+        '<div class="tbd-body"><p>' + para(a.body) + '</p></div>' +
+        '<footer><span class="tbd-by">' + esc((a.by || '').split(' ')[0]) + ' · ' + ago(a.at) + (a.edited ? ' · edited' : '') + (a.until ? ' · until ' + dayLabel(a.until) : '') + '</span>';
+      if (a.needs_ack) h += a.read ? '<span class="tbd-read">✓ You&rsquo;ve read this</span>' : '<button type="button" class="btn-primary btn-small" data-ack="' + a.id + '">Got it</button>';
+      h += '</footer>';
+      if (d.mgr) {
+        h += '<div class="tbd-mgr">' + (a.needs_ack ? '<details><summary><b>' + (a.reads || 0) + ' of ' + d.staff + '</b> have read it</summary>' +
+          (a.waiting && a.waiting.length ? '<p class="hint">Still to read: ' + a.waiting.map(esc).join(', ') + '</p>' : '<p class="hint">Everyone has read it.</p>') + '</details>' : '<span class="hint">No read receipts</span>') +
+          '<span><button type="button" class="btn-ghost btn-small" data-edit="' + a.id + '">Edit</button><button type="button" class="btn-ghost btn-small op-danger" data-del="' + a.id + '">Remove</button></span></div>';
+      }
+      h += '</article>';
+    });
+    $('tbdAnn').innerHTML = h;
+    if (!d.mgr) { $('tbdLog').innerHTML = ''; return; }
+    var lg = '<div class="section-title">Shift log <small>(managers only)</small></div>';
+    if (!d.log.length) lg += '<div class="card tbd-empty"><p class="hint">Write what happened on your shift (a slow night, a broken fryer, a great customer) so the next manager knows.</p></div>';
+    var byDay = {}, days = [];
+    d.log.forEach(function(n){ if (!byDay[n.day]) { byDay[n.day] = []; days.push(n.day); } byDay[n.day].push(n); });
+    days.forEach(function(ds){
+      lg += '<div class="tbd-day"><h4>' + dayLabel(ds) + '</h4>' + byDay[ds].map(function(n){
+        return '<div class="tbd-note"><span class="tbd-topic t-' + esc(String(n.topic || 'Other').toLowerCase()) + '">' + esc(n.topic || 'Other') + '</span><div><p>' + para(n.body) + '</p><small>' + esc((n.by || '').split(' ')[0]) + ' · ' +
+          new Date(n.at).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }) + (n.edited ? ' · edited' : '') + '</small></div>' +
+          (n.mine || role() === 'admin' ? '<span class="tbd-note-act"><button type="button" class="btn-ghost btn-small" data-edit="' + n.id + '">Edit</button><button type="button" class="btn-ghost btn-small op-danger" data-del="' + n.id + '">Remove</button></span>' : '') + '</div>';
+      }).join('') + '</div>';
+    });
+    $('tbdLog').innerHTML = lg;
+  }
+  function tbKind(k){
+    TB.kind = k;
+    document.querySelectorAll('.tbd-kind [data-kind]').forEach(function(b){ var on = b.getAttribute('data-kind') === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    $('tbdTitle').classList.toggle('hidden', k !== 'announce'); $('tbdOpts').classList.toggle('hidden', k !== 'announce'); $('tbdTopics').classList.toggle('hidden', k !== 'log');
+    $('tbdBody').placeholder = k === 'log' ? 'What happened this shift? e.g. Generator stalled at 6pm, restarted. Low on pita for tomorrow.' : 'What does the team need to know?';
+    $('tbdPost').textContent = TB.edit ? 'Save changes' : k === 'log' ? 'Add to the log' : 'Post to the team';
+    $('tbdTopics').innerHTML = TOPICS.map(function(t){ return '<button type="button" data-topic="' + t + '" class="' + (t === TB.topic ? 'on' : '') + '" aria-pressed="' + (t === TB.topic) + '">' + t + '</button>'; }).join('');
+  }
+  function tbReset(){ TB.edit = null; $('tbdForm').reset(); $('tbdAck').checked = true; $('tbdCancel').classList.add('hidden'); tbKind(TB.kind); }
+  function tbToday(){
+    var home = $('panelHome'); if (!home || !TB.data) return;
+    var box = $('tbdToday'), un = TB.data.announce.filter(function(a){ return a.needs_ack && !a.read; }), pin = TB.data.announce.filter(function(a){ return a.pinned; })[0];
+    var show = un[0] || pin;
+    if (!show) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement('section'); box.id = 'tbdToday'; box.className = 'tbd-today'; box.setAttribute('aria-label', 'From the managers'); }
+    var anchor = $('opToday') || $('tbGrid'); if (anchor && anchor.parentNode && box.nextElementSibling !== anchor) anchor.parentNode.insertBefore(box, anchor); else if (!box.parentNode) home.insertBefore(box, home.firstChild);
+    box.innerHTML = '<span class="tbd-today-ic" aria-hidden="true">📣</span><div><b>' + esc(show.title || 'From ' + (show.by || '').split(' ')[0]) + '</b><p>' + esc(show.body.length > 160 ? show.body.slice(0, 157) + '…' : show.body) + '</p>' +
+      (un.length > 1 ? '<small>' + (un.length - 1) + ' more unread</small>' : '') + '</div><span class="tbd-today-act">' +
+      (show.needs_ack && !show.read ? '<button type="button" class="btn-primary btn-small" data-ack="' + show.id + '">Got it</button>' : '') +
+      '<button type="button" class="btn-ghost btn-small" data-go-board>See all</button></span>';
+  }
+  function tbWire(){
+    tbKind('announce');
+    document.querySelector('.tbd-kind').addEventListener('click', function(e){ var b = e.target.closest('[data-kind]'); if (b && !TB.edit) tbKind(b.getAttribute('data-kind')); });
+    $('tbdTopics').addEventListener('click', function(e){ var b = e.target.closest('[data-topic]'); if (b) { TB.topic = b.getAttribute('data-topic'); tbKind('log'); } });
+    $('tbdCancel').addEventListener('click', tbReset);
+    $('tbdForm').addEventListener('submit', function(e){
+      e.preventDefault(); var k = TB.kind;
+      rpc('team_post_save', { p_kind: k, p_body: $('tbdBody').value, p_title: k === 'announce' ? $('tbdTitle').value : null, p_topic: k === 'log' ? TB.topic : null,
+        p_pinned: $('tbdPin').checked, p_needs_ack: $('tbdAck').checked, p_until: $('tbdUntil').value || null, p_id: TB.edit, p_remove: false })
+        .then(function(d){ var was = TB.edit; TB.data = d; tbReset(); tbPaint(); tbBadge(); tbToday(); say('tbdMsg', was ? 'Saved.' : k === 'log' ? 'Added to the log.' : 'Posted. Everyone sees it on their Today page.', 'ok'); }, fail('tbdMsg'));
+    });
+    document.addEventListener('click', function(e){
+      var b = e.target.closest('[data-ack]');
+      if (b && (b.closest('#panelTeamboard') || b.closest('#tbdToday'))) { b.disabled = true; rpc('team_read', { p_post: b.getAttribute('data-ack') }).then(function(d){ TB.data = d; tbPaint(); tbBadge(); tbToday(); }, function(){ b.disabled = false; }); return; }
+      if (e.target.closest('#tbdToday [data-go-board]')) { var nb = document.querySelector('#tabs .nav-link[data-tab="teamboard"]:not(.rl-pin-copy)'); if (nb) nb.click(); return; }
+      var ed = e.target.closest('#panelTeamboard [data-edit]');
+      if (ed) {
+        var id = ed.getAttribute('data-edit'), p = TB.data.announce.filter(function(x){ return x.id === id; })[0], kind = 'announce';
+        if (!p) { p = TB.data.log.filter(function(x){ return x.id === id; })[0]; kind = 'log'; }
+        if (!p) return;
+        TB.edit = id; if (kind === 'log') TB.topic = p.topic || 'Other'; tbKind(kind);
+        $('tbdTitle').value = p.title || ''; $('tbdBody').value = p.body; $('tbdPin').checked = !!p.pinned; $('tbdAck').checked = p.needs_ack !== false; $('tbdUntil').value = p.until || '';
+        $('tbdCancel').classList.remove('hidden'); $('tbdCompose').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('tbdBody').focus(); return;
+      }
+      var del = e.target.closest('#panelTeamboard [data-del]');
+      if (del) {
+        if (del.getAttribute('data-sure') !== '1') { del.setAttribute('data-sure', '1'); del.textContent = 'Remove for sure?'; setTimeout(function(){ del.removeAttribute('data-sure'); del.textContent = 'Remove'; }, 4000); return; }
+        rpc('team_post_save', { p_kind: 'announce', p_body: 'x', p_id: del.getAttribute('data-del'), p_remove: true }).then(function(d){ TB.data = d; tbPaint(); tbBadge(); tbToday(); }, fail('tbdMsg'));
+      }
+    });
+  }
+
+  // =============== SITE STUDIO ===============
+  var PRESETS = [
+    ['cream', 'Cream', { bg: '#FBF6EC', panel: '#F3EADB', ink: '#241A12', accent: '#B4532A', dark: '#2A1F16' }],
+    ['saffron', 'Saffron', { bg: '#FFF7E6', panel: '#FCEBC6', ink: '#2B1C06', accent: '#D9480F', dark: '#3A2408' }],
+    ['night', 'Night', { bg: '#16140F', panel: '#221F18', ink: '#F4ECDD', accent: '#F2A93B', dark: '#F2A93B' }],
+    ['garden', 'Garden', { bg: '#F4F6EE', panel: '#E5EBD8', ink: '#1E2618', accent: '#3F7D3A', dark: '#22331E' }],
+    ['holiday', 'Holiday', { bg: '#FBF6EC', panel: '#F1E3D3', ink: '#1B2233', accent: '#C8372D', dark: '#16213A' }]
+  ];
+  var HEADS = ['Fraunces', 'Playfair Display', 'DM Serif Display', 'Poppins', 'Archivo', 'Bricolage Grotesque'];
+  var BODIES = ['Inter', 'DM Sans', 'Nunito Sans', 'Source Sans 3'];
+  var SECTIONS = [['sauce', 'White sauce video'], ['newdishes', 'New on the menu'], ['flavors', 'Cali Burrito, four ways'], ['wrapbuild', 'How we roll a shawarma'], ['signatures', 'Signature dishes'],
+    ['deals', 'Deals & rewards'], ['story', 'Our story'], ['reviews', 'Reviews'], ['catering', 'Catering'], ['gift-cards', 'Gift cards'], ['truckin', 'The truck rolls in'], ['find', 'Find us']];
+  var LINKS = [['#menu', 'The menu'], ['#gift-cards', 'Gift cards'], ['#catering', 'Catering'], ['#deals', 'Deals & rewards'], ['#find', 'Find us'], ['custom', 'Another web page…']];
+  var SLIDE_COLORS = [['#2A1F16', '#FBF6EC', '#E39B17', '#2A1F16'], ['#16213A', '#F6EEDF', '#FFD27A', '#241A12'], ['#B2402A', '#FBF1DE', '#FBF1DE', '#7A2618'], ['#2F5D62', '#F4EBD6', '#E39B17', '#2A1F16'], ['#4F6B3A', '#F6F0DC', '#F6F0DC', '#33461F'], ['#E7A322', '#2A1F16', '#2A1F16', '#FBF6EC']];
+  var ST = { d: null, cfg: null, names: [], saveT: null, open: 'theme', editSlide: null, dev: 'desk', ready: false, saving: false };
+  function lum(hex){ var n = parseInt(String(hex).slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(function(v){ v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+  function contrast(a, b){ var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+  function theme(){ var t = ST.cfg.theme || {}, base = (PRESETS.filter(function(p){ return p[0] === (t.preset || 'cream'); })[0] || PRESETS[0])[2]; var o = {}; Object.keys(base).forEach(function(k){ o[k] = t[k] || base[k]; }); return o; }
+  function blank(){ return { theme: {}, fonts: {}, slides: [], hide_slides: [], sections: [] }; }
+  function norm(c){ c = JSON.parse(JSON.stringify(c || {})); var b = blank(); Object.keys(b).forEach(function(k){ if (c[k] == null) c[k] = b[k]; }); return c; }
+
+  function stLoad(){
+    return rpc('studio_get').then(function(d){ ST.d = d; ST.cfg = norm(d.draft); stPaint(); stFrame(); stState(); stSend(); }, function(e){ $('stWrap').classList.add('hidden'); $('stBar').classList.add('hidden'); fail('stMsg')(e); });
+  }
+  function stState(saving){
+    var d = ST.d; if (!d) return;
+    var live = JSON.stringify(norm(d.published)), now = JSON.stringify(norm(ST.cfg)), changed = live !== now;
+    $('stState').innerHTML = saving ? 'Saving draft…' : changed ? '<b>Draft not published.</b> ' + (d.draft_at ? 'Saved ' + ago(d.draft_at) + '.' : '') : (d.published_at ? '✓ Live on the website. Published ' + ago(d.published_at) + (d.published_by ? ' by ' + esc(d.published_by.split(' ')[0]) : '') + '.' : 'Showing the original look.');
+    $('stPublish').disabled = !changed || saving; $('stUndo').disabled = !changed || saving;
+    $('stBar').classList.toggle('dirty', changed);
+  }
+  function stSave(){
+    clearTimeout(ST.saveT); stSend(); stState(true);
+    ST.saveT = setTimeout(function(){
+      rpc('studio_save_draft', { p: ST.cfg }).then(function(d){ ST.d = d; stState(); }, function(e){ stState(); fail('stMsg')(e); });
+    }, 700);
+  }
+  function stSend(extra){
+    var f = $('stFrame'); if (!f || !f.contentWindow || !ST.ready) return;
+    f.contentWindow.postMessage(Object.assign({ type: 'studio', cfg: ST.cfg }, extra || {}), location.origin);
+  }
+  // "Computer" preview: the site drawn at 1280 px wide, scaled down to fit the box.
+  function stScale(){
+    var box = $('stFrameBox'), f = $('stFrame'); if (!box || !f) return;
+    if (box.classList.contains('phone')) { f.style.transform = ''; f.style.height = ''; return; }
+    var k = box.clientWidth / 1280; if (!k) return;
+    f.style.transform = 'scale(' + k + ')'; f.style.height = (box.clientHeight / k) + 'px';
+  }
+  window.addEventListener('resize', stScale);
+  function stFrame(){
+    setTimeout(stScale, 0);
+    var f = $('stFrame'); if (f.getAttribute('src')) return;
+    ST.ready = false; f.setAttribute('src', 'index.html?studio=preview');
+  }
+  window.addEventListener('message', function(e){
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'studio-ready') return;
+    ST.ready = true; ST.names = (e.data.names || []).filter(Boolean); stSend(); if (ST.open === 'slides') stPaint();
+  });
+
+  function swatch(hex){ return '<span class="ss-sw" style="background:' + hex + '"></span>'; }
+  function stPaint(){
+    var c = ST.cfg, t = theme(), h = '';
+    function sec(id, title, sub, body){
+      var open = ST.open === id;
+      return '<section class="ss-sec' + (open ? ' open' : '') + '"><button type="button" class="ss-head" data-open="' + id + '" aria-expanded="' + open + '"><span><b>' + title + '</b><small>' + sub + '</small></span><svg class="icon"><use href="#ic-chevron"/></svg></button>' + (open ? '<div class="ss-body">' + body + '</div>' : '') + '</section>';
+    }
+    // colors
+    var presetName = (PRESETS.filter(function(p){ return p[0] === (c.theme.preset || 'cream'); })[0] || PRESETS[0])[1];
+    var colors = '<div class="ss-presets">' + PRESETS.map(function(p){
+      var on = (c.theme.preset || 'cream') === p[0];
+      return '<button type="button" data-preset="' + p[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"><span class="ss-prev" style="background:' + p[2].bg + ';color:' + p[2].ink + '"><i style="background:' + p[2].accent + '"></i><i style="background:' + p[2].dark + '"></i>Aa</span>' + p[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="ss-colors">' + [['bg', 'Background'], ['panel', 'Panels'], ['ink', 'Text'], ['accent', 'Links & highlights'], ['dark', 'Buttons']].map(function(k){
+        return '<label><input type="color" data-color="' + k[0] + '" value="' + t[k[0]].toLowerCase() + '"><span>' + k[1] + '<small>' + t[k[0]] + '</small></span></label>'; }).join('') + '</div>';
+    var warn = []; if (contrast(t.ink, t.bg) < 4.5) warn.push('Text is hard to read on this background.'); if (contrast(t.dark, t.bg) < 3) warn.push('Buttons don’t stand out from the background.');
+    if (warn.length) colors += '<p class="ss-warn">⚠ ' + warn.join(' ') + '</p>';
+    h += sec('theme', 'Colors', presetName + (Object.keys(c.theme).some(function(k){ return k !== 'preset'; }) ? ', adjusted' : ''), colors);
+    // fonts
+    var fonts = '<label class="ss-field">Headings<select data-font="head">' + HEADS.map(function(f){ return '<option' + ((c.fonts.head || 'Fraunces') === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></label>' +
+      '<label class="ss-field">Body text<select data-font="body">' + BODIES.map(function(f){ return '<option' + ((c.fonts.body || 'Inter') === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></label>' +
+      '<p class="hint">The preview shows each choice right away.</p>';
+    h += sec('fonts', 'Fonts', (c.fonts.head || 'Fraunces') + ' + ' + (c.fonts.body || 'Inter'), fonts);
+    // slides
+    var mine = c.slides.length ? c.slides.map(function(s, i){
+      var live = s.on !== false, dated = s.from || s.until;
+      return '<div class="ss-slide' + (live ? '' : ' off') + '"><img src="' + esc(s.img) + '" alt=""><div><b>' + esc(s.title) + '</b><small>' + (s.first ? 'Shows first · ' : '') + (dated ? (s.from ? 'From ' + s.from : '') + (s.until ? ' until ' + s.until : '') : 'Always on') + '</small></div>' +
+        '<span class="ss-slide-act"><button type="button" class="switch" role="switch" aria-checked="' + live + '" data-sl-on="' + i + '" aria-label="Show ' + esc(s.title) + '"></button>' +
+        '<button type="button" class="btn-ghost btn-small" data-sl-show="' + i + '">Preview</button><button type="button" class="btn-ghost btn-small" data-sl-edit="' + i + '">Edit</button></span></div>'; }).join('') : '<p class="hint">No slides of your own yet. Add a photo with a headline and a button, for a deal, an event or a new dish.</p>';
+    var slides = mine + (ST.editSlide != null ? slideForm(ST.editSlide === 'new' ? null : c.slides[ST.editSlide]) : (c.slides.length < 6 ? '<button type="button" class="btn-ghost btn-small" data-sl-new>+ Add a slide</button>' : ''));
+    if (ST.names.length) slides += '<div class="ss-sub">Built-in slides</div><div class="ss-builtin">' + ST.names.map(function(n){
+      var on = c.hide_slides.indexOf(n) < 0; return '<label class="iv-chk"><input type="checkbox" data-builtin="' + esc(n) + '"' + (on ? ' checked' : '') + '> ' + esc(n) + '</label>'; }).join('') + '</div>';
+    h += sec('slides', 'Top slides', c.slides.filter(function(s){ return s.on !== false; }).length + ' of your own' + (c.hide_slides.length ? ', ' + c.hide_slides.length + ' built-in hidden' : ''), slides);
+    // sections
+    var order = c.sections.length ? c.sections.slice() : [];
+    SECTIONS.forEach(function(s){ if (!order.some(function(o){ return o.id === s[0]; })) order.push({ id: s[0], on: true }); });
+    var secs = '<p class="hint">Use the arrows to change the order. The menu always stays first.</p><ol class="ss-order">' + order.map(function(o, i){
+      var name = (SECTIONS.filter(function(s){ return s[0] === o.id; })[0] || [o.id, o.id])[1];
+      return '<li class="' + (o.on === false ? 'off' : '') + '"><button type="button" class="switch" role="switch" aria-checked="' + (o.on !== false) + '" data-sec-on="' + o.id + '" aria-label="Show ' + esc(name) + '"></button><span data-sec-jump="' + o.id + '">' + esc(name) + '</span>' +
+        '<button type="button" class="ss-arrow" data-sec-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move ' + esc(name) + ' up">↑</button><button type="button" class="ss-arrow" data-sec-down="' + i + '"' + (i < order.length - 1 ? '' : ' disabled') + ' aria-label="Move ' + esc(name) + ' down">↓</button></li>'; }).join('') + '</ol>';
+    h += sec('sections', 'Home page sections', order.filter(function(o){ return o.on === false; }).length ? order.filter(function(o){ return o.on === false; }).length + ' hidden' : 'All showing', secs);
+    // history
+    var hist = (ST.d.history || []).length ? (ST.d.history || []).map(function(x, i){ return '<div class="ss-hist"><span>Published ' + (x.at ? ago(x.at) : '') + (x.by ? ' by ' + esc(String(x.by).split(' ')[0]) : '') + '</span><button type="button" class="btn-ghost btn-small" data-older="' + i + '">Bring it back</button></div>'; }).join('') : '<p class="hint">Older looks show here after you publish.</p>';
+    hist += '<button type="button" class="btn-ghost btn-small" data-original>Start over from the original look</button>';
+    h += sec('history', 'Older versions', 'Go back to an earlier look', hist);
+    $('stSide').innerHTML = h;
+  }
+  function slideForm(s){
+    s = s || { title: '', text: '', cta: 'Order now', href: '#menu', img: '', bg: SLIDE_COLORS[0][0], ink: SLIDE_COLORS[0][1], btn: SLIDE_COLORS[0][2], btn_ink: SLIDE_COLORS[0][3] };
+    var known = LINKS.some(function(l){ return l[0] === s.href; });
+    return '<form class="ss-sform" id="stSForm"><div class="ss-photo" id="stPhoto">' + (s.img ? '<img src="' + esc(s.img) + '" alt="">' : '<span>Add a photo</span>') +
+      '<label class="btn-ghost btn-small">' + (s.img ? 'Change photo' : 'Upload a photo') + '<input type="file" accept="image/jpeg,image/png,image/webp" id="stFile" hidden></label></div>' +
+      '<input type="hidden" name="img" value="' + esc(s.img) + '">' +
+      '<label class="ss-field">Headline<input name="title" maxlength="60" required value="' + esc(s.title) + '" placeholder="Ramadan nights: open till midnight"></label>' +
+      '<label class="ss-field">A line under it<input name="text" maxlength="160" value="' + esc(s.text) + '" placeholder="Shawarma and chai after iftar, every Friday and Saturday."></label>' +
+      '<div class="ss-two"><label class="ss-field">Button<input name="cta" maxlength="30" value="' + esc(s.cta) + '"></label>' +
+      '<label class="ss-field">Button goes to<select name="link">' + LINKS.map(function(l){ return '<option value="' + l[0] + '"' + ((known ? s.href : 'custom') === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select></label></div>' +
+      '<label class="ss-field' + (known ? ' hidden' : '') + '" id="stHref">Web address<input name="href" value="' + esc(known ? '' : s.href) + '" placeholder="https://…"></label>' +
+      '<div class="ss-sub">Colors</div><div class="ss-scol">' + SLIDE_COLORS.map(function(c, i){ var on = (s.bg || '').toUpperCase() === c[0]; return '<button type="button" data-scol="' + i + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" style="background:' + c[0] + ';color:' + c[1] + '"><i style="background:' + c[2] + '"></i>Aa</button>'; }).join('') + '</div>' +
+      '<div class="ss-two"><label class="ss-field">Starts<input type="date" name="from" value="' + esc(s.from || '') + '"></label><label class="ss-field">Ends<input type="date" name="until" value="' + esc(s.until || '') + '"></label></div>' +
+      '<label class="iv-chk"><input type="checkbox" name="first"' + (s.first ? ' checked' : '') + '> Show it first</label>' +
+      '<div class="pr-msg" id="stSMsg" role="status"></div>' +
+      '<div class="op-dlg-actions">' + (ST.editSlide !== 'new' ? '<button type="button" class="btn-ghost btn-small op-danger" data-sl-del>Delete slide</button>' : '<span></span>') + '<span></span><button type="button" class="btn-ghost btn-small" data-sl-cancel>Cancel</button><button type="submit" class="btn-primary btn-small">Save slide</button></div></form>';
+  }
+  function slideFromForm(){
+    var f = $('stSForm'), el = f.elements, link = el.link.value, col = SLIDE_COLORS[+(f.querySelector('[data-scol].on') || { getAttribute: function(){ return 0; } }).getAttribute('data-scol')];
+    var old = ST.editSlide !== 'new' ? ST.cfg.slides[ST.editSlide] : {};
+    return { id: old.id, on: old.on !== false, img: el.img.value, title: el.title.value.trim(), text: el.text.value.trim(), cta: el.cta.value.trim(), href: link === 'custom' ? el.href.value.trim() : link,
+      bg: col[0], ink: col[1], btn: col[2], btn_ink: col[3], from: el.from.value || null, until: el.until.value || null, first: el.first.checked };
+  }
+  function previewSlide(i){ ST.open = 'slides'; stSend({ show: i, scrollTo: 'top' }); }
+  function stUpload(file){
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return say('stSMsg', 'Use a JPG, PNG or WebP photo.', 'bad');
+    if (file.size > 6 * 1024 * 1024) return say('stSMsg', 'That photo is over 6 MB. Use a smaller one.', 'bad');
+    say('stSMsg', 'Uploading…');
+    var ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg', path = 'site/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+    sb.storage.from('menu-photos').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '31536000' }).then(function(r){
+      if (r.error) throw r.error;
+      var url = sb.storage.from('menu-photos').getPublicUrl(path).data.publicUrl, f = $('stSForm');
+      f.elements.img.value = url; $('stPhoto').querySelector('img, span').outerHTML = '<img src="' + esc(url) + '" alt="">'; say('stSMsg', 'Photo uploaded.', 'ok');
+    }).catch(function(e){ say('stSMsg', 'Couldn’t upload the photo: ' + ((e && e.message) || e), 'bad'); });
+  }
+  function order(){ var o = ST.cfg.sections.length ? ST.cfg.sections.slice() : []; SECTIONS.forEach(function(s){ if (!o.some(function(x){ return x.id === s[0]; })) o.push({ id: s[0], on: true }); }); return o; }
+  function stWire(){
+    var side = $('stSide');
+    side.addEventListener('click', function(e){
+      var b;
+      if ((b = e.target.closest('[data-open]'))) { var id = b.getAttribute('data-open'); ST.open = ST.open === id ? null : id; ST.editSlide = null; stPaint(); if (ST.open === 'slides' || ST.open === 'theme' || ST.open === 'fonts') stSend({ scrollTo: 'top' }); return; }
+      if ((b = e.target.closest('[data-preset]'))) { ST.cfg.theme = { preset: b.getAttribute('data-preset') }; stPaint(); stSave(); return; }
+      if ((b = e.target.closest('[data-sl-new]'))) { ST.editSlide = 'new'; stPaint(); return; }
+      if ((b = e.target.closest('[data-sl-edit]'))) { ST.editSlide = +b.getAttribute('data-sl-edit'); stPaint(); previewSlide(ST.cfg.slides.slice(0, ST.editSlide).filter(function(s){ return s.on !== false; }).length); return; }
+      if ((b = e.target.closest('[data-sl-show]'))) { var k = +b.getAttribute('data-sl-show'); previewSlide(ST.cfg.slides.slice(0, k).filter(function(s){ return s.on !== false; }).length); return; }
+      if ((b = e.target.closest('[data-sl-on]'))) { var s = ST.cfg.slides[+b.getAttribute('data-sl-on')]; s.on = s.on === false; stPaint(); stSave(); return; }
+      if (e.target.closest('[data-sl-cancel]')) { ST.editSlide = null; stPaint(); return; }
+      if (e.target.closest('[data-sl-del]')) { ST.cfg.slides.splice(ST.editSlide, 1); ST.editSlide = null; stPaint(); stSave(); return; }
+      if ((b = e.target.closest('[data-scol]'))) { e.preventDefault(); b.parentNode.querySelectorAll('[data-scol]').forEach(function(x){ x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); return; }
+      if ((b = e.target.closest('[data-sec-on]'))) { var o = order(), it = o.filter(function(x){ return x.id === b.getAttribute('data-sec-on'); })[0]; it.on = it.on === false; ST.cfg.sections = o; stPaint(); stSave(); stSend({ scrollTo: it.on ? it.id : null }); return; }
+      if ((b = e.target.closest('[data-sec-up]')) || (b = e.target.closest('[data-sec-down]'))) {
+        var o2 = order(), i = +(b.getAttribute('data-sec-up') || b.getAttribute('data-sec-down')), j = b.hasAttribute('data-sec-up') ? i - 1 : i + 1;
+        if (j < 0 || j >= o2.length) return; var tmp = o2[i]; o2[i] = o2[j]; o2[j] = tmp; ST.cfg.sections = o2; stPaint(); stSave(); setTimeout(function(){ stSend({ scrollTo: tmp.id }); }, 50);
+        var again = side.querySelector('[data-sec-' + (j < i ? 'up' : 'down') + '="' + j + '"]'); if (again && !again.disabled) again.focus(); return;
+      }
+      if ((b = e.target.closest('[data-sec-jump]'))) { stSend({ scrollTo: b.getAttribute('data-sec-jump') }); return; }
+      if ((b = e.target.closest('[data-older]'))) { rpc('studio_revert', { p_which: 'older', p_index: +b.getAttribute('data-older') }).then(function(d){ ST.d = d; ST.cfg = norm(d.draft); stPaint(); stSend(); stState(); say('stMsg', 'That older look is back in your draft. Publish to put it live.', 'ok'); }, fail('stMsg')); return; }
+      if (e.target.closest('[data-original]')) { rpc('studio_revert', { p_which: 'original', p_index: 0 }).then(function(d){ ST.d = d; ST.cfg = norm(d.draft); stPaint(); stSend(); stState(); say('stMsg', 'Your draft is back to the original look. Publish to put it live.', 'ok'); }, fail('stMsg')); }
+    });
+    side.addEventListener('input', function(e){
+      var c = e.target.getAttribute('data-color');
+      if (c) { var t = theme(); ST.cfg.theme = Object.assign({ preset: ST.cfg.theme.preset || 'cream' }, ST.cfg.theme); ST.cfg.theme[c] = e.target.value.toUpperCase(); e.target.parentNode.querySelector('small').textContent = e.target.value.toUpperCase(); stSend(); clearTimeout(ST.paintT); ST.paintT = setTimeout(function(){ stPaint(); stSave(); }, 500); }
+    });
+    side.addEventListener('change', function(e){
+      var f = e.target.getAttribute('data-font');
+      if (f) { ST.cfg.fonts[f] = e.target.value; stPaint(); stSave(); return; }
+      var bi = e.target.getAttribute('data-builtin');
+      if (bi) { ST.cfg.hide_slides = e.target.checked ? ST.cfg.hide_slides.filter(function(x){ return x !== bi; }) : ST.cfg.hide_slides.concat([bi]); stPaint(); stSave(); return; }
+      if (e.target.id === 'stFile') { stUpload(e.target.files[0]); e.target.value = ''; return; }
+      if (e.target.name === 'link') $('stHref').classList.toggle('hidden', e.target.value !== 'custom');
+    });
+    side.addEventListener('submit', function(e){
+      e.preventDefault(); var s = slideFromForm();
+      if (!s.img) return say('stSMsg', 'Add a photo first.', 'bad');
+      if (!s.title) return say('stSMsg', 'Add a headline.', 'bad');
+      if (s.href && !/^(#[a-z0-9-]+|https:\/\/\S+|[a-z0-9-]+\.html\S*)$/.test(s.href)) return say('stSMsg', 'Use a web address that starts with https://', 'bad');
+      if (s.from && s.until && s.until < s.from) return say('stSMsg', 'The end date is before the start date.', 'bad');
+      var at = ST.editSlide === 'new' ? ST.cfg.slides.push(s) - 1 : (ST.cfg.slides[ST.editSlide] = s, ST.editSlide);
+      ST.editSlide = null; stPaint(); stSave(); setTimeout(function(){ previewSlide(ST.cfg.slides.slice(0, at).filter(function(x){ return x.on !== false; }).length); }, 100);
+    });
+    document.querySelector('.ss-dev').addEventListener('click', function(e){
+      var b = e.target.closest('[data-dev]'); if (!b) return; ST.dev = b.getAttribute('data-dev');
+      document.querySelectorAll('.ss-dev [data-dev]').forEach(function(x){ var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+      $('stFrameBox').classList.toggle('phone', ST.dev === 'phone'); stScale();
+    });
+    $('stPublish').addEventListener('click', function(){
+      clearTimeout(ST.saveT); var btn = this; btn.disabled = true;
+      rpc('studio_save_draft', { p: ST.cfg }).then(function(){ return rpc('studio_publish'); }).then(function(d){ ST.d = d; ST.cfg = norm(d.draft); stState(); stPaint(); say('stMsg', 'Published. Customers see the new look the next time they open the website.', 'ok'); }, function(e){ btn.disabled = false; fail('stMsg')(e); });
+    });
+    $('stUndo').addEventListener('click', function(){
+      clearTimeout(ST.saveT);
+      rpc('studio_revert', { p_which: 'live', p_index: 0 }).then(function(d){ ST.d = d; ST.cfg = norm(d.draft); stPaint(); stSend(); stState(); say('stMsg', 'Your changes were undone. The draft matches the live website again.', 'ok'); }, fail('stMsg'));
+    });
+  }
+
+  // =============== WIRING ===============
+  function boot(){
+    if (!$('panelTeamboard')) return;
+    tbWire(); stWire();
+    document.querySelectorAll('#tabs .nav-link[data-tab="teamboard"]').forEach(function(b){ b.addEventListener('click', tbLoad); });
+    document.querySelectorAll('#tabs .nav-link[data-tab="studio"]').forEach(function(b){ b.addEventListener('click', function(){ stLoad(); }); });
+    var t = setInterval(function(){
+      if (!role()) return; clearInterval(t);
+      if (role() === 'admin') $('tabStudioBtn').classList.remove('hidden');
+      tbLoad();
+      var homeBtn = document.querySelector('#tabs .nav-link[data-tab="home"]'); if (homeBtn) homeBtn.addEventListener('click', function(){ setTimeout(tbToday, 300); });
+      setInterval(function(){ if (!document.hidden) tbLoad(); }, 180000);
     }, 400);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
