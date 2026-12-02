@@ -3472,6 +3472,89 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
 .scr-set input:focus, .scr-form input:focus, .scr-qrow input:focus{ outline:none; border-color:var(--ds-accent); box-shadow:var(--ds-ring); }
 .scr-set .wide input{ width:100%; }
 .scr-how{ margin:12px 0 0; padding:10px 12px; border-radius:12px; background:var(--ds-subtle); font-size:13.5px; line-height:1.45; color:var(--ds-text-2); }
+
+/* ---------- Posts: daily posts + post bank (daily-posts.sql) ---------- */
+.dp-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+.dp-head h2{ margin:0 0 4px; }
+.dp-head .hint{ margin:0; max-width:56ch; }
+.dp-kpis{ display:flex; gap:20px; flex-wrap:wrap; }
+.dp-kpis div{ text-align:right; }
+.dp-kpis b{ display:block; font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; line-height:1.1; }
+.dp-kpis span{ font-size:12px; color:var(--ds-text-3); font-weight:600; }
+.dp-nav{ display:flex; align-items:center; gap:8px; margin:14px 0 8px; }
+.dp-nav b{ font-size:14px; min-width:120px; text-align:center; }
+.dp-nav .btn-small{ width:auto; min-height:32px; padding:4px 12px; }
+.dp-week{ display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:8px; }
+.dp-day{ all:unset; box-sizing:border-box; border:1px solid var(--ds-border); border-radius:12px; display:flex; flex-direction:column; min-height:196px; background:var(--ds-surface); overflow:hidden; font:inherit; color:var(--ds-text); }
+button.dp-day{ cursor:pointer; }
+button.dp-day:hover{ border-color:var(--ds-border-strong); }
+button.dp-day:focus-visible{ box-shadow:var(--ds-ring); }
+.dp-day.today{ border-color:var(--ds-strong); box-shadow:0 0 0 1px var(--ds-strong); }
+.dp-day.off{ background:var(--ds-subtle); }
+.dp-dh{ padding:8px 10px 2px; font-size:12.5px; font-weight:700; display:flex; justify-content:space-between; color:var(--ds-text-2); }
+.dp-dh em{ font-style:normal; color:var(--ds-text); }
+.dp-theme{ padding:0 10px 6px; font-size:11.5px; color:var(--ds-text-3); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dp-img{ position:relative; height:66px; margin:0 10px; border-radius:8px; background:var(--ds-subtle) center/cover no-repeat; display:flex; align-items:center; justify-content:center; font-size:11.5px; color:var(--ds-text-3); overflow:hidden; }
+.dp-img video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.dp-img i{ position:absolute; right:5px; top:5px; font-style:normal; font-size:10.5px; font-weight:700; background:rgba(0,0,0,.55); color:#fff; padding:1px 6px; border-radius:99px; }
+.dp-img.empty{ background:transparent; border:1px dashed var(--ds-border-strong); }
+.dp-t{ padding:7px 10px 0; font-size:12.5px; line-height:1.3; font-weight:600; flex:1; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.dp-st{ margin:7px 10px 9px; font-size:11px; font-weight:700; padding:3px 8px; border-radius:999px; align-self:flex-start; }
+.dp-more{ margin:-4px 10px 8px; font-size:11px; color:var(--ds-text-3); }
+.dp-posted{ background:var(--ds-green-bg); color:var(--ds-green-ink); }
+.dp-sched{ background:var(--ds-blue-bg); color:var(--ds-blue-ink); }
+.dp-draft{ background:var(--ds-amber-bg); color:var(--ds-amber-ink); }
+.dp-need{ background:var(--ds-red-bg); color:var(--ds-red-ink); }
+.dp-acts{ margin-top:auto; padding:8px 10px 10px; display:flex; flex-direction:column; gap:6px; }
+.dp-acts .btn-small, .dp-btns .btn-small, .dp-bacts .btn-small{ width:100%; min-height:32px; padding:5px 10px; font-size:12.5px; }
+.dp-nudge{ margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:10px 12px; border-radius:10px; background:var(--ds-amber-bg); border:1px solid var(--ds-amber-line); font-size:13.5px; color:var(--ds-amber-ink); }
+.dp-nudge b{ color:var(--ds-text); }
+.dp-btns{ display:flex; gap:8px; }
+.dp-btns .btn-small{ width:auto; }
+.dp-pick{ margin-top:12px; padding:12px; border:1px solid var(--ds-border); border-radius:12px; background:var(--ds-subtle); }
+.dp-pick-h{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; }
+.dp-pick-h .btn-small{ width:auto; }
+.dp-bh{ display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.dp-bh h2{ margin:0 0 4px; }
+.dp-bh .hint{ margin:0 0 10px; max-width:64ch; }
+.dp-bh .btn-small{ width:auto; flex:none; }
+.dp-bank{ display:grid; grid-template-columns:minmax(0,1fr); gap:0; }
+.dp-pick{ min-width:0; }
+.dp-brow{ display:flex; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--ds-border); }
+.dp-brow:first-child{ border-top:0; }
+.dp-brow.off{ opacity:.55; }
+.dp-bimg{ width:56px; height:56px; flex:none; border-radius:9px; background:var(--ds-subtle) center/cover no-repeat; position:relative; overflow:hidden; }
+.dp-bimg video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.dp-btx{ flex:1; min-width:0; }
+.dp-btx b{ display:block; font-size:14px; }
+.dp-btx b small{ font-weight:500; color:var(--ds-text-3); }
+.dp-btx > small{ display:block; color:var(--ds-text-3); font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dp-tags{ display:flex; flex-wrap:wrap; gap:4px 6px; margin-top:4px; align-items:center; }
+.dp-tag{ font-size:11px; font-weight:600; padding:2px 7px; border-radius:99px; background:var(--ds-subtle); color:var(--ds-text-2); }
+.dp-used{ font-size:11px; color:var(--ds-text-3); }
+.dp-bacts{ display:flex; gap:6px; flex:none; }
+.dp-bacts .btn-small{ width:auto; }
+.dp-tchips{ display:flex; flex-wrap:wrap; gap:6px 14px; margin:4px 0 10px; }
+.dp-tchips label{ display:flex; align-items:center; gap:6px; font-size:13.5px; font-weight:500; margin:0; }
+.dp-tchips input{ width:auto; margin:0; }
+.dp-set{ margin-top:22px; padding-top:18px; border-top:1px solid var(--ds-border); }
+.dp-tgrid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:8px; margin:4px 0 12px; }
+.dp-tgrid label{ display:flex; align-items:center; gap:8px; margin:0; font-size:13px; font-weight:600; }
+.dp-tgrid label span{ width:32px; flex:none; color:var(--ds-text-2); }
+.dp-tgrid select{ margin:0; flex:1; min-width:0; }
+@media (max-width:760px){
+  .dp-kpis{ width:100%; display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; }
+  .dp-kpis div{ text-align:left; }
+  .dp-kpis b{ font-size:19px; }
+  .dp-week{ grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:44%; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:6px; -webkit-overflow-scrolling:touch; }
+  .dp-day{ scroll-snap-align:start; }
+  .dp-btns{ width:100%; }
+  .dp-btns .btn-small{ flex:1; }
+  .dp-bh{ flex-direction:column; }
+  .dp-brow{ flex-wrap:wrap; }
+  .dp-btx{ flex:1 1 calc(100% - 68px); }
+  .dp-bacts{ width:100%; padding-left:68px; }
+}
 </style>
 </head>
 <body>
@@ -5752,6 +5835,18 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       <p class="ps-meta" id="psAudNote"></p>
     </div>
 
+    <!-- daily posts (daily-posts.sql) -->
+    <div class="card dp hidden" id="dpCard">
+      <div class="dp-head">
+        <div><h2>Daily posts</h2><p class="hint" id="dpSub">One post every day. Each morning the day's post is drafted for you from the menu, stops and the post bank.</p></div>
+        <div class="dp-kpis" id="dpKpis"></div>
+      </div>
+      <div class="dp-nav"><button type="button" class="btn-ghost btn-small" data-dpw="-1" aria-label="Last week">&lsaquo;</button><b id="dpWeekLbl">This week</b><button type="button" class="btn-ghost btn-small" data-dpw="1" aria-label="Next week">&rsaquo;</button><button type="button" class="btn-ghost btn-small hidden" data-dpw="0" id="dpThisWeek">This week</button></div>
+      <div class="dp-week" id="dpWeek"></div>
+      <div class="dp-nudge hidden" id="dpNudge"></div>
+      <div class="dp-pick hidden" id="dpPick"></div>
+    </div>
+
     <div class="ps-ideas" id="psIdeas" aria-label="Post ideas">
       <button type="button" data-idea="stop">📍 Today's stop</button>
       <button type="button" data-idea="dish">🌯 Dish of the week</button>
@@ -5782,12 +5877,21 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
           </div>
           <div class="ps-pick hidden" id="psPick"></div>
 
+          <div class="hidden" id="psBankBox">
+            <label for="psBankTitle">Name</label>
+            <input type="text" id="psBankTitle" maxlength="60" placeholder="Like: 100% halal">
+            <label>Fits these days <span class="hint" style="margin:0;font-weight:400">none ticked = any day</span></label>
+            <div class="dp-tchips" id="psBankThemes"></div>
+            <label class="ad-check"><input type="checkbox" id="psBankOn" checked> Can be used</label>
+          </div>
+          <div id="psWhereBox">
           <label id="psWhereLbl">Where it goes</label>
           <div class="ps-where" role="group" aria-labelledby="psWhereLbl">
             <label><input type="checkbox" data-t="fb_feed"><span><b>Facebook post</b><small>On the Page's timeline</small></span></label>
             <label><input type="checkbox" data-t="ig_feed"><span><b>Instagram post</b><small>Grid and feed (a video becomes a Reel)</small></span></label>
             <label><input type="checkbox" data-t="ig_story"><span><b>Instagram story</b><small>24 hours · first picture or video</small></span></label>
             <label><input type="checkbox" data-t="fb_story"><span><b>Facebook story</b><small>24 hours · first picture or video</small></span></label>
+          </div>
           </div>
 
           <label for="psCaption">Caption <span class="hint" style="margin:0;font-weight:400" id="psCount"></span></label>
@@ -5816,6 +5920,12 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       </div>
     </div>
 
+    <!-- post bank -->
+    <div class="card hidden" id="dpBankCard">
+      <div class="dp-bh"><div><h2>Post bank</h2><p class="hint">Ready-made posts that fill a day when there's nothing new to say. One isn't used again for 60 days. The order link and hashtags are added when one is used.</p></div><button type="button" class="btn-primary btn-small hidden" id="dpBankAdd">Add to bank</button></div>
+      <div class="dp-bank" id="dpBank"><p class="hint">Loading&hellip;</p></div>
+    </div>
+
     <!-- settings (admin) -->
     <div class="card hidden" id="psSettingsCard">
       <h2>Post settings</h2>
@@ -5830,6 +5940,22 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
         <div><label>New posts go to</label><div class="ps-defs"><label><input type="checkbox" id="psDefFb"> Facebook</label><label><input type="checkbox" id="psDefIg"> Instagram</label><label><input type="checkbox" id="psDefIgS"> IG story</label></div></div>
       </div>
       <button type="button" class="btn-primary" id="psSetSave" style="margin-top:12px">Save settings</button>
+
+      <div class="dp-set">
+        <h2>Daily posts</h2>
+        <div id="dpSetMsg"></div>
+        <label class="ad-check"><input type="checkbox" id="dpSetOn"> Plan one post every day</label>
+        <label>Each day's theme</label>
+        <div class="dp-tgrid" id="dpSetThemes"></div>
+        <div class="ad-pair">
+          <div><label for="dpSetTime">Usual posting time</label><input type="time" id="dpSetTime" step="900"></div>
+          <div><label for="dpSetGap">Remind me about tomorrow at</label><select id="dpSetGap"></select></div>
+        </div>
+        <label class="ad-check"><input type="checkbox" id="dpSetAuto"> Autopilot: if nothing is out by this time, post one from the post bank by itself</label>
+        <div class="ad-pair"><div><label for="dpSetAutoHour">Autopilot time</label><select id="dpSetAutoHour"></select></div><div></div></div>
+        <p class="hint">The morning draft uses the time above (Draft it at). Admins get the reminder by email. Autopilot only posts from the post bank, which only admins can change.</p>
+        <button type="button" class="btn-primary" id="dpSetSave" style="margin-top:12px">Save daily posts</button>
+      </div>
     </div>
   </div>
 
@@ -6910,6 +7036,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
       });
       if (h.caterNew) out.push(todoHtml(h.caterNew, 'New catering ' + (h.caterNew === 1 ? 'request' : 'requests'), 'Reply within a day to win the booking.', 'catering'));
       if (h.adsPending) out.push(todoHtml(h.adsPending, (h.adsPending === 1 ? 'Ad' : 'Ads') + ' waiting for approval', adsState.isAdmin ? 'Check it and tap Approve & launch.' : 'An admin needs to approve it.', 'ads'));
+      if (h.postsGap) out.push(todoHtml('!', (h.postsGapName || 'Tomorrow') + '’s post ' + (h.postsGapName === 'Today' ? 'isn’t out yet' : 'isn’t scheduled yet'), h.postsGap.draft ? 'A draft is ready. Check it and post or schedule it.' : 'Draft one or pick one from the post bank.', 'posts', h.postsGapName === 'Today'));
       if (h.postsWaiting) out.push(todoHtml(h.postsWaiting, (h.postsWaiting === 1 ? 'Post' : 'Posts') + ' ready to check', 'Drafts for Facebook and Instagram (today’s stop is drafted each morning). Check and post.', 'posts'));
       if (h.adsProblem) out.push(todoHtml(h.adsProblem, (h.adsProblem === 1 ? 'Ad needs' : 'Ads need') + ' a fix', 'It didn\u2019t start or Meta turned it down.', 'ads', true));
     }
@@ -16832,7 +16959,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
     return Promise.all([rpc('posts_list', { p_days: 45 }), ps.settings ? ps.settings : rpc('posts_settings').catch(function(){ return null; })]).then(function(r){
       ps.list = (r[0] || []).map(function(x){ return typeof x === 'string' ? JSON.parse(x) : x; });
       if (r[1]) { ps.settings = r[1]; settingsFill(); }
-      render(); badge(); audLoad();
+      render(); badge(); audLoad(); dpLoad(); bankLoad();
     }, function(e){ $('psList').innerHTML = ''; showMsg('psMsg', e.message, 'error'); });
   }
   function badge(){
@@ -16969,17 +17096,29 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
     document.querySelectorAll('#psEditor [data-t]').forEach(function(c){ c.checked = !!t[c.getAttribute('data-t')]; });
     $('psCaption').value = (p && p.caption) || preset.caption || '';
     ps.idea = (p && p.idea) || preset.idea || null;
-    $('psEditorTitle').textContent = p ? (p.status === 'draft' && p.source === 'event' ? 'Today’s stop (drafted for you)' : 'Edit post') : preset.title || 'New post';
+    ps.day = (p && p.plan_day) || preset.day || null; ps.theme = (p && p.theme) || preset.theme || null;
+    ps.bankEd = preset.bank || null;
+    var forDay = ps.day ? ' · ' + dpDayName(ps.day, true) + (ps.theme && DP_THEME[ps.theme] ? ', ' + dpThemeName(ps.theme, ps.day) : '') : '';
+    $('psEditorTitle').textContent = ps.bankEd ? (ps.bankEd.id ? 'Edit bank post' : 'Add to the post bank') : (p ? (p.status === 'draft' && (p.source === 'event' || p.source === 'theme' || p.source === 'bank') ? 'Drafted for you' : 'Edit post') : preset.title || 'New post') + forDay;
     document.querySelector('input[name="psWhen"][value="now"]').checked = true; $('psAt').classList.add('hidden'); $('psAt').value = '';
+    // A post planned for a day: offer that day at the usual time.
+    var at = dpAt(ps.day);
+    if (at && !ps.bankEd) { document.querySelector('input[name="psWhen"][value="later"]').checked = true; $('psAt').classList.remove('hidden'); $('psAt').value = at; }
+    $('psBankBox').classList.toggle('hidden', !ps.bankEd); $('psWhereBox').classList.toggle('hidden', !!ps.bankEd);
+    if (ps.bankEd) {
+      $('psBankTitle').value = ps.bankEd.title || ''; $('psBankOn').checked = ps.bankEd.active !== false;
+      var th = ps.bankEd.themes || [];
+      $('psBankThemes').innerHTML = DP_PICK.filter(function(k){ return k !== 'off'; }).map(function(k){ return '<label><input type="checkbox" data-bt="' + k + '"' + (th.indexOf(k) >= 0 ? ' checked' : '') + '> ' + DP_THEME[k][0] + ' ' + esc(DP_THEME[k][1]) + '</label>'; }).join('');
+    }
     $('psPick').classList.add('hidden'); clearMsg('psEditMsg');
-    $('psGo').classList.toggle('hidden', !ps.admin); $('psWhenBox').classList.toggle('hidden', !ps.admin);
-    $('psSave').textContent = p ? 'Save' : 'Save draft';
+    $('psGo').classList.toggle('hidden', !ps.admin || !!ps.bankEd); $('psWhenBox').classList.toggle('hidden', !ps.admin || !!ps.bankEd);
+    $('psSave').textContent = ps.bankEd ? 'Save to bank' : p ? 'Save' : 'Save draft';
     $('psEditor').classList.remove('hidden');
     mediaPaint(); refresh();
     $('psEditor').scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (preset.pick === 'menu') pickMenu();
   }
-  function close(){ $('psEditor').classList.add('hidden'); ps.ed = null; }
+  function close(){ $('psEditor').classList.add('hidden'); ps.ed = null; ps.bankEd = null; ps.day = null; ps.theme = null; }
   function targets(){ var t = {}; document.querySelectorAll('#psEditor [data-t]').forEach(function(c){ t[c.getAttribute('data-t')] = c.checked; }); return t; }
   function mediaPaint(){
     $('psMedia').innerHTML = ps.media.map(function(m, i){
@@ -16991,6 +17130,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   }
   function words(s){ return (String(s).match(/#[\w]+/g) || []).length; }
   function checks(){
+    if (ps.bankEd) return bankChecks();
     var c = [], t = targets(), m = ps.media.filter(function(x){ return !x.busy; }), cap = $('psCaption').value, vids = m.filter(function(x){ return x.type === 'video'; });
     var any = ORDER.some(function(k){ return t[k]; });
     if (!any) c.push(['bad', 'Pick where it goes']);
@@ -17141,10 +17281,28 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
   // ---------- save / post ----------
   function save(){
     var t = targets(), media = ps.media.filter(function(m){ return !m.busy; }).map(function(m){ var o = { type: m.type }; ['bucket', 'path', 'feed_path', 'url', 'w', 'h', 'dur'].forEach(function(k){ if (m[k] != null) o[k] = m[k]; }); return o; });
-    return rpc('posts_save', { p_id: ps.ed ? ps.ed.id : null, p_caption: $('psCaption').value, p_media: media, p_targets: t, p_idea: ps.idea }).then(function(row){ ps.ed = Array.isArray(row) ? row[0] : row; return ps.ed; });
+    return rpc('posts_save', { p_id: ps.ed ? ps.ed.id : null, p_caption: $('psCaption').value, p_media: media, p_targets: t, p_idea: ps.idea, p_day: ps.day, p_theme: ps.theme }).then(function(row){ ps.ed = Array.isArray(row) ? row[0] : row; return ps.ed; });
+  }
+  function cleanMedia(){ return ps.media.filter(function(m){ return !m.busy; }).map(function(m){ var o = { type: m.type }; ['bucket', 'path', 'feed_path', 'url', 'w', 'h', 'dur'].forEach(function(k){ if (m[k] != null) o[k] = m[k]; }); return o; }); }
+  function bankChecks(){
+    var c = [], m = ps.media.filter(function(x){ return !x.busy; }), cap = $('psCaption').value;
+    if (!$('psBankTitle').value.trim()) c.push(['bad', 'Give it a short name']);
+    if (!m.length) c.push(['bad', 'Add a picture (Instagram needs one)']);
+    if (m.some(function(x){ return x.type === 'video'; }) && m.length > 1) c.push(['bad', 'Use one video, or pictures only']);
+    if (!cap.trim()) c.push(['bad', 'Write the caption']);
+    if (/order ahead|#\w/i.test(cap)) c.push(['warn', 'The order link and hashtags are added when it’s used, so you can leave them out']);
+    if (!c.some(function(x){ return x[0] === 'bad'; })) c.push(['ok', 'Ready to save']);
+    $('psChecks').innerHTML = c.map(function(x){ return '<li class="' + x[0] + '">' + esc(x[1]) + '</li>'; }).join('');
+    $('psSave').disabled = c.some(function(x){ return x[0] === 'bad'; }) || ps.media.some(function(x){ return x.busy; });
+    $('psCount').textContent = cap.length + ' / 2,200';
+  }
+  function bankSave(){
+    var th = []; document.querySelectorAll('#psBankThemes [data-bt]').forEach(function(c){ if (c.checked) th.push(c.getAttribute('data-bt')); });
+    return rpc('posts_bank_save', { p_id: ps.bankEd.id || null, p_title: $('psBankTitle').value, p_caption: $('psCaption').value, p_media: cleanMedia(), p_themes: th, p_active: $('psBankOn').checked });
   }
   function saveClick(){
     var b = $('psSave'); b.disabled = true;
+    if (ps.bankEd) return bankSave().then(function(){ close(); showMsg('psMsg', 'Saved to the post bank.', 'ok'); bankLoad(); dpLoad(); }, function(e){ showMsg('psEditMsg', e.message, 'error'); }).then(function(){ b.disabled = false; });
     save().then(function(){ close(); showMsg('psMsg', ps.admin ? 'Saved as a draft.' : 'Saved. An admin will check it and post it.', 'ok'); load(); }, function(e){ showMsg('psEditMsg', e.message, 'error'); }).then(function(){ b.disabled = false; });
   }
   function goClick(){
@@ -17170,6 +17328,148 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
     rpc('posts_save_settings', { p_footer: $('psSetFooter').value, p_hashtags: $('psSetTags').value, p_auto_event_drafts: $('psSetAuto').checked, p_event_draft_hour: +$('psSetHour').value,
       p_default_targets: { fb_feed: $('psDefFb').checked, ig_feed: $('psDefIg').checked, ig_story: $('psDefIgS').checked, fb_story: false } })
       .then(function(s){ ps.settings = Array.isArray(s) ? s[0] : s; showMsg('psSetMsg', 'Saved.', 'ok'); }, function(e){ showMsg('psSetMsg', e.message, 'error'); }).then(function(){ b.disabled = false; });
+  }
+
+  // ---------- daily posts (daily-posts.sql) ----------
+  var DP_THEME = { menu: ['🌯', 'Menu pick'], stop: ['📍', 'Where’s the truck'], behind: ['🔥', 'Behind the grill'], love: ['💬', 'Customer love'], weekend: ['🗓️', 'Weekend lineup'],
+    spotlight: ['⭐', 'Dish spotlight'], recap: ['📸', 'Week in pictures'], bank: ['🗂️', 'From the post bank'], off: ['', 'No post'] };
+  var DP_PICK = ['menu', 'stop', 'behind', 'love', 'weekend', 'spotlight', 'recap', 'bank', 'off'];
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function dpDate(d){ return new Date(String(d).slice(0, 10) + 'T12:00:00'); }
+  function dpThemeName(k, day){ return k === 'menu' && day && dpDate(day).getDay() === 1 ? 'Menu Monday' : (DP_THEME[k] || ['', k])[1]; }
+  function dpDayName(day, long){ var d = dpDate(day), t = ps.plan && ps.plan.today;
+    if (t && day === t) return 'Today'; if (t && day === dpAdd(t, 1)) return 'Tomorrow';
+    return d.toLocaleDateString('en-US', long ? { weekday: 'long', month: 'short', day: 'numeric' } : { weekday: 'long' }); }
+  function dpAdd(day, n){ var d = dpDate(day); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  // The planned day at the usual posting time, as a datetime-local value (only if it's still ahead).
+  function dpAt(day){
+    if (!day || !ps.plan) return '';
+    var t = (ps.plan.settings && ps.plan.settings.post_time) || '11:30', v = String(day).slice(0, 10) + 'T' + t;
+    return new Date(v) > new Date(Date.now() + 5 * 60000) ? v : '';
+  }
+  function dpReach(st){ if (!st) return 0; var n = 0; ['fb_feed', 'ig_feed'].forEach(function(k){ var x = st[k]; if (x) n += Number(x.reach || x.views || 0); }); return n; }
+  function dpChip(p){
+    if (!p) return null;
+    if (p.status === 'posted' || p.status === 'partly') { var r = dpReach(p.stats); return ['dp-posted', (p.autopilot ? 'Autopilot' : 'Posted') + (r ? ' · ' + (r >= 1000 ? (r / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : r) + ' reached' : p.posted_at ? ' ' + new Date(p.posted_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '')]; }
+    if (p.status === 'posting') return ['dp-sched', 'Posting…'];
+    if (p.status === 'scheduled') return ['dp-sched', (p.autopilot ? 'Autopilot ' : '') + new Date(p.scheduled_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })];
+    if (p.status === 'failed') return ['dp-need', 'Didn’t post'];
+    return ['dp-draft', 'Draft · check it'];
+  }
+  function dpLoad(){
+    if (!$('dpCard')) return;
+    rpc('posts_plan', { p_day: ps.dpFrom || null }).then(function(d){ ps.plan = d; $('dpCard').classList.remove('hidden'); dpPaint(); dpSetFill(); }, function(){ $('dpCard').classList.add('hidden'); });
+  }
+  function dpPaint(){
+    var P = ps.plan, t = P.today, days = P.days || [];
+    var f = P.followers || null, fol = f ? (Number(f.fb) || 0) + (Number(f.ig) || 0) : null;
+    $('dpKpis').innerHTML = '<div><b>' + (P.streak || 0) + '</b><span>day streak</span></div><div><b>' + (P.posted_days || 0) + ' / ' + (P.on_days || 0) + '</b><span>posted this week</span></div>' +
+      (fol != null ? '<div><b>' + (fol > 0 ? '+' : '') + fol + '</b><span>followers this week</span></div>' : '') + '<div><b>' + (P.bank_ready || 0) + '</b><span>ready in the bank</span></div>';
+    var thisWeek = !ps.dpFrom || (t >= P.from && t <= dpAdd(P.from, 6));
+    $('dpWeekLbl').textContent = thisWeek ? 'This week' : dpDate(P.from).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' – ' + dpDate(dpAdd(P.from, 6)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    $('dpThisWeek').classList.toggle('hidden', thisWeek);
+    $('dpWeek').innerHTML = days.map(function(d){
+      var p = (d.posts || [])[0], ch = dpChip(p), off = d.theme === 'off', dt = dpDate(d.day), more = (d.posts || []).length - 1;
+      var head = '<div class="dp-dh"><span>' + DOW[dt.getDay()] + ' ' + dt.getDate() + '</span>' + (d.today ? '<em>Today</em>' : '') + '</div><div class="dp-theme">' + (off ? 'No post' : (DP_THEME[d.theme] ? DP_THEME[d.theme][0] + ' ' : '') + esc(dpThemeName(d.theme, d.day))) + '</div>';
+      if (p) return '<button type="button" class="dp-day' + (d.today ? ' today' : '') + '" data-dpopen="' + p.id + '">' + head +
+        '<div class="dp-img" data-dpimg="' + d.day + '">' + (p.media && p.media.length ? (p.n_media > 1 ? '<i>1/' + p.n_media + '</i>' : '') : '<span>Text only</span>') + '</div>' +
+        '<div class="dp-t">' + esc(String(p.caption || p.idea || '').split('\n')[0].replace(/^[^\w“"(]+/, '')) + '</div>' +
+        '<span class="dp-st ' + ch[0] + '">' + esc(ch[1]) + '</span>' + (more > 0 ? '<span class="dp-more">+' + more + ' more</span>' : '') + '</button>';
+      if (off) return '<div class="dp-day off">' + head + '<div class="dp-img empty"><span>Day off</span></div></div>';
+      if (d.past) return '<div class="dp-day missed">' + head + '<div class="dp-img empty"><span>Nothing posted</span></div><span class="dp-st dp-need">Missed</span></div>';
+      return '<div class="dp-day empty' + (d.today ? ' today' : '') + '">' + head + '<div class="dp-img empty"><span>Empty</span></div>' +
+        '<div class="dp-acts"><button type="button" class="btn-primary btn-small" data-dpdraft="' + d.day + '">Draft it</button><button type="button" class="btn-ghost btn-small" data-dpbank="' + d.day + '">From bank</button></div></div>';
+    }).join('');
+    days.forEach(function(d){ var p = (d.posts || [])[0], el = $('dpWeek').querySelector('[data-dpimg="' + d.day + '"]'); if (p && el && p.media && p.media[0]) fill(el, p.media[0]); });
+    // phones: the week scrolls sideways, so start at today
+    var tw = $('dpWeek'), td = tw.querySelector('.dp-day.today');
+    if (td && tw.scrollWidth > tw.clientWidth + 4 && !ps.dpScrolled) { ps.dpScrolled = true; tw.scrollLeft = Math.max(0, td.offsetLeft - tw.offsetLeft - 8); }
+    // the next day that needs something
+    var g = P.next_gap, box = $('dpNudge');
+    if (!g || !thisWeek && !(g.day >= P.from && g.day <= dpAdd(P.from, 6))) { box.classList.add('hidden'); }
+    else {
+      var nm = dpDayName(g.day), what = dpThemeName(g.theme, g.day);
+      box.innerHTML = '<span><b>' + esc(nm) + '’s post isn’t ' + (g.day === t ? 'out' : 'scheduled') + ' yet.</b> ' + (g.draft ? 'A draft (' + esc(what) + ') is ready to check.' : 'Make a ' + esc(what) + ' draft, or pick one from the bank.') +
+        (P.settings && P.settings.autopilot && g.day === t ? ' Autopilot posts a bank post at ' + ((P.settings.autopilot_hour + 11) % 12 + 1) + ' PM if nothing is out.' : '') + '</span>' +
+        '<div class="dp-btns">' + (g.draft ? '<button type="button" class="btn-primary btn-small" data-dpopen="' + g.draft + '">Check the draft</button>' : '<button type="button" class="btn-ghost btn-small" data-dpbank="' + g.day + '">From bank</button><button type="button" class="btn-primary btn-small" data-dpdraft="' + g.day + '">Draft it</button>') + '</div>';
+      box.classList.remove('hidden');
+    }
+    if (window.homeState) { var hg = g && g.day <= dpAdd(t, 1) && !(g.day === t && new Date().getHours() < 9) ? g : null;
+      if (JSON.stringify(hg) !== JSON.stringify(window.homeState.postsGap || null)) { window.homeState.postsGap = ps.admin ? hg : null; window.homeState.postsGapName = hg ? dpDayName(hg.day) : ''; if (typeof renderHomeTodo === 'function') try { renderHomeTodo(); } catch (e) {} } }
+  }
+  function dpOpen(id){
+    var p = ps.list.find(function(x){ return x.id === id; });
+    if (p) return open(p);
+    sb.from('social_posts').select('*').eq('id', id).maybeSingle().then(function(r){ if (r && r.data) open(r.data); });
+  }
+  function dpDraft(day, btn){
+    if (btn) { btn.disabled = true; btn.textContent = 'Drafting…'; }
+    call({ action: 'draft_day', day: day }).then(function(d){
+      if (d.error) { showMsg('psMsg', d.error, 'error'); if (btn) { btn.disabled = false; btn.textContent = 'Draft it'; } return; }
+      showMsg('psMsg', 'Drafted for ' + dpDayName(day) + '. Check it and post or schedule it.', 'ok');
+      load().then(function(){ if (d.post) open(d.post); });
+    });
+  }
+  function dpPickBank(day){
+    var box = $('dpPick');
+    var go = function(){
+      var ready = (ps.bank || []).filter(function(b){ return b.active && !b.ready_on; });
+      box.innerHTML = '<div class="dp-pick-h"><b>Pick a bank post for ' + esc(dpDayName(day, true)) + '</b><button type="button" class="btn-ghost btn-small" data-dpx>Close</button></div>' +
+        (ready.length ? '<div class="dp-bank">' + ready.map(function(b){ return bankRow(b, day); }).join('') + '</div>' : '<p class="hint">Nothing ready in the bank (each post waits 60 days before it’s used again). ' + (ps.admin ? 'Add one below.' : '') + '</p>');
+      box.classList.remove('hidden'); bankThumbs(box); box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+    if (ps.bank) go(); else bankLoad().then(go);
+  }
+  function bankRow(b, day){
+    var th = (b.themes || []).map(function(k){ return DP_THEME[k] ? '<span class="dp-tag">' + DP_THEME[k][0] + ' ' + esc(DP_THEME[k][1]) + '</span>' : ''; }).join('') || '<span class="dp-tag">Any day</span>';
+    var used = b.ready_on ? 'Used ' + dpDate(b.last_used).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' · ready again ' + dpDate(b.ready_on).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : b.uses ? 'Used ' + b.uses + '×' : 'Not used yet';
+    var acts = day ? '<button type="button" class="btn-primary btn-small" data-bkuse="' + b.id + '" data-day="' + day + '">Use</button>'
+      : (ps.admin ? '<button type="button" class="btn-ghost btn-small" data-bked="' + b.id + '">Edit</button><button type="button" class="btn-ghost btn-small" data-bkdel="' + b.id + '">Delete</button>' : '');
+    return '<div class="dp-brow' + (b.active ? '' : ' off') + '"><div class="dp-bimg" data-bkimg="' + b.id + '"></div><div class="dp-btx"><b>' + esc(b.title) + (b.active ? '' : ' <small>(off)</small>') + '</b><small>' + esc(String(b.caption || '').split('\n')[0]) + '</small><div class="dp-tags">' + th + '<span class="dp-used">' + esc(used) + '</span></div></div><div class="dp-bacts">' + acts + '</div></div>';
+  }
+  function bankThumbs(root){ root.querySelectorAll('[data-bkimg]').forEach(function(el){ var b = (ps.bank || []).find(function(x){ return x.id === el.getAttribute('data-bkimg'); }); if (b && b.media && b.media[0]) fill(el, b.media[0]); }); }
+  function bankLoad(){
+    if (!$('dpBankCard')) return Promise.resolve();
+    return rpc('posts_bank_list').then(function(list){
+      ps.bank = list || []; $('dpBankCard').classList.remove('hidden');
+      $('dpBank').innerHTML = ps.bank.length ? ps.bank.map(function(b){ return bankRow(b, null); }).join('') : '<p class="hint">The bank is empty.' + (ps.admin ? ' Tap Add to bank.' : '') + '</p>';
+      bankThumbs($('dpBank'));
+    }, function(){ $('dpBankCard').classList.add('hidden'); });
+  }
+  function dpClick(e){
+    var o = e.target.closest('[data-dpopen]'), dr = e.target.closest('[data-dpdraft]'), bk = e.target.closest('[data-dpbank]'), w = e.target.closest('[data-dpw]'),
+      use = e.target.closest('[data-bkuse]'), ed = e.target.closest('[data-bked]'), del = e.target.closest('[data-bkdel]'), x = e.target.closest('[data-dpx]');
+    if (o) return dpOpen(o.getAttribute('data-dpopen'));
+    if (dr) return dpDraft(dr.getAttribute('data-dpdraft'), dr);
+    if (bk) return dpPickBank(bk.getAttribute('data-dpbank'));
+    if (x) return $('dpPick').classList.add('hidden');
+    if (w) { var n = +w.getAttribute('data-dpw'); ps.dpFrom = n === 0 ? null : dpAdd((ps.plan && ps.plan.from) || ps.plan.today, 7 * n); $('dpPick').classList.add('hidden'); return dpLoad(); }
+    if (use) { use.disabled = true; var day = use.getAttribute('data-day');
+      return rpc('posts_bank_use', { p_id: use.getAttribute('data-bkuse'), p_day: day }).then(function(row){ $('dpPick').classList.add('hidden'); showMsg('psMsg', 'Drafted for ' + dpDayName(day) + ' from the bank.', 'ok'); ps.bank = null; return load().then(function(){ open(Array.isArray(row) ? row[0] : row); }); }, function(er){ use.disabled = false; showMsg('psMsg', er.message, 'error'); }); }
+    if (ed) { var b = (ps.bank || []).find(function(z){ return z.id === ed.getAttribute('data-bked'); }); if (b) open(null, { bank: b, caption: b.caption, media: b.media }); return; }
+    if (del) { if (!confirm('Delete this bank post?')) return; return rpc('posts_bank_delete', { p_id: del.getAttribute('data-bkdel') }).then(function(){ bankLoad(); dpLoad(); }, function(er){ showMsg('psMsg', er.message, 'error'); }); }
+  }
+  function hourOpts(from, to){ var h = ''; for (var i = from; i <= to; i++) h += '<option value="' + i + '">' + ((i + 11) % 12 + 1) + (i < 12 ? ' AM' : ' PM') + '</option>'; return h; }
+  function dpSetFill(){
+    var s = ps.plan && ps.plan.settings; if (!s || !ps.admin || ps.dpSetDone) return; ps.dpSetDone = true;
+    $('dpSetOn').checked = s.daily_on !== false;
+    $('dpSetThemes').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(function(i){ return '<label><span>' + DOW[i] + '</span><select data-dow="' + i + '">' + DP_PICK.map(function(k){ return '<option value="' + k + '"' + ((s.themes || [])[i] === k ? ' selected' : '') + '>' + (DP_THEME[k][0] ? DP_THEME[k][0] + ' ' : '') + esc(i === 1 && k === 'menu' ? 'Menu Monday' : DP_THEME[k][1]) + '</option>'; }).join('') + '</select></label>'; }).join('');
+    $('dpSetTime').value = s.post_time || '11:30';
+    $('dpSetGap').innerHTML = hourOpts(10, 20); $('dpSetGap').value = String(s.gap_hour || 15);
+    $('dpSetAuto').checked = !!s.autopilot; $('dpSetAutoHour').innerHTML = hourOpts(12, 21); $('dpSetAutoHour').value = String(s.autopilot_hour || 17);
+  }
+  function dpSetSave(){
+    var th = [0, 1, 2, 3, 4, 5, 6].map(function(i){ return document.querySelector('#dpSetThemes [data-dow="' + i + '"]').value; }), b = $('dpSetSave'); b.disabled = true;
+    rpc('posts_save_daily', { p_on: $('dpSetOn').checked, p_themes: th, p_post_time: $('dpSetTime').value || '11:30', p_gap_hour: +$('dpSetGap').value, p_autopilot: $('dpSetAuto').checked, p_autopilot_hour: +$('dpSetAutoHour').value })
+      .then(function(){ showMsg('dpSetMsg', 'Saved.', 'ok'); dpLoad(); }, function(e){ showMsg('dpSetMsg', e.message, 'error'); }).then(function(){ b.disabled = false; });
+  }
+  function dpInit(){
+    $('dpCard').addEventListener('click', dpClick);
+    $('dpBankCard').addEventListener('click', dpClick);
+    $('dpBankAdd').classList.toggle('hidden', !ps.admin);
+    $('dpBankAdd').addEventListener('click', function(){ open(null, { bank: { themes: [] } }); });
+    $('dpSetSave').addEventListener('click', dpSetSave);
+    $('psBankTitle').addEventListener('input', refresh);
   }
 
   // ---------- start ----------
@@ -17199,6 +17499,7 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
     $('psAddTags').addEventListener('click', function(){ var s = ps.settings || {}; if (!s.hashtags) return; $('psCaption').value = ($('psCaption').value.replace(/\s+$/, '') + '\n\n' + s.hashtags).replace(/^\n+/, ''); refresh(); });
     document.querySelector('.ps-prev-tabs').addEventListener('click', function(e){ var b = e.target.closest('[data-pv]'); if (!b) return; ps.pv = b.getAttribute('data-pv'); preview(); });
     $('psSetSave').addEventListener('click', settingsSave);
+    dpInit();
     $('psAudRefresh').addEventListener('click', audRefresh);
     document.querySelector('.nav-link[data-tab="posts"]').addEventListener('click', function(){ load(); conn(); });
     load(); conn();
