@@ -1080,10 +1080,25 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
 .st-tile-dark small{ color:#CDBFAE; }
 .st-tile:active{ transform:scale(.98); }
 @media (max-width:620px){ .st-tiles{ grid-template-columns:1fr; } .st-tile{ min-height:150px; } }
+
+/* Sign in (one screen, Dec 2) */
+#signInScreen{ height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:0 32px; text-align:center; }
+#signInScreen h1{ font-size:34px; }
+#signInMsg{ min-height:20px; font-size:14px; font-weight:700; max-width:360px; }
+#signInMsg.ok{ color:#1F8A4C; } #signInMsg.error{ color:#B42318; }
+.si-email{ display:flex; flex-direction:column; align-items:center; }
+.si-step{ display:flex; flex-direction:column; gap:10px; width:300px; max-width:100%; }
+.si-step input{ font-size:16px; padding:14px 16px; border-radius:12px; text-align:center; }
+.si-go{ background:#2A1F16; color:#FBF6EC; font-size:16px; font-weight:700; padding:14px; border-radius:100px; }
+.st-back{ font-size:15px; color:#7D6F5F; font-weight:700; padding:10px 16px; margin-top:4px; }
+#employeePinScreen .login-hint{ margin-top:-14px; }
+#employeeClockScreen #employeeClockStatus{ color:#7D6F5F; }
 </style>
 </head>
 <body>
 
+<!-- ============ Station flow (Dec 2): Start → Sign in → Clock in / Launch station ============
+     No PINs: everyone signs in as themselves with Google (an email code is the fallback). -->
 <div id="idleScreen" class="sp-look">
   <img class="logo" src="logo.jpg" alt="Roll-In Shawarma">
   <h1>Roll-In Shawarma</h1>
@@ -1091,24 +1106,47 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
   <button type="button" id="startStationBtn">Tap to continue</button>
 </div>
 
-<div id="mainMenuScreen" class="hidden sp-look">
+<div id="signInScreen" class="sp-look hidden">
+  <img class="st-sketch" src="sk-rail.png" alt="">
+  <h1>Sign in</h1>
+  <p class="login-hint">Use your work Google account. Anyone on the staff list can use the station.</p>
+  <div id="signInMsg" role="status"></div>
+  <button type="button" class="g-btn" id="signInGoogleBtn"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button>
+  <button type="button" class="pin-alt" id="signInEmailLink">No Google? Get a code by email</button>
+  <div id="signInEmail" class="si-email hidden">
+    <div id="siEmailStep" class="si-step">
+      <input type="email" id="siEmailInput" placeholder="you@example.com" autocomplete="email" aria-label="Work email">
+      <button type="button" class="si-go" id="siSendBtn">Send code</button>
+    </div>
+    <div id="siCodeStep" class="si-step hidden">
+      <input type="text" id="siCodeInput" placeholder="Code from the email" inputmode="numeric" maxlength="12" aria-label="Code from the email">
+      <button type="button" class="si-go" id="siVerifyBtn">Sign in</button>
+      <button type="button" class="pin-alt" id="siOtherEmail">Use a different email</button>
+    </div>
+  </div>
+  <button type="button" class="st-back" id="signInBackBtn">&larr; Back</button>
+</div>
+
+<div id="mainMenuScreen" class="sp-look hidden">
   <h1 class="st-menu-h">Staff station</h1>
+  <p class="st-status" id="stStatus">&nbsp;</p>
   <div class="st-tiles">
-    <button type="button" class="st-tile" id="menuClockInBtn">
+    <button type="button" class="st-tile" id="stClockBtn">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-      <b>Clock in</b><small>Start or end your shift</small>
+      <b>Clock in / out</b><small>With your clock-in PIN</small>
     </button>
-    <button type="button" class="st-tile st-tile-dark" id="menuKitchenBtn">
+    <button type="button" class="st-tile st-tile-dark" id="stLaunchBtn">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-2 1-3 1.5-4 .5 1.5 1.5 2 2.5 2C12 7 11 5 12 3z"/><path d="M6 21h12"/></svg>
       <b>Launch station</b><small>Open the kitchen board</small>
     </button>
   </div>
-  <button type="button" id="mainMenuBackBtn">&#128274; Lock</button>
-</div>
+  <button type="button" class="st-back" id="stLockBtn">&#128274; Lock</button>
 </div>
 
-<div id="employeePinScreen" class="hidden sp-look">
-  <h1>Enter Your PIN</h1>
+<!-- Clock in / out: each person's own employee PIN (the only PIN left on the station) -->
+<div id="employeePinScreen" class="sp-look hidden">
+  <h1>Enter your PIN</h1>
+  <p class="login-hint">Your 4-digit clock-in PIN.</p>
   <div id="empPinDots">
     <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
   </div>
@@ -1125,67 +1163,18 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
     <button type="button" class="pin-key" data-empdigit="9">9</button>
     <div></div>
     <button type="button" class="pin-key" data-empdigit="0">0</button>
-    <button type="button" class="pin-key wide" id="empPinBackspace">&larr;</button>
+    <button type="button" class="pin-key wide" id="empPinBackspace" aria-label="Delete">&larr;</button>
   </div>
-  <button type="button" id="employeePinCancelBtn">&larr; Back</button>
+  <button type="button" class="st-back" id="employeePinCancelBtn">&larr; Back</button>
 </div>
 
-<div id="employeeClockScreen" class="hidden sp-look">
+<div id="employeeClockScreen" class="sp-look hidden">
   <h1 id="employeeClockGreeting">&mdash;</h1>
   <div id="employeeClockStatus">&mdash;</div>
   <div id="employeeClockMsg"></div>
-  <button type="button" class="station-clock-btn" id="stationClockInBtn">Clock In</button>
-  <button type="button" class="station-clock-btn hidden" id="stationClockOutBtn">Clock Out</button>
-  <button type="button" id="employeeExitBtn">Exit</button>
-</div>
-
-<div id="kitchenLoginScreen" class="hidden sp-look">
-  <img class="st-sketch" src="sk-rail.png" alt="">
-  <h1>Sign in to the station</h1>
-  <p class="login-hint">One staff member signs in here once per tablet. After that, anyone on shift can unlock it with Google.</p>
-  <div id="kitchenLoginMsg"></div>
-  <button type="button" class="g-btn" id="kitchenGoogleBtn"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button>
-  <div class="g-or" id="kitchenEmailOr"><span>or get a code by email</span></div>
-  <div id="kitchenEmailStep">
-    <input type="email" id="kitchenEmailInput" placeholder="you@example.com" autocomplete="email">
-    <button type="button" id="kitchenSendCodeBtn">Send Code</button>
-  </div>
-  <div id="kitchenCodeStep" class="hidden">
-    <input type="text" id="kitchenCodeInput" placeholder="Enter the code" inputmode="numeric" maxlength="12">
-    <button type="button" id="kitchenVerifyCodeBtn">Verify &amp; Sign In</button>
-    <button type="button" id="kitchenBackToEmailBtn">Use a different email</button>
-  </div>
-  <button type="button" id="kitchenLoginBackBtn">&larr; Back</button>
-</div>
-
-<div id="pinScreen" class="hidden sp-look">
-  <img class="st-sketch" src="sk-rail.png" alt="">
-  <h1>Unlock the station</h1>
-  <p class="login-hint">Sign in with your work Google account. Anyone on the staff list can use the station.</p>
-  <div id="pinGoogleMsg"></div>
-  <button type="button" class="g-btn" id="pinGoogleBtn"><svg class="g-logo" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>Continue with Google</span></button>
-  <button type="button" class="pin-alt" id="pinShowPadBtn" aria-expanded="false">Use the kitchen PIN instead</button>
-  <div class="pin-padwrap hidden" id="pinPadWrap">
-  <div id="pinDots">
-    <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
-  </div>
-  <div id="pinError"></div>
-  <div class="pin-pad">
-    <button type="button" class="pin-key" data-digit="1">1</button>
-    <button type="button" class="pin-key" data-digit="2">2</button>
-    <button type="button" class="pin-key" data-digit="3">3</button>
-    <button type="button" class="pin-key" data-digit="4">4</button>
-    <button type="button" class="pin-key" data-digit="5">5</button>
-    <button type="button" class="pin-key" data-digit="6">6</button>
-    <button type="button" class="pin-key" data-digit="7">7</button>
-    <button type="button" class="pin-key" data-digit="8">8</button>
-    <button type="button" class="pin-key" data-digit="9">9</button>
-    <div></div>
-    <button type="button" class="pin-key" data-digit="0">0</button>
-    <button type="button" class="pin-key wide" id="pinBackspace">&larr;</button>
-  </div>
-  </div>
-  <button type="button" id="kdsBackToMenuBtn">&larr; Back</button>
+  <button type="button" class="station-clock-btn" id="stationClockInBtn">Clock in</button>
+  <button type="button" class="station-clock-btn hidden" id="stationClockOutBtn">Clock out</button>
+  <button type="button" class="st-back" id="employeeExitBtn">Done</button>
 </div>
 
 <!-- No access: signed in, but not on the staff list. Only this shows. -->
@@ -1198,14 +1187,6 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
   <p class="na-p">Contact Roll-In Shawarma staff to get access.</p>
   <p class="na-who" id="stNaWho"></p>
   <button type="button" class="na-btn" id="stNaSwitch">Use a different account</button>
-</div>
-
-<div id="stationChoiceScreen" class="hidden sp-look">
-  <button type="button" class="menu-choice-btn" id="chooseMainStationBtn">Main Station</button>
-  <button type="button" class="menu-choice-btn" id="chooseSubStationBtn">Sub Station</button>
-  <button type="button" class="menu-choice-btn hidden" id="chooseLunchBtn">Corporate Lunch</button>
-  <button type="button" class="menu-choice-btn cal-btn hidden" id="chooseCalBtn">Event board</button>
-  <button type="button" id="stationChoiceBackBtn">&larr; Back to menu</button>
 </div>
 
 <!-- Pause / resume online orders from the kitchen (online-pause.sql) -->
@@ -2041,249 +2022,155 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
     };
   })();
 
-  // ---------------- Outer flow: idle -> menu -> clock-in / kitchen ----------------
+  // ---------------- Station flow (Dec 2) ----------------
+  // Start → Tap to continue → Sign in (Google, or an email code) → two tiles:
+  //   Clock in / out  (each person's own employee PIN)
+  //   Launch station  (the Main board; Sub, Door, Event and Lunch are tabs on it)
+  // No PIN to open the kitchen. Signed in = unlocked. Lock (on the tiles or any
+  // board) signs the tablet out and goes back to Start, so the next person signs in.
   (function(){
-    var idleScreen = document.getElementById('idleScreen');
-    var mainMenuScreen = document.getElementById('mainMenuScreen');
-    var employeePinScreen = document.getElementById('employeePinScreen');
-    var employeeClockScreen = document.getElementById('employeeClockScreen');
-    var pinScreen = document.getElementById('pinScreen');
+    function $(id){ return document.getElementById(id); }
+    var idleScreen = $('idleScreen'), signInScreen = $('signInScreen'), mainMenuScreen = $('mainMenuScreen'),
+        employeePinScreen = $('employeePinScreen'), employeeClockScreen = $('employeeClockScreen'), noAccess = $('stNoAccess');
+    var SCREENS = [idleScreen, signInScreen, mainMenuScreen, employeePinScreen, employeeClockScreen, noAccess];
+    function showOnly(screen){ SCREENS.forEach(function(s){ s.classList.toggle('hidden', s !== screen); }); }
+    window.stShowOnly = showOnly;
+    function msg(text, kind){ var el = $('signInMsg'); el.textContent = text || ''; el.className = kind || ''; }
+    function setUnlocked(on){ try { if (on) sessionStorage.setItem('kdsUnlocked', '1'); else sessionStorage.removeItem('kdsUnlocked'); } catch(e){} }
 
-    function showOnly(screen){
-      [idleScreen, mainMenuScreen, employeePinScreen, employeeClockScreen, pinScreen, document.getElementById('kitchenLoginScreen'), document.getElementById('stNoAccess'), document.getElementById('stationChoiceScreen')].forEach(function(s){
-        s.classList.toggle('hidden', s !== screen);
+    // ---- who's signed in: must be on the staff list ----
+    function confirmStaff(){
+      return sb.rpc('claim_employee_record').then(function(res){
+        if (res.error && !/permission|not authorized|jwt|denied/i.test(res.error.message || '')) throw res.error;
+        if (res.error || !res.data || !res.data.id) { showNoAccess(); return null; }
+        return res.data;
       });
     }
+    function openMenu(emp){
+      setUnlocked(true);
+      if (window.refreshLunchVisibility) window.refreshLunchVisibility(true);
+      showOnly(mainMenuScreen);
+    }
 
-    // Dec 2 flow: Tap to continue → sign in (first time) or unlock → Clock in / Launch station.
+    // Tap to continue: signed in already → tiles; otherwise → Sign in.
     function gate(){
       sb.auth.getSession().then(function(res){
-        if (!(res.data && res.data.session)) { showOnly(document.getElementById('kitchenLoginScreen')); return; }
-        proceedToKitchenPinOrBoard();
-      }, function(){ showOnly(document.getElementById('kitchenLoginScreen')); });
+        if (!(res.data && res.data.session)) { openSignIn(); return; }
+        confirmStaff().then(function(emp){ if (emp) openMenu(emp); }, function(){ openSignIn('Couldn’t check your account. Try again.'); });
+      }, function(){ openSignIn(); });
     }
-    window.__stGate = gate;
-    document.getElementById('startStationBtn').addEventListener('click', function(){
-      if (window.initKdsAudio) window.initKdsAudio();
-      gate();
-    });
-
-    document.getElementById('mainMenuBackBtn').addEventListener('click', function(){
-      // Lock: the next person signs in again.
-      try { sessionStorage.removeItem('kdsUnlocked'); } catch(e){}
-      showOnly(idleScreen);
-    });
-
-    document.getElementById('kdsBackToMenuBtn').addEventListener('click', function(){
-      // Deliberately does NOT touch sessionStorage's kdsUnlocked flag --
-      // stepping back to the outer menu isn't the same as locking the
-      // board, so a return trip to Kitchen Mode should still skip the
-      // PIN if it was already entered this session.
-      showOnly(idleScreen);
-    });
-
-    function proceedToKitchenPinOrBoard(){
-      var alreadyUnlocked = false;
-      try { alreadyUnlocked = sessionStorage.getItem('kdsUnlocked') === '1'; } catch(e){}
-      if (alreadyUnlocked) {
-        // Signed in and unlocked: the two tiles (Clock in / Launch station).
-        showOnly(mainMenuScreen);
-        if (window.refreshLunchVisibility) window.refreshLunchVisibility(true);
-      } else {
-        showOnly(pinScreen);
-        if (window.__kdsShowPad) window.__kdsShowPad(false);
-      }
+    function openSignIn(err){
+      msg(err || '', err ? 'error' : '');
+      $('signInGoogleBtn').disabled = false;
+      $('signInEmail').classList.add('hidden'); $('signInEmailLink').classList.remove('hidden');
+      showOnly(signInScreen);
     }
+    $('startStationBtn').addEventListener('click', function(){ if (window.initKdsAudio) window.initKdsAudio(); gate(); });
+    $('signInBackBtn').addEventListener('click', function(){ showOnly(idleScreen); });
 
-    // Launch station: straight to the Main board (Sub, Event and Lunch are tabs on it).
-    document.getElementById('menuKitchenBtn').addEventListener('click', function(){
+    // Lock: sign the tablet out, stop any board, back to Start.
+    window.stLock = function(){
+      setUnlocked(false);
+      ['stopKdsBoard', 'stopFryerBoard', 'stopDoorBoard', 'stopCalBoard', 'stopLunchBoard'].forEach(function(f){ if (window[f]) try { window[f](); } catch(e){} });
+      ['board', 'fryerBoard', 'doorBoard', 'calBoard', 'lunchBoard'].forEach(function(id){ var b = $(id); if (b) b.classList.add('hidden'); });
+      sb.auth.signOut().catch(function(){});
+      showOnly(idleScreen);
+    };
+    $('stLockBtn').addEventListener('click', window.stLock);
+    $('stLaunchBtn').addEventListener('click', function(){
       var ok = false; try { ok = sessionStorage.getItem('kdsUnlocked') === '1'; } catch(e){}
       if (!ok) { gate(); return; }
       showOnly(null);
-      document.getElementById('chooseMainStationBtn').click();
+      if (window.stLaunch) window.stLaunch();
     });
 
-    // ---- Kitchen login (email + code) ----
-    // Home-screen "Add to Home Screen" PWAs are frequently suspended
-    // or fully reloaded by the OS when the user switches away (e.g.
-    // to their Mail app to read the code) -- a plain JS variable
-    // would silently reset to empty in that case, causing verifyOtp
-    // to be called with the wrong (blank) email paired against the
-    // real code, which Supabase correctly reports as an invalid/
-    // expired token even though the code itself was fine. Persisting
-    // to sessionStorage survives that reload.
-    var kitchenPendingEmail = '';
-    try { kitchenPendingEmail = sessionStorage.getItem('kitchenPendingEmail') || ''; } catch(e){}
-
-    function showKitchenLoginMsg(text, kind){
-      var el = document.getElementById('kitchenLoginMsg');
-      el.textContent = text;
-      el.className = kind || '';
-    }
-
-    // If a send was already in progress before a reload, jump
-    // straight back to the code-entry step instead of making the
-    // user start over from typing their email again.
-    if (kitchenPendingEmail) {
-      document.getElementById('kitchenEmailStep').classList.add('hidden');
-      document.getElementById('kitchenCodeStep').classList.remove('hidden');
-    }
-
-    document.getElementById('kitchenSendCodeBtn').addEventListener('click', function(){
-      var email = document.getElementById('kitchenEmailInput').value.trim();
-      if (!email) { showKitchenLoginMsg('Enter your email first.', 'error'); return; }
-      showKitchenLoginMsg('', '');
-      var btn = this; btn.disabled = true; btn.textContent = 'Sending...';
-      sb.auth.signInWithOtp({ email: email }).then(function(res){
-        btn.disabled = false; btn.textContent = 'Send Code';
-        if (res.error) { showKitchenLoginMsg(res.error.message, 'error'); return; }
-        kitchenPendingEmail = email;
-        try { sessionStorage.setItem('kitchenPendingEmail', email); } catch(e){}
-        document.getElementById('kitchenEmailStep').classList.add('hidden');
-        document.getElementById('kitchenCodeStep').classList.remove('hidden');
-        showKitchenLoginMsg('Code sent to ' + email + '.', 'ok');
-      });
-    });
-
-    document.getElementById('kitchenBackToEmailBtn').addEventListener('click', function(){
-      kitchenPendingEmail = '';
-      try { sessionStorage.removeItem('kitchenPendingEmail'); } catch(e){}
-      document.getElementById('kitchenCodeStep').classList.add('hidden');
-      document.getElementById('kitchenEmailStep').classList.remove('hidden');
-      showKitchenLoginMsg('', '');
-    });
-
-    document.getElementById('kitchenVerifyCodeBtn').addEventListener('click', function(){
-      var code = document.getElementById('kitchenCodeInput').value.trim();
-      if (!code) { showKitchenLoginMsg('Enter the code from your email.', 'error'); return; }
-      if (!kitchenPendingEmail) { showKitchenLoginMsg('Session was reset -- please request a new code.', 'error'); return; }
-      var btn = this; btn.disabled = true; btn.textContent = 'Verifying...';
-      sb.auth.verifyOtp({ email: kitchenPendingEmail, token: code, type: 'email' }).then(function(res){
-        btn.disabled = false; btn.textContent = 'Verify & Sign In';
-        if (res.error) { showKitchenLoginMsg(res.error.message, 'error'); return; }
-        try { sessionStorage.removeItem('kitchenPendingEmail'); } catch(e){}
-        // Signing in with Supabase auth isn't the same as being staff --
-        // this confirms the account is actually a registered employee
-        // before granting kitchen access, same safeguard staff.html uses.
-        sb.rpc('claim_employee_record').then(function(claimRes){
-          if (claimRes.error || !claimRes.data || !claimRes.data.id) { stNoAccess(); return; }
-          document.getElementById('kitchenCodeInput').value = '';
-          proceedToKitchenPinOrBoard();
-        });
-      });
-    });
-
-    // ---- No access (Dec 2): signed in, but not on the staff list ----
-    // Only the spinning shawarma and who to contact; the account is signed out.
-    function stNoAccess(){
+    // ---- No access: signed in, but not on the staff list ----
+    function showNoAccess(){
       sb.auth.getSession().then(function(r){
         var em = r && r.data && r.data.session && r.data.session.user && r.data.session.user.email;
-        document.getElementById('stNaWho').textContent = em ? 'Signed in as ' + em : '';
+        $('stNaWho').textContent = em ? 'Signed in as ' + em : '';
       }).catch(function(){}).then(function(){ sb.auth.signOut(); });
-      try { sessionStorage.removeItem('kdsUnlocked'); } catch(e){}
-      var v = document.getElementById('stNaCone');
-      if (v && !v.src) { v.addEventListener('loadeddata', function(){ document.getElementById('stNaStage').classList.add('has-cone'); }); v.src = v.getAttribute('data-src'); try { v.play(); } catch(e){} }
-      showOnly(document.getElementById('stNoAccess'));
+      setUnlocked(false);
+      var v = $('stNaCone');
+      if (v && !v.src) { v.addEventListener('loadeddata', function(){ $('stNaStage').classList.add('has-cone'); }); v.src = v.getAttribute('data-src'); try { v.play(); } catch(e){} }
+      showOnly(noAccess);
     }
-    document.getElementById('stNaSwitch').addEventListener('click', function(){
-      gMsg('kitchenLoginMsg', '', '');
-      showOnly(document.getElementById('kitchenLoginScreen'));
-    });
+    $('stNaSwitch').addEventListener('click', function(){ openSignIn(); });
 
-    // ---- Google sign-in (Dec 2) ----
-    // "signin": first sign-in on this device (instead of the email code).
-    // "unlock": opens the kitchen without the PIN. Picking the account each time
-    // means whoever is on shift signs in as themselves. On return, the account
-    // must be on the staff list (claim_employee_record), same as the email code.
+    // ---- Google ----
     var G_KEY = 'kdsGoogle';
-    function gMsg(id, text, kind){ var el = document.getElementById(id); if (el) { el.textContent = text || ''; el.className = kind || ''; } }
-    function googleGo(mode, btn, msgId){
-      btn.disabled = true; gMsg(msgId, '', '');
-      try { sessionStorage.setItem(G_KEY, mode + '|' + Date.now()); } catch(e){}
-      var base = 'https://njcmcaoyzujijiyfardx.supabase.co';
+    $('signInGoogleBtn').addEventListener('click', function(){
+      var btn = this; btn.disabled = true; msg('', '');
+      try { sessionStorage.setItem(G_KEY, String(Date.now())); } catch(e){}
       var go = function(){
         return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' }, skipBrowserRedirect: true } }).then(function(res){
           if (res && res.error) throw res.error;
           if (res && res.data && res.data.url) location.assign(res.data.url);
         });
       };
-      fetch(base + '/auth/v1/settings', { headers: { apikey: 'sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_' } }).then(function(r){ return r.ok ? r.json() : null; }, function(){ return null; }).then(function(st){
+      fetch('https://njcmcaoyzujijiyfardx.supabase.co/auth/v1/settings', { headers: { apikey: 'sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_' } }).then(function(r){ return r.ok ? r.json() : null; }, function(){ return null; }).then(function(st){
         if (st && st.external && st.external.google === false) throw { message: 'provider is not enabled' };
         return go();
       }).catch(function(err){
         btn.disabled = false;
         try { sessionStorage.removeItem(G_KEY); } catch(e){}
-        var m = (err && err.message) || '';
-        gMsg(msgId, /provider is not enabled|Unsupported provider/i.test(m) ? 'Google sign-in isn’t switched on yet. Use the ' + (mode === 'unlock' ? 'kitchen PIN' : 'email code') + ' for now.' : 'Couldn’t reach Google. Try again.', 'error');
-        if (mode === 'unlock') showPad(true);
+        msg(/provider is not enabled|Unsupported provider/i.test((err && err.message) || '') ? 'Google sign-in isn’t switched on yet. Use an email code for now.' : 'Couldn’t reach Google. Try again.', 'error');
       });
-    }
-    function showPad(open){
-      var w = document.getElementById('pinPadWrap'), b = document.getElementById('pinShowPadBtn');
-      w.classList.toggle('hidden', !open); b.classList.toggle('hidden', open); b.setAttribute('aria-expanded', open ? 'true' : 'false');
-    }
-    window.__kdsShowPad = showPad;
-    document.getElementById('kitchenGoogleBtn').addEventListener('click', function(){ googleGo('signin', this, 'kitchenLoginMsg'); });
-    document.getElementById('pinGoogleBtn').addEventListener('click', function(){ window.initKdsAudio && window.initKdsAudio(); googleGo('unlock', this, 'pinGoogleMsg'); });
-    document.getElementById('pinShowPadBtn').addEventListener('click', function(){ showPad(true); });
+    });
     // Back from Google
     (function(){
-      var flag = null; try { flag = sessionStorage.getItem(G_KEY); sessionStorage.removeItem(G_KEY); } catch(e){}
-      if (!flag) return;
-      var mode = flag.split('|')[0], at = +flag.split('|')[1] || 0;
-      if (Date.now() - at > 10 * 60 * 1000) return;              // stale: ignore
-      var screen = mode === 'unlock' ? pinScreen : document.getElementById('kitchenLoginScreen'), msgId = mode === 'unlock' ? 'pinGoogleMsg' : 'kitchenLoginMsg';
+      var at = null; try { at = sessionStorage.getItem(G_KEY); sessionStorage.removeItem(G_KEY); } catch(e){}
+      if (!at || Date.now() - (+at || 0) > 10 * 60 * 1000) return;
       var q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ''));
       var err = q.get('error_description') || h.get('error_description');
-      // Tidy the address bar only after supabase-js has read the sign-in from it.
       function tidy(){ try { if (location.hash || location.search) history.replaceState(null, '', location.pathname); } catch(e){} }
-      showOnly(screen);
-      if (err) { tidy(); gMsg(msgId, /denied|cancel/i.test(err + (q.get('error') || h.get('error') || '')) ? 'Google sign-in was cancelled.' : 'Google sign-in didn’t work: ' + err.replace(/\+/g, ' '), 'error'); return; }
-      gMsg(msgId, 'Checking you’re on the staff list…', 'ok');
+      showOnly(signInScreen);
+      if (err) { tidy(); msg(/denied|cancel/i.test(err + (q.get('error') || h.get('error') || '')) ? 'Google sign-in was cancelled.' : 'Google sign-in didn’t work: ' + err.replace(/\+/g, ' '), 'error'); return; }
+      msg('Checking you’re on the staff list…', 'ok');
       sb.auth.getSession().then(function(res){
         tidy();
-        if (!(res.data && res.data.session)) { showOnly(document.getElementById('kitchenLoginScreen')); gMsg('kitchenLoginMsg', 'Google sign-in didn’t finish. Try again.', 'error'); return; }
-        return sb.rpc('claim_employee_record').then(function(claimRes){
-          if (claimRes.error || !claimRes.data || !claimRes.data.id) { stNoAccess(); return; }
-          gMsg(msgId, '', '');
-          // Signing in with Google is the check, so no PIN after it.
-          try { sessionStorage.setItem('kdsUnlocked', '1'); } catch(e){}
-          proceedToKitchenPinOrBoard();
-        });
-      }).catch(function(){ gMsg(msgId, 'Couldn’t check your account. Try again.', 'error'); });
+        if (!(res.data && res.data.session)) { msg('Google sign-in didn’t finish. Try again.', 'error'); return; }
+        return confirmStaff().then(function(emp){ if (emp) { msg('', ''); openMenu(emp); } });
+      }).catch(function(){ msg('Couldn’t check your account. Try again.', 'error'); });
     })();
 
-    document.getElementById('kitchenLoginBackBtn').addEventListener('click', function(){
-      showOnly(idleScreen);
+    // ---- Email code (fallback) ----
+    var pendingEmail = ''; try { pendingEmail = sessionStorage.getItem('kitchenPendingEmail') || ''; } catch(e){}
+    function emailStep(code){ $('siEmailStep').classList.toggle('hidden', code); $('siCodeStep').classList.toggle('hidden', !code); }
+    $('signInEmailLink').addEventListener('click', function(){ $('signInEmail').classList.remove('hidden'); this.classList.add('hidden'); emailStep(!!pendingEmail); });
+    $('siSendBtn').addEventListener('click', function(){
+      var email = $('siEmailInput').value.trim(); if (!email) { msg('Enter your work email first.', 'error'); return; }
+      var btn = this; btn.disabled = true; msg('', '');
+      sb.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false } }).then(function(res){
+        btn.disabled = false;
+        if (res.error) { msg(res.error.message, 'error'); return; }
+        pendingEmail = email; try { sessionStorage.setItem('kitchenPendingEmail', email); } catch(e){}
+        emailStep(true); msg('Code sent to ' + email + '.', 'ok');
+      });
+    });
+    $('siOtherEmail').addEventListener('click', function(){ pendingEmail = ''; try { sessionStorage.removeItem('kitchenPendingEmail'); } catch(e){} emailStep(false); msg('', ''); });
+    $('siVerifyBtn').addEventListener('click', function(){
+      var code = $('siCodeInput').value.trim(); if (!code) { msg('Enter the code from the email.', 'error'); return; }
+      if (!pendingEmail) { msg('Ask for a new code.', 'error'); emailStep(false); return; }
+      var btn = this; btn.disabled = true;
+      sb.auth.verifyOtp({ email: pendingEmail, token: code, type: 'email' }).then(function(res){
+        btn.disabled = false;
+        if (res.error) { msg(res.error.message, 'error'); return; }
+        try { sessionStorage.removeItem('kitchenPendingEmail'); } catch(e){} pendingEmail = ''; $('siCodeInput').value = '';
+        confirmStaff().then(function(emp){ if (emp) { msg('', ''); openMenu(emp); } }, function(){ msg('Couldn’t check your account. Try again.', 'error'); });
+      });
     });
 
-    // ---- Employee clock-in PIN entry ----
+    // ---------------- Clock in / out (employee PIN) ----------------
     var empEntered = '';
     var empPinDots = document.querySelectorAll('#empPinDots .pin-dot');
-    var empErrorEl = document.getElementById('empPinError');
+    var empErrorEl = $('empPinError');
     var currentStationEmployee = null; // { employee_id, name, currently_clocked_in }
-
-    function renderEmpDots(){
-      empPinDots.forEach(function(d, i){ d.classList.toggle('filled', i < empEntered.length); });
-    }
-
-    function clearEmpDots(){
-      empEntered = '';
-      renderEmpDots();
-    }
-
-    function resetEmpPinEntry(){
-      clearEmpDots();
-      empErrorEl.textContent = '';
-    }
-
-    document.getElementById('menuClockInBtn').addEventListener('click', function(){
-      resetEmpPinEntry();
-      showOnly(employeePinScreen);
-    });
-    document.getElementById('employeePinCancelBtn').addEventListener('click', function(){
-      showOnly(mainMenuScreen);
-    });
+    function renderEmpDots(){ empPinDots.forEach(function(d, i){ d.classList.toggle('filled', i < empEntered.length); }); }
+    function clearEmpDots(){ empEntered = ''; renderEmpDots(); }
+    function resetEmpPinEntry(){ clearEmpDots(); empErrorEl.textContent = ''; }
+    $('stClockBtn').addEventListener('click', function(){ resetEmpPinEntry(); showOnly(employeePinScreen); });
+    $('employeePinCancelBtn').addEventListener('click', function(){ showOnly(mainMenuScreen); });
 
     // Clock-in locks for everyone after 10 wrong PINs in a row, until a
     // manager resets it in the staff portal (Home screen).
@@ -2342,7 +2229,7 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
 
     // ---- Employee clock in/out screen ----
     function showEmployeeClockScreen(){
-      document.getElementById('employeeClockGreeting').textContent = 'Hi, ' + currentStationEmployee.name;
+      $('employeeClockGreeting').textContent = 'Hi, ' + currentStationEmployee.name;
       document.getElementById('employeeClockMsg').textContent = '';
       refreshEmployeeClockUI();
       showOnly(employeeClockScreen);
@@ -2392,84 +2279,25 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
       });
     });
 
-    document.getElementById('employeeExitBtn').addEventListener('click', function(){
+    $('employeeExitBtn').addEventListener('click', function(){
       empEntered = '';
       currentStationEmployee = null;
-      showOnly(mainMenuScreen);   // still unlocked: back to the two tiles
+      showOnly(mainMenuScreen);
     });
   })();
-
-  // ---------------- PIN gate ----------------
+  // ---------------- Boards (Dec 2: no kitchen PIN) ----------------
+  // Launch station opens the Main board; every Lock button runs window.stLock()
+  // (signs the tablet out and goes back to Start, see the station flow script).
   (function(){
-    var pinScreen = document.getElementById('pinScreen');
     var board = document.getElementById('board');
-    var dots = document.querySelectorAll('#pinDots .pin-dot');
-    var errorEl = document.getElementById('pinError');
-    var entered = '';
-
-    function renderDots(){
-      dots.forEach(function(d, i){ d.classList.toggle('filled', i < entered.length); });
-    }
-
-    function tryUnlock(){
-      sb.rpc('verify_kds_pin', { p_pin: entered }).then(function(res){
-        if (res.data === true) {
-          try { sessionStorage.setItem('kdsUnlocked', '1'); } catch(e){}
-          unlockBoard();
-        } else {
-          errorEl.textContent = 'Incorrect PIN';
-          entered = '';
-          renderDots();
-          setTimeout(function(){ errorEl.textContent = ''; }, 1500);
-        }
-      });
-    }
-
-    document.querySelectorAll('.pin-key[data-digit]').forEach(function(btn){
-      btn.addEventListener('click', function(){
-        window.initKdsAudio();
-        if (entered.length >= 4) return;
-        entered += btn.getAttribute('data-digit');
-        renderDots();
-        if (entered.length === 4) tryUnlock();
-      });
-    });
-    document.getElementById('pinBackspace').addEventListener('click', function(){
-      entered = entered.slice(0, -1);
-      renderDots();
-    });
-
-    function unlockBoard(){
-      if (window.refreshLunchVisibility) window.refreshLunchVisibility(true);
-      pinScreen.classList.add('hidden');
-      // Dec 2: no Main/Sub choice any more; the two tiles come next.
-      document.getElementById('mainMenuScreen').classList.remove('hidden');
-    }
-
-    document.getElementById('chooseMainStationBtn').addEventListener('click', function(){
-      window.initKdsAudio();
+    window.stLaunch = function(){
+      if (window.initKdsAudio) window.initKdsAudio();
       if (window.__kdsLoadViewSettings) window.__kdsLoadViewSettings();
-      document.getElementById('stationChoiceScreen').classList.add('hidden');
       board.classList.remove('hidden');
       window.startKdsBoard();
       if (window.refreshTruckLoc) window.refreshTruckLoc();
-    });
-    document.getElementById('chooseSubStationBtn').addEventListener('click', function(){
-      window.initKdsAudio();
-      document.getElementById('stationChoiceScreen').classList.add('hidden');
-      document.getElementById('fryerBoard').classList.remove('hidden');
-      window.startFryerBoard();
-    });
-    document.getElementById('stationChoiceBackBtn').addEventListener('click', function(){
-      // Deliberately does NOT clear kdsUnlocked -- backing out to the
-      // outer menu from here is a navigation step, not a security
-      // lock, so the PIN shouldn't need re-entering to come back.
-      document.getElementById('stationChoiceScreen').classList.add('hidden');
-      document.getElementById('idleScreen').classList.remove('hidden');
-      document.getElementById('mainMenuScreen').classList.add('hidden');
-      document.getElementById('employeePinScreen').classList.add('hidden');
-      document.getElementById('employeeClockScreen').classList.add('hidden');
-    });
+    };
+    function lock(){ if (window.stLock) window.stLock(); }
 
     document.getElementById('switchToFryerBtn').addEventListener('click', function(){
       if (window.stopKdsBoard) window.stopKdsBoard();
@@ -2485,14 +2313,7 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
       if (window.refreshTruckLoc) window.refreshTruckLoc();
     });
 
-    document.getElementById('lockBtn').addEventListener('click', function(){
-      try { sessionStorage.removeItem('kdsUnlocked'); } catch(e){}
-      board.classList.add('hidden');
-      pinScreen.classList.remove('hidden'); if (window.__kdsShowPad) window.__kdsShowPad(false);
-      entered = '';
-      renderDots();
-      if (window.stopKdsBoard) window.stopKdsBoard();
-    });
+    document.getElementById('lockBtn').addEventListener('click', lock);
 
     // ---- Main board: Items view <-> Tickets view ----
     // Remembered on this screen; the staff portal sets the default.
@@ -2538,12 +2359,7 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
       document.getElementById('doorBoard').classList.add('hidden');
       board.classList.remove('hidden'); window.startKdsBoard(); if (window.refreshTruckLoc) window.refreshTruckLoc();
     });
-    document.getElementById('doorLockBtn').addEventListener('click', function(){
-      try { sessionStorage.removeItem('kdsUnlocked'); } catch(e){}
-      if (window.stopDoorBoard) window.stopDoorBoard();
-      document.getElementById('doorBoard').classList.add('hidden');
-      pinScreen.classList.remove('hidden'); if (window.__kdsShowPad) window.__kdsShowPad(false); entered = ''; renderDots();
-    });
+    document.getElementById('doorLockBtn').addEventListener('click', lock);
 
     // ---- Event board navigation ----
     function showCal(){
@@ -2557,11 +2373,6 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
       window.startCalBoard();
     }
     function leaveCal(){ if (window.stopCalBoard) window.stopCalBoard(); document.getElementById('calBoard').classList.add('hidden'); }
-    document.getElementById('chooseCalBtn').addEventListener('click', function(){
-      window.initKdsAudio();
-      document.getElementById('stationChoiceScreen').classList.add('hidden');
-      showCal();
-    });
     document.getElementById('switchToCalBtn').addEventListener('click', showCal);
     document.getElementById('fryerToCalBtn').addEventListener('click', showCal);
     document.getElementById('calToMainBtn').addEventListener('click', function(){
@@ -2570,13 +2381,7 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
     document.getElementById('calToFryerBtn').addEventListener('click', function(){
       leaveCal(); document.getElementById('fryerBoard').classList.remove('hidden'); window.startFryerBoard();
     });
-    document.getElementById('calLockBtn').addEventListener('click', function(){
-      try { sessionStorage.removeItem('kdsUnlocked'); } catch(e){}
-      leaveCal();
-      pinScreen.classList.remove('hidden'); if (window.__kdsShowPad) window.__kdsShowPad(false);
-      entered = '';
-      renderDots();
-    });
+    document.getElementById('calLockBtn').addEventListener('click', lock);
 
     // ---- Corporate Lunch board navigation ----
     function showLunch(){
@@ -2588,11 +2393,6 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
       window.startLunchBoard();
     }
     function leaveLunch(){ if (window.stopLunchBoard) window.stopLunchBoard(); document.getElementById('lunchBoard').classList.add('hidden'); }
-    document.getElementById('chooseLunchBtn').addEventListener('click', function(){
-      window.initKdsAudio();
-      document.getElementById('stationChoiceScreen').classList.add('hidden');
-      showLunch();
-    });
     document.getElementById('switchToLunchBtn').addEventListener('click', showLunch);
     document.getElementById('fryerToLunchBtn').addEventListener('click', showLunch);
     document.getElementById('lunchToMainBtn').addEventListener('click', function(){
@@ -2601,22 +2401,9 @@ body.kds-light #board .order-card{ box-shadow:0 0 0 1px rgba(42,31,22,.10), 0 6p
     document.getElementById('lunchToFryerBtn').addEventListener('click', function(){
       leaveLunch(); document.getElementById('fryerBoard').classList.remove('hidden'); window.startFryerBoard();
     });
-    document.getElementById('lunchLockBtn').addEventListener('click', function(){
-      try { sessionStorage.removeItem('kdsUnlocked'); } catch(e){}
-      leaveLunch();
-      pinScreen.classList.remove('hidden'); if (window.__kdsShowPad) window.__kdsShowPad(false);
-      entered = '';
-      renderDots();
-    });
+    document.getElementById('lunchLockBtn').addEventListener('click', lock);
 
-    document.getElementById('fryerLockBtn').addEventListener('click', function(){
-      try { sessionStorage.removeItem('kdsUnlocked'); } catch(e){}
-      document.getElementById('fryerBoard').classList.add('hidden');
-      pinScreen.classList.remove('hidden'); if (window.__kdsShowPad) window.__kdsShowPad(false);
-      entered = '';
-      renderDots();
-      if (window.stopFryerBoard) window.stopFryerBoard();
-    });
+    document.getElementById('fryerLockBtn').addEventListener('click', lock);
 
   })();
 
