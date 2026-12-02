@@ -3788,11 +3788,14 @@ html[data-theme="dark"] .na{ background:#17120D; color:#F3E9D8; }
 .na-btn{ margin-top:14px; padding:12px 22px; border-radius:999px; border:1px solid rgba(42,31,22,.25); background:transparent; color:inherit; font:600 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; cursor:pointer; }
 html[data-theme="dark"] .na-btn{ border-color:rgba(243,233,216,.3); }
 .na-btn:hover{ background:rgba(42,31,22,.06); }
+
+/* Never show the phone's own play button on the cone (autoplay can be blocked in Low Power Mode) */
+video::-webkit-media-controls, video::-webkit-media-controls-start-playback-button, video::-webkit-media-controls-overlay-play-button{ display:none !important; -webkit-appearance:none; opacity:0 !important; }
 </style>
 <div id="slLoader" role="status" aria-label="Loading the staff portal">
   <div class="sl-in">
     <div class="sl-stage" id="slStage">
-      <video class="sl-cone" id="slCone" muted autoplay loop playsinline preload="auto" aria-hidden="true" src="loader-cone.mp4?v=1"></video>
+      <video class="sl-cone" id="slCone" muted autoplay loop playsinline disablepictureinpicture disableremoteplayback preload="auto" aria-hidden="true" src="loader-cone.mp4?v=1"></video>
       <img class="sl-logo" src="logo.jpg" alt="">
     </div>
     <p class="sl-name">Roll-In Shawarma<span class="sl-tag">Staff</span></p>
@@ -3805,7 +3808,10 @@ html[data-theme="dark"] .na-btn{ border-color:rgba(243,233,216,.3); }
    needed, or another page was asked for, or 8 s at most. window.slDone() ends it. */
 (function(){
   var d = document.documentElement, t0 = Date.now(), cone = document.getElementById('slCone'), ended = false;
-  if (cone) { cone.addEventListener('loadeddata', function(){ cone.classList.add('on'); document.getElementById('slStage').classList.add('has-cone'); });
+  // Show the cone only once it's really playing; if the phone blocks autoplay, the pulsing logo stays.
+  var whenPlaying = function(v, show){ var done=false; function ok(){ if(done) return; done=true; show(); } v.addEventListener('playing', ok); v.addEventListener('timeupdate', function(){ if (v.currentTime > 0.05) ok(); }); var p = v.play && v.play(); if (p && p.catch) p.catch(function(){}); };
+  window.__coneWhenPlaying = whenPlaying;
+  if (cone) { whenPlaying(cone, function(){ cone.classList.add('on'); document.getElementById('slStage').classList.add('has-cone'); });
     cone.addEventListener('error', function(){ cone.remove(); }); }
   window.slDone = function(){ if (ended) return; ended = true; d.classList.add('sl-done'); setTimeout(function(){ var l = document.getElementById('slLoader'); if (l) l.remove(); }, 500); };
   function vis(id){ var e = document.getElementById(id); return e && !e.classList.contains('hidden'); }
@@ -3824,7 +3830,7 @@ html[data-theme="dark"] .na-btn{ border-color:rgba(243,233,216,.3); }
 <div id="noAccess" class="na hidden" role="alert" aria-live="assertive">
   <div class="na-in">
     <div class="sl-stage na-stage">
-      <video class="sl-cone" muted autoplay loop playsinline preload="none" aria-hidden="true" data-src="loader-cone.mp4?v=1"></video>
+      <video class="sl-cone" muted autoplay loop playsinline disablepictureinpicture disableremoteplayback preload="none" aria-hidden="true" data-src="loader-cone.mp4?v=1"></video>
       <img class="sl-logo" src="logo.jpg" alt="">
     </div>
     <h1 class="na-h">This account doesn’t have access</h1>
@@ -7188,7 +7194,7 @@ html[data-theme="dark"] .na-btn{ border-color:rgba(243,233,216,.3); }
     document.getElementById('loginWrap').classList.add('hidden');
     document.getElementById('app').classList.add('hidden');
     var v = na.querySelector('video');
-    if (v && !v.src) { v.addEventListener('loadeddata', function(){ v.classList.add('on'); v.parentNode.classList.add('has-cone'); }); v.src = v.getAttribute('data-src'); try { v.play(); } catch (e) {} }
+    if (v && !v.src) { v.src = v.getAttribute('data-src'); (window.__coneWhenPlaying || function(){})(v, function(){ v.classList.add('on'); v.parentNode.classList.add('has-cone'); }); }
     na.classList.remove('hidden');
     window.__slNoSession = true;
   }
