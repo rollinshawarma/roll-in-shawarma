@@ -3757,6 +3757,7 @@ button.ms-badge:hover{ border-color:var(--ds-border-strong); }
   transition:opacity .4s ease, visibility 0s linear .4s; }
 html[data-theme="dark"] #slLoader{ background:#17120D; color:#F3E9D8; }
 html.sl-done #slLoader{ opacity:0; visibility:hidden; pointer-events:none; }
+html.sl-again #slLoader{ transition:none; }   /* back from the background: cover at once, no fade-in */
 .sl-in{ display:flex; flex-direction:column; align-items:center; gap:14px; padding:24px; text-align:center; }
 .sl-stage{ position:relative; width:min(200px, 52vw); aspect-ratio:1; }
 .sl-cone{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; opacity:0; transition:opacity .4s;
@@ -3804,29 +3805,55 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   </div>
 </div>
 <script>
-/* Loading screen: stays until the Today board is painted, or the sign-in form is
-   needed, or another page was asked for, or 10 s at most. window.slDone() ends it. */
+/* Loading screen. Covers the page until it has fully settled:
+   - first open: the Today board is drawn, every request has finished, fonts are in
+     and the pictures on screen have loaded (or the sign-in form is needed, or
+     another page was opened), 10 s at most;
+   - reopening the home-screen app after a minute or more away (the phone resumes
+     the old page and Today refreshes in place): the cover comes back as
+     "Refreshing…" until that refresh has landed, 6 s at most.
+   window.slDone() ends it. */
 (function(){
-  var d = document.documentElement, t0 = Date.now(), cone = document.getElementById('slCone'), ended = false;
+  var d = document.documentElement, cone = document.getElementById('slCone'), ended = false, t0 = Date.now(), cap = 10000, resume = false;
   // The cone is an animated image, so it spins even when a phone blocks video (Low Power Mode).
   function coneOn(img, stage){ function on(){ img.classList.add('on'); stage.classList.add('has-cone'); } if (img.complete && img.naturalWidth) on(); else { img.addEventListener('load', on); img.addEventListener('error', function(){ img.remove(); }); } }
   window.__coneOn = coneOn;
   if (cone) coneOn(cone, document.getElementById('slStage'));
   // Count requests in flight so the cover stays until the page has settled.
   var busy = 0, lastBusy = Date.now();
-  if (window.fetch) { var f0 = window.fetch; window.fetch = function(){ if (ended) return f0.apply(this, arguments); busy++; lastBusy = Date.now(); var done = function(){ busy = Math.max(0, busy - 1); lastBusy = Date.now(); }; var pr = f0.apply(this, arguments); pr.then(done, done); return pr; }; }
-  window.slDone = function(){ if (ended) return; ended = true; d.classList.add('sl-done'); setTimeout(function(){ var l = document.getElementById('slLoader'); if (l) l.remove(); }, 500); };
+  if (window.fetch) { var f0 = window.fetch; window.fetch = function(){ busy++; lastBusy = Date.now(); var done = function(){ busy = Math.max(0, busy - 1); lastBusy = Date.now(); }; var pr = f0.apply(this, arguments); pr.then(done, done); return pr; }; }
+  var fontsIn = !(document.fonts && document.fonts.ready);
+  if (!fontsIn) document.fonts.ready.then(function(){ fontsIn = true; }, function(){ fontsIn = true; });
+  function line(t){ var l = document.getElementById('slLine'); if (l) l.textContent = t; }
+  window.slDone = function(){ if (ended) return; ended = true; d.classList.remove('sl-again'); d.classList.add('sl-done'); };
   function vis(id){ var e = document.getElementById(id); return e && !e.classList.contains('hidden'); }
+  function picturesIn(){
+    var h = window.innerHeight, imgs = document.querySelectorAll('#app img');
+    for (var i = 0; i < imgs.length; i++) { var im = imgs[i]; if (im.complete || im.loading === 'lazy') continue; var r = im.getBoundingClientRect(); if (r.width && r.bottom > 0 && r.top < h) return false; }
+    return true;
+  }
+  function settled(){ return busy === 0 && Date.now() - lastBusy > (resume ? 400 : 250) && fontsIn && picturesIn(); }
   function ready(){
     if (window.__slNoSession) return true;
     if (!vis('app')) return false;
-    var line = document.getElementById('slLine'); if (line && line.textContent.charAt(0) === 'C') line.textContent = 'Getting today ready…';
-    if (!vis('panelHome')) return true;                       // opened on another page
+    if (!resume && document.getElementById('slLine').textContent.charAt(0) === 'C') line('Getting today ready…');
+    if (!vis('panelHome')) return settled() || !resume && Date.now() - t0 > 4000;
     if (!(window.__tbReady || window.__tbFailed)) return false;
-    // ...and every other request the page started (team post, checklists, welcome card) has finished.
-    return busy === 0 && Date.now() - lastBusy > 250;
+    return settled();
   }
-  (function tick(){ if (ended) return; if (ready() || Date.now() - t0 > 10000) setTimeout(window.slDone, 80); else setTimeout(tick, 80); })();
+  function tick(){ if (ended) return; if (Date.now() - t0 > 300 && ready() || Date.now() - t0 > cap) setTimeout(window.slDone, 80); else setTimeout(tick, 80); }
+  tick();
+  // Reopened after a while: cover again until the refresh lands.
+  var hiddenAt = null;
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+    var away = hiddenAt === null ? 0 : Date.now() - hiddenAt; hiddenAt = null;
+    if (window.__slAwayMs != null) { away = window.__slAwayMs; window.__slAwayMs = null; }   // tests
+    if (!ended || away < 60000 || !vis('app')) return;
+    resume = true; ended = false; t0 = Date.now(); cap = 6000; line('Refreshing…');
+    d.classList.add('sl-again'); d.classList.remove('sl-done'); tick();
+  });
+  window.addEventListener('pageshow', function(e){ if (e.persisted && ended && vis('app')) { resume = true; ended = false; t0 = Date.now(); cap = 6000; line('Refreshing…'); d.classList.add('sl-again'); d.classList.remove('sl-done'); tick(); } });
 })();
 </script>
 
