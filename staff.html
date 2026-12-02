@@ -7192,8 +7192,27 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     });
   });
 
+  // Sign out (Dec 2): always finishes. The old version waited on Supabase's network
+  // call and did nothing if it was slow, stuck behind a token refresh, or failed.
+  // Now: show the cover at once, ask Supabase to end the session (2.5 s at most),
+  // clear the login stored on this device whatever happens, then reload.
+  var signingOut = false;
   document.getElementById('signOutBtn').addEventListener('click', function(){
-    sb.auth.signOut().then(function(){ location.reload(); });
+    if (signingOut) return; signingOut = true;
+    var d = document.documentElement, line = document.getElementById('slLine');
+    if (line) line.textContent = 'Signing out…';
+    d.classList.add('sl-again'); d.classList.remove('sl-done');
+    function finish(){
+      try { Object.keys(localStorage).forEach(function(k){ if (/^sb-.*-auth-token/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+      try { sessionStorage.clear(); } catch (e) {}
+      location.replace(location.pathname);
+    }
+    var t = setTimeout(finish, 2500);
+    var p; try { p = sb.auth.signOut(); } catch (e) { p = Promise.reject(e); }
+    Promise.resolve(p).catch(function(){
+      // Server didn't answer: at least drop the session on this device.
+      try { return sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+    }).catch(function(){}).then(function(){ clearTimeout(t); finish(); });
   });
 
   // ---- Sign in with Google: works when the Google account's email is the
