@@ -1025,6 +1025,7 @@
   .co-ready{ border:1px solid rgba(100,210,255,.45); background:rgba(100,210,255,.08); color:var(--cream); border-radius:12px; padding:10px 12px; margin:-2px 0 12px; font-size:14px; line-height:1.35; }
   .co-ready b{ color:#fff; font-size:16px; }
 </style>
+<script src="brand.js" defer></script>
 </head>
 <body>
 
@@ -1273,6 +1274,10 @@
       <div class="field hidden" id="qrRewardsField">
         <label>Your rewards</label>
         <div class="qr-rewards" id="qrRewards"></div>
+      </div>
+      <div class="field hidden" id="qrCreditField">
+        <label>Store credit</label>
+        <div class="qr-rewards" id="qrCredit"></div>
       </div>
       <div class="field" id="memberIdField">
         <label for="memberId">Member ID <small>(optional, earns points)</small></label>
@@ -2468,6 +2473,9 @@
     // Same rule as the server: each chosen reward frees the priciest
     // matching item left in the cart; promo first, then rewards.
     var member = null, memberToken = null, rewardOff = {};
+    // Store credit (store-credit-online.sql): shown only when the member has some.
+    var scBal = 0, scUse = true;
+    function scCanUse(){ return scBal > 0 && !!member && !DOOR_CODE && cart.length > 0; }
     function qrRewardSummary(){
       var all = member ? member.vouchers : [];
       var pool = [];
@@ -2495,12 +2503,15 @@
       var fr = qrFirstRollSummary(rw, subtotalCents, discountCents, rewardCents);
       if (fr.promoDropped) { discountCents = 0; rewardCents = Math.min(rw.cents, subtotalCents); }
       var taxedCents = subtotalCents - discountCents - rewardCents - fr.cents;
+      // Store credit (signed-in members): after promo, rewards and the free roll, before tax.
+      var creditCents = scCanUse() && scUse ? Math.min(scBal, Math.max(0, taxedCents)) : 0;
+      taxedCents -= creditCents;
       var taxCents = Math.round(taxedCents * TAX_RATE);
       var tipCents = Math.round((tip || 0) * 100);
       return { subtotal: subtotalCents / 100, discount: discountCents / 100, tax: taxCents / 100, tip: tipCents / 100,
                total: (taxedCents + taxCents + tipCents) / 100, base: (taxedCents + taxCents) / 100,
                reward: rewardCents / 100, rewardIds: rewardCents > 0 ? rw.ids : [], points: Math.floor(taxedCents / 100) * 10,
-               firstRoll: fr.cents / 100, firstRollInfo: fr };
+               firstRoll: fr.cents / 100, firstRollInfo: fr, credit: creditCents / 100, creditRoom: taxedCents + creditCents };
     }
     // ---- First-order free roll (store-hours.sql, part B) ----
     // Signed in or checked in with a Member ID, first order: the priciest
@@ -3143,6 +3154,7 @@
         (t.discount > 0 ? '<div class="disc"><span>Promo (' + escHtml(appliedPromo.code) + ')</span><span>\u2212' + money(t.discount) + '</span></div>' : '') +
         (t.reward > 0 ? '<div class="disc"><span>Rewards</span><span>\u2212' + money(t.reward) + '</span></div>' : '') +
         (t.firstRoll > 0 ? '<div class="disc"><span>First order: free roll</span><span>\u2212' + money(t.firstRoll) + '</span></div>' : '') +
+        (t.credit > 0 ? '<div class="disc"><span>Store credit</span><span>\u2212' + money(t.credit) + '</span></div>' : '') +
         '<div><span>Tax (6.75%)</span><span>' + money(t.tax) + '</span></div>' +
         '<div><span>Tip</span><span>' + (selectedTip === null ? '&mdash;' : money(t.tip)) + '</span></div>' +
         '<div class="grand"><span>Total</span><span>' + money(t.total) + '</span></div>' +
@@ -3172,6 +3184,7 @@
           : '\u2605 Members earn ' + t.points + ' points on this order. <button type="button" class="co-earn-link" data-qr-checkin>Check in to earn</button>';
       }
       renderQrRewards();
+      renderQrCredit(t);
       $('coSecure').textContent = 'Secured by Square. Your card number goes straight to Square, never to us.';
       if (window.qrCardPay) window.qrCardPay.paint();
       if (window.__qrWalletUpdate) window.__qrWalletUpdate(t);
@@ -3251,8 +3264,29 @@
           if ($('custEmail') && !$('custEmail').value.trim() && em) $('custEmail').value = em;
         }
         refreshMemberUi();
+        return loadCredit();
+      }).then(function(){
         if (!$('checkoutScreen').classList.contains('hidden')) renderCheckout();
       }).catch(function(){});
+    }
+    function renderQrCredit(t){
+      var show = scCanUse();
+      $('qrCreditField').classList.toggle('hidden', !show);
+      if (!show) return;
+      var bal = money(scBal / 100), left = scBal - Math.round((t.credit || 0) * 100);
+      $('qrCredit').innerHTML = '<button type="button" class="qr-reward" role="checkbox" aria-checked="' + scUse + '" id="qrCreditBtn">' +
+        '<span class="box">' + (scUse ? '\u2713' : '') + '</span>' +
+        '<span class="t">Use my ' + bal + ' store credit<small>' + escHtml(!scUse ? 'Saved for later' : t.creditRoom <= 0 ? 'Nothing left to pay on the food' : left > 0 ? money(left / 100) + ' stays on your account' : 'Covers ' + bal + ' of this order') + '</small></span>' +
+        (t.credit > 0 ? '<span class="v">\u2212' + money(t.credit) + '</span>' : '') + '</button>';
+    }
+    $('qrCredit').addEventListener('click', function(e){
+      if (!e.target.closest('#qrCreditBtn')) return;
+      scUse = !scUse;
+      renderCheckout();
+    });
+    function loadCredit(){
+      if (!member || !memberToken) { scBal = 0; return Promise.resolve(); }
+      return sbShared.rpc('sc_my_balance').then(function(r){ scBal = r && !r.error ? Math.max(0, Math.round(Number(r.data) || 0)) : 0; }, function(){ scBal = 0; });
     }
     function renderQrRewards(){
       var rw = qrRewardSummary();
@@ -3317,7 +3351,8 @@
         memberCode: DOOR_CODE ? undefined : appliedMember || undefined,
         promoCode: appliedPromo && !onLocNow && !DOOR_CODE ? appliedPromo.code : undefined,
         tipAmount: selectedTip || 0,
-        rewardIds: DOOR_CODE ? undefined : (function(){ var ids = computeTotals(0).rewardIds; return ids.length ? ids : undefined; })()
+        rewardIds: DOOR_CODE ? undefined : (function(){ var ids = computeTotals(0).rewardIds; return ids.length ? ids : undefined; })(),
+        useStoreCredit: !DOOR_CODE && computeTotals(0).credit > 0 ? true : undefined
       };
     }
 
@@ -3358,7 +3393,7 @@
           if (!result.ok) {
             btn.disabled = false; btn.innerHTML = prevHtml;
             if (result.data && result.data.code === 'SPOT_TAKEN') { onSpotTaken(result.data.error); return; }
-            if (result.data && /^REWARD_/.test(result.data.code || '')) loadMember();
+            if (result.data && /^(REWARD|CREDIT)_/.test(result.data.code || '')) loadMember();
             if (result.data && /^DOOR_/.test(result.data.code || '') && doorProg) loadDoor();
             msg.textContent = formatErrorMessage(result.data && result.data.error) || 'We couldn\u2019t start checkout. Please try again.';
             return;
@@ -3470,7 +3505,7 @@
             setWalletBusy(false);
             if (result.data && result.data.code === 'SPOT_TAKEN') { onSpotTaken(result.data.error); return; }
             if (result.data && result.data.code === 'TOTAL_CHANGED') loadMenu();
-            if (result.data && /^REWARD_/.test(result.data.code || '')) loadMember();
+            if (result.data && /^(REWARD|CREDIT)_/.test(result.data.code || '')) loadMember();
             if (result.data && /^DOOR_/.test(result.data.code || '') && doorProg) loadDoor();
             msg.textContent = formatErrorMessage(result.data && result.data.error) || 'Your payment didn\u2019t go through. You haven\u2019t been charged.';
             return;
@@ -3579,7 +3614,7 @@
                 setWalletBusy(false);
                 if (result.data && result.data.code === 'SPOT_TAKEN') { close(); onSpotTaken(result.data.error); return; }
                 if (result.data && result.data.code === 'TOTAL_CHANGED') loadMenu();
-                if (result.data && /^REWARD_/.test(result.data.code || '')) loadMember();
+                if (result.data && /^(REWARD|CREDIT)_/.test(result.data.code || '')) loadMember();
             if (result.data && /^DOOR_/.test(result.data.code || '') && doorProg) loadDoor();
                 msg.textContent = formatErrorMessage(result.data && result.data.error) || 'Your payment didn\u2019t go through. You haven\u2019t been charged.';
                 return;
