@@ -3750,6 +3750,62 @@ button.ms-badge:hover{ border-color:var(--ds-border-strong); }
 </style>
 </head>
 <body>
+<style>/* First-open loading screen (Dec 2). Same cone + logo as the website. It covers the
+   page until the Today board has its data (or the sign-in form is needed), so the
+   sign-in card and the old Today blocks never flash. Gives up after 8 s. */
+#slLoader{ position:fixed; inset:0; z-index:100000; display:grid; place-items:center; background:#F6EEDF; color:#2A1F16;
+  transition:opacity .4s ease, visibility 0s linear .4s; }
+html[data-theme="dark"] #slLoader{ background:#17120D; color:#F3E9D8; }
+html.sl-done #slLoader{ opacity:0; visibility:hidden; pointer-events:none; }
+.sl-in{ display:flex; flex-direction:column; align-items:center; gap:14px; padding:24px; text-align:center; }
+.sl-stage{ position:relative; width:min(200px, 52vw); aspect-ratio:1; }
+.sl-cone{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; border-radius:50%; opacity:0; transition:opacity .4s;
+  -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 58%, transparent 71%); mask-image:radial-gradient(circle at 50% 50%, #000 58%, transparent 71%); }
+.sl-cone.on{ opacity:1; }
+.sl-logo{ position:absolute; left:50%; top:50%; width:46%; height:46%; transform:translate(-50%,-50%); border-radius:50%; object-fit:cover;
+  box-shadow:0 0 0 6px rgba(200,55,45,.12); animation:slPulse 1.4s ease-in-out infinite; transition:opacity .3s; }
+.sl-stage.has-cone .sl-logo{ opacity:0; }
+@keyframes slPulse{ 50%{ box-shadow:0 0 0 14px rgba(200,55,45,.05); transform:translate(-50%,-50%) scale(1.04); } }
+.sl-name{ margin:4px 0 0; font:700 22px/1.1 Georgia, "Times New Roman", serif; letter-spacing:.01em; }
+.sl-tag{ display:inline-block; margin-left:6px; padding:2px 7px; border-radius:6px; font:600 11px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; vertical-align:4px;
+  background:rgba(42,31,22,.08); }
+html[data-theme="dark"] .sl-tag{ background:rgba(243,233,216,.12); }
+.sl-line{ margin:0; min-height:1.3em; font:500 14px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; opacity:.7; }
+.sl-bar{ width:120px; height:3px; border-radius:3px; background:rgba(127,110,95,.22); overflow:hidden; }
+.sl-bar i{ display:block; width:40%; height:100%; border-radius:3px; background:#C8372D; animation:slBar 1.1s ease-in-out infinite; }
+@keyframes slBar{ 0%{ transform:translateX(-100%); } 100%{ transform:translateX(250%); } }
+@media (prefers-reduced-motion:reduce){ .sl-logo, .sl-bar i{ animation:none; } }
+</style>
+<div id="slLoader" role="status" aria-label="Loading the staff portal">
+  <div class="sl-in">
+    <div class="sl-stage" id="slStage">
+      <video class="sl-cone" id="slCone" muted autoplay loop playsinline preload="auto" aria-hidden="true" src="loader-cone.mp4?v=1"></video>
+      <img class="sl-logo" src="logo.jpg" alt="">
+    </div>
+    <p class="sl-name">Roll-In Shawarma<span class="sl-tag">Staff</span></p>
+    <p class="sl-line" id="slLine">Checking who you are…</p>
+    <div class="sl-bar" aria-hidden="true"><i></i></div>
+  </div>
+</div>
+<script>
+/* Loading screen: stays until the Today board is painted, or the sign-in form is
+   needed, or another page was asked for, or 8 s at most. window.slDone() ends it. */
+(function(){
+  var d = document.documentElement, t0 = Date.now(), cone = document.getElementById('slCone'), ended = false;
+  if (cone) { cone.addEventListener('loadeddata', function(){ cone.classList.add('on'); document.getElementById('slStage').classList.add('has-cone'); });
+    cone.addEventListener('error', function(){ cone.remove(); }); }
+  window.slDone = function(){ if (ended) return; ended = true; d.classList.add('sl-done'); setTimeout(function(){ var l = document.getElementById('slLoader'); if (l) l.remove(); }, 500); };
+  function vis(id){ var e = document.getElementById(id); return e && !e.classList.contains('hidden'); }
+  function ready(){
+    if (window.__slNoSession) return true;
+    if (!vis('app')) return false;
+    var line = document.getElementById('slLine'); if (line && line.textContent.charAt(0) === 'C') line.textContent = 'Getting today ready…';
+    if (!vis('panelHome')) return true;                       // opened on another page
+    return !!(window.__tbReady || window.__tbFailed);
+  }
+  (function tick(){ if (ended) return; if (ready() || Date.now() - t0 > 8000) setTimeout(window.slDone, 80); else setTimeout(tick, 80); })();
+})();
+</script>
 
 <!-- LOGIN -->
 <div id="loginWrap">
@@ -7098,6 +7154,7 @@ button.ms-badge:hover{ border-color:var(--ds-border-strong); }
     sb.rpc('claim_employee_record').then(function(res){
       if (res.error || !res.data) {
         showMsg('loginMsg', "This email isn't registered as staff. Ask your manager to add you.", 'error');
+        window.__slNoSession = true;
         sb.auth.signOut();
         return;
       }
@@ -14767,8 +14824,8 @@ button.ms-badge:hover{ border-color:var(--ds-border-strong); }
   })();
 
   sb.auth.getSession().then(function(res){
-    if (res.data && res.data.session) { handleLoginOnce(); }
-  });
+    if (res.data && res.data.session) { handleLoginOnce(); } else { window.__slNoSession = true; }
+  }, function(){ window.__slNoSession = true; });
   sb.auth.onAuthStateChange(function(event, session){
     if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) {
       handleLoginOnce();
@@ -15536,14 +15593,15 @@ button.ms-badge:hover{ border-color:var(--ds-border-strong); }
     var p = nowParam(), args = p ? { p_now: p } : {};
     sb.rpc('staff_today_board', args).then(function(res){
       st.busy = false;
-      if (res.error || !res.data) { if (!st.d) { st.failed = true; unbuild(); } return; }
+      if (res.error || !res.data) { if (!st.d) { st.failed = true; unbuild(); } window.__tbFailed = true; return; }
       st.failed = false; st.d = res.data; build();
       var grid = $('tbGrid'); grid.classList.toggle('staff', !st.d.mgr);
       grid.querySelector('.tb-goal').classList.toggle('hidden', !st.d.mgr);
       grid.querySelector('.tb-mix').classList.toggle('hidden', !st.d.mgr);
       if ($('homeToday')) $('homeToday').classList.add('hidden');
       hello(); goalTile(); queueTile(); dishTile(); teamTile(); feedTile(); mixTile(); rail(); eventTile(); wxTile(); adsTile();
-    }, function(){ st.busy = false; });
+      window.__tbReady = true;
+    }, function(){ st.busy = false; window.__tbFailed = true; });
     sb.rpc('get_pace_status').then(function(r){ st.pace = r && !r.error ? r.data : null; if (st.d) { hello(); queueTile(); } }, function(){});
     if (window.currentEmployee && /^(manager|admin)$/.test(window.currentEmployee.role || '')) sb.rpc('staff_ad_roi', args).then(function(r){ st.ads = r && !r.error && r.data && r.data.ok ? r.data : null; if (st.d) adsTile(); }, function(){});
     if (!st.photos) sb.from('menu_items').select('name, variant_name, image_url').then(function(r){ st.photos = r && !r.error ? (r.data || []) : []; if (st.d) dishTile(); }, function(){ st.photos = []; });
