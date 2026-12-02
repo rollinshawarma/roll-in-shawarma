@@ -1546,11 +1546,14 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; pointer-events:
 .rl-bar i{ display:block; width:40%; height:100%; border-radius:3px; background:#C8372D; animation:rlBar 1.1s ease-in-out infinite; }
 @keyframes rlBar{ 0%{ transform:translateX(-100%); } 100%{ transform:translateX(250%); } }
 @media (prefers-reduced-motion:reduce){ .rl-logo, .rl-bar i{ animation:none; } }
+
+/* Never show the phone's own play button on the cone (autoplay can be blocked in Low Power Mode) */
+video::-webkit-media-controls, video::-webkit-media-controls-start-playback-button, video::-webkit-media-controls-overlay-play-button{ display:none !important; -webkit-appearance:none; opacity:0 !important; }
 </style>
 <div id="rlLoader" role="status" aria-label="Loading Roll-In Shawarma">
   <div class="rl-in">
     <div class="rl-stage" id="rlStage">
-      <video class="rl-cone" id="rlCone" muted autoplay loop playsinline preload="auto" aria-hidden="true" src="loader-cone.mp4?v=1"></video>
+      <video class="rl-cone" id="rlCone" muted autoplay loop playsinline disablepictureinpicture disableremoteplayback preload="auto" aria-hidden="true" src="loader-cone.mp4?v=1"></video>
       <img class="rl-logo" src="logo.jpg" alt="">
     </div>
     <p class="rl-name">Roll-In Shawarma</p>
@@ -1563,7 +1566,8 @@ html.rl-done #rlLoader{ opacity:0 !important; visibility:hidden; pointer-events:
    or video ready (and the page is parsed), or after 4.5 s at most. */
 (function(){
   var d = document.documentElement, t0 = Date.now(), cone = document.getElementById('rlCone');
-  if (cone) { cone.addEventListener('loadeddata', function(){ cone.classList.add('on'); document.getElementById('rlStage').classList.add('has-cone'); });
+  // Show the cone only once it's really playing; if the phone blocks autoplay, the pulsing logo stays.
+  if (cone) { (function(v, show){ var done=false; function ok(){ if(done) return; done=true; show(); } v.addEventListener('playing', ok); v.addEventListener('timeupdate', function(){ if (v.currentTime > 0.05) ok(); }); var p = v.play && v.play(); if (p && p.catch) p.catch(function(){}); })(cone, function(){ cone.classList.add('on'); document.getElementById('rlStage').classList.add('has-cone'); });
     cone.addEventListener('error', function(){ cone.remove(); }); }
   function ready(){
     if (document.readyState === 'loading') return false;
