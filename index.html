@@ -8904,11 +8904,17 @@ body{ background:var(--bg); color:var(--ink); }
     timer = setTimeout(function(){ go(i + 1, 1); play(); }, list[i] && (list[i].classList.contains('rh-clip') || list[i].classList.contains('rh-photo')) ? 9000 : 6000);
   }
   function hold(){ held = true; play(); }
-  function setList(keep){
+  function setList(keep, fromStart){
     var showing = list[i];
-    all.forEach(function(el){ if (keep.indexOf(el) < 0) { el.classList.remove('on'); el.hidden = true; } });
-    list = keep; if (!list.length) { hero.querySelector('.rh-show').hidden = true; return; }
-    i = Math.max(list.indexOf(showing), 0);
+    // Never an empty hero (Dec 4: Site Studio hid every built-in slide and the
+    // owner's own photo didn't load, so the whole top went blank). Nothing left
+    // to show: fall back to the built-in slides that can be shown.
+    if (!keep.length) keep = all.filter(function(el){ return out.indexOf(el) < 0 && !el.classList.contains('rh-studio'); });
+    all.forEach(function(el){ if (keep.indexOf(el) < 0) { el.classList.remove('on'); el.hidden = true; } else el.hidden = false; });
+    var shw = hero.querySelector('.rh-show');
+    list = keep; if (!list.length) { if (shw) shw.hidden = true; return; }
+    if (shw) shw.hidden = false;
+    i = fromStart ? 0 : Math.max(list.indexOf(showing), 0);
     list.forEach(function(el, k){ if (k === i) show(el); else el.classList.remove('on'); });
     dotsPaint(); paint(); play();
   }
@@ -8987,7 +8993,7 @@ body{ background:var(--bg); color:var(--ink); }
       var attrs = { name: sl.title, word: String(sl.title).split(/\s+/)[0], desc: sl.text || '', price: '', bg: sl.bg || '#2A1F16', ink: sl.ink || '#FBF6EC', btn: sl.btn || '#E39B17', 'btn-ink': sl.btn_ink || '#2A1F16', href: sl.href || '#menu', cta: sl.cta || 'Take a look' };
       Object.keys(attrs).forEach(function(k){ f.setAttribute('data-' + k, attrs[k]); });
       var fr = document.createElement('span'); fr.className = 'rh-frame'; var im = new Image(); im.src = sl.img; im.alt = sl.title; im.draggable = false; fr.appendChild(im); f.appendChild(fr);
-      im.addEventListener('error', function(){ if (list.indexOf(f) >= 0) setList(list.filter(function(x){ return x !== f; })); });
+      im.addEventListener('error', function(){ if (out.indexOf(f) < 0) out.push(f); if (list.indexOf(f) >= 0) setList(list.filter(function(x){ return x !== f; })); });
       (sl.first ? firsts : lasts).push(f);
     });
     firsts.forEach(function(f){ box.insertBefore(f, box.querySelector('.rh-dish')); });
@@ -8996,7 +9002,8 @@ body{ background:var(--bg); color:var(--ink); }
     var keep = all.filter(function(el){ return out.indexOf(el) < 0 && hide.indexOf(d(el, 'name')) < 0; });
     all.forEach(function(el){ if (keep.indexOf(el) >= 0) el.hidden = false; });
     if (cfg.preview && cfg.show != null) { var t = keep.filter(function(el){ return el.classList.contains('rh-studio'); })[cfg.show]; if (t) { list.forEach(function(el){ el.classList.remove('on'); }); list = keep; i = keep.indexOf(t); keep.forEach(function(el){ el.classList.toggle('on', el === t); }); dotsPaint(); paint(); hold(); return; } }
-    if (keep.length) setList(keep);
+    // the owner's "show first" slide leads when the page opens
+    setList(keep, firsts.length > 0 && !cfg.preview);
   };
   setList(list);
   if (window.__rhStudioWaiting) window.__rhStudio(window.__rhStudioWaiting);
