@@ -100,6 +100,37 @@
   .banner.wait{ background:#fff; color:var(--text); }
   .banner.void{ background:#fff; color:var(--text); }
 
+  .banner.part{ background:rgba(31,138,76,.12); color:#146c3a; }
+  .due .dep{ font-size:12.5px; color:var(--ink); margin-top:6px; }
+  .due .dep b{ font-weight:800; }
+  .due .got{ font-size:12.5px; color:var(--green); font-weight:600; margin-top:4px; }
+
+  /* delivery / pickup strip */
+  .deliv{ margin-top:14px; border:1px solid var(--line); border-radius:6px; padding:14px 18px; display:grid; grid-template-columns:auto 1fr auto; gap:6px 18px; align-items:start; }
+  .deliv .lbl{ margin:2px 0 0; }
+  .deliv .dv{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px 22px; min-width:0; }
+  .deliv .dv > div{ min-width:0; }
+  .deliv .dv small{ display:block; font-size:11px; color:var(--muted); font-weight:600; }
+  .deliv .dv p{ font-size:13.5px; color:var(--ink); white-space:pre-line; overflow-wrap:anywhere; }
+  .deliv .need{ color:#b25000; font-weight:700; }
+  .deliv-btn{ font:inherit; font-size:13px; font-weight:700; border-radius:8px; padding:8px 14px; cursor:pointer; background:#fff; border:1px solid #d2d2d7; color:var(--ink); white-space:nowrap; }
+  .deliv-btn.go{ background:var(--brand); border-color:var(--brand); color:#fff; }
+  .dform{ grid-column:1 / -1; border-top:1px solid var(--line); margin-top:8px; padding-top:12px; display:grid; gap:10px; }
+  .dform label{ font-size:12px; font-weight:700; color:var(--ink); display:block; }
+  .dform textarea, .dform input{ width:100%; font:inherit; font-size:15px; padding:10px 12px; border:1px solid #c7c7cc; border-radius:8px; margin-top:4px; background:#fff; color:var(--ink); }
+  .dform .row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .dform .acts{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .dform .err{ color:#c4271b; font-weight:600; font-size:13px; }
+
+  /* pay window: deposit or in full */
+  .ps-opts{ display:grid; gap:10px; margin:16px 0 4px; }
+  .ps-opt{ display:grid; grid-template-columns:22px 1fr auto; gap:4px 12px; align-items:start; border:1.5px solid var(--line); border-radius:12px; padding:13px 14px; cursor:pointer; background:#fff; }
+  .ps-opt:has(input:checked){ border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); }
+  .ps-opt input{ width:18px; height:18px; margin:2px 0 0; accent-color:var(--ink); }
+  .ps-opt b{ font-size:15px; color:var(--ink); }
+  .ps-opt .am{ font-size:16px; font-weight:800; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .ps-opt small{ grid-column:2 / -1; color:var(--muted); font-size:12.5px; line-height:1.4; }
+  .ps-opt.hidden{ display:none; }
   .msg{ max-width:520px; margin:12vh auto; text-align:center; padding:0 16px; }
   .msg h1{ font-size:22px; color:var(--ink); margin-bottom:8px; }
 
@@ -159,6 +190,9 @@
     .online .qr{ display:none; }
     .foot{ padding:14px 18px; }
     .stamp{ top:auto; bottom:12px; left:auto; right:10px; font-size:22px; }
+    .deliv{ grid-template-columns:1fr; padding:14px; }
+    .deliv-btn{ justify-self:start; }
+    .dform .row{ grid-template-columns:1fr; }
     .paybar{ display:block; position:sticky; bottom:0; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); background:rgba(242,242,245,.94); backdrop-filter:blur(8px); border-top:1px solid var(--line); }
     .paybar a{ display:flex; justify-content:center; align-items:center; min-height:50px; border-radius:10px; font-size:16px; font-weight:700; text-decoration:none; }
     body.has-pay .sheet{ margin-bottom:0; }
@@ -166,7 +200,7 @@
   @media print{
     @page{ size:letter; margin:0.45in; }
     body{ background:#fff; font-size:12.5px; }
-    .bar, .banner, .paybar, .online a.btn-pay{ display:none !important; }
+    .bar, .banner, .paybar, .online a.btn-pay, .deliv-btn, .dform{ display:none !important; }
     .sheet{ box-shadow:none; max-width:none; margin:0; }
     .pad{ padding:0 0 18px; }
     .foot{ padding:12px 0 0; background:none; }
@@ -184,6 +218,7 @@
     .payrow, .after{ break-inside:avoid; }
   }
 </style>
+<script src="brand.js" defer></script>
 </head>
 <body>
 <div id="loading" class="msg"><p>Loading your invoice&hellip;</p></div>
@@ -215,7 +250,21 @@
       <div class="parties">
         <div><div class="lbl">Bill to</div><p id="billTo"></p></div>
         <div id="svcBox"><div class="lbl" id="svcLbl">Event</div><p id="svc"></p></div>
-        <div class="due"><div class="lbl" id="dueLbl">Amount due</div><div class="amt" id="dueAmt"></div><div class="when" id="dueWhen"></div></div>
+        <div class="due"><div class="lbl" id="dueLbl">Amount due</div><div class="amt" id="dueAmt"></div><div class="when" id="dueWhen"></div><div class="dep hidden" id="dueDep"></div><div class="got hidden" id="dueGot"></div></div>
+      </div>
+
+      <div class="deliv hidden" id="deliv">
+        <div class="lbl" id="delivLbl">Deliver to</div>
+        <div class="dv" id="delivBody"></div>
+        <button type="button" class="deliv-btn hidden" id="delivEdit">Change address</button>
+        <form class="dform hidden" id="dform" novalidate>
+          <div><label for="dAddr">Delivery address</label><textarea id="dAddr" rows="3" maxlength="300" autocomplete="street-address" placeholder="Street, suite or floor&#10;City, State ZIP"></textarea></div>
+          <div class="row">
+            <div><label for="dContact">On-site contact (name and phone)</label><input type="text" id="dContact" maxlength="80" autocomplete="off" placeholder="Who should the driver ask for?"></div>
+            <div><label for="dNotes">Instructions (optional)</label><input type="text" id="dNotes" maxlength="300" autocomplete="off" placeholder="Loading dock, gate code, parking…"></div>
+          </div>
+          <div class="acts"><button type="submit" class="deliv-btn go" id="dSave">Save delivery address</button><button type="button" class="deliv-btn" id="dCancel">Cancel</button><span class="err" id="dErr" role="alert"></span></div>
+        </form>
       </div>
 
       <table class="items">
@@ -253,6 +302,10 @@
   <div class="ps-box">
     <div class="ps-top"><div><h2 id="psTitle">Pay invoice</h2><small id="psWho"></small></div><button type="button" class="ps-x" id="psX" aria-label="Close">&times;</button></div>
     <div id="psForm">
+      <div class="ps-opts hidden" id="psOpts" role="radiogroup" aria-label="How much to pay">
+        <label class="ps-opt"><input type="radio" name="psOpt" value="deposit" checked><b id="psDepT">Pay deposit</b><span class="am" id="psDepA"></span><small id="psDepS"></small></label>
+        <label class="ps-opt"><input type="radio" name="psOpt" value="full"><b>Pay in full</b><span class="am" id="psFullA"></span><small>Nothing left to pay after this.</small></label>
+      </div>
       <div class="ps-amt" id="psAmt"></div>
       <div class="ps-wal"><div id="psApple" class="hidden" role="button" tabindex="0" aria-label="Pay with Apple Pay"></div><div id="psGoogle" class="hidden"></div></div>
       <div class="ps-or hidden" id="psOr">or pay with card</div>
@@ -262,7 +315,7 @@
       <p class="ps-foot">&#128274; Secured by Square. Your card number goes straight to Square, never to us.</p>
       <a class="ps-alt hidden" id="psAlt" href="#" rel="noopener">Having trouble? Pay on Square&rsquo;s page instead</a>
     </div>
-    <div class="ps-done hidden" id="psDone" tabindex="-1"><div class="ok" aria-hidden="true">&check;</div><h3>Payment received</h3><p id="psDoneTxt">Thank you! A receipt is on its way.</p></div>
+    <div class="ps-done hidden" id="psDone" tabindex="-1"><div class="ok" aria-hidden="true">&check;</div><h3 id="psDoneH">Payment received</h3><p id="psDoneTxt">Thank you! A receipt is on its way.</p></div>
   </div>
 </div>
 
@@ -327,8 +380,15 @@
     $('svcBox').classList.toggle('hidden', !hasSvc);
     if (hasSvc) setLines($('svc'), [v.service_date ? fmt(v.service_date) : '', v.service_location || '']);
     document.querySelector('.parties').style.gridTemplateColumns = hasSvc ? '' : '1.4fr 1fr';
-    $('dueLbl').textContent = v.status === 'paid' ? 'Paid' : v.status === 'void' ? 'Canceled' : 'Amount due';
-    $('dueAmt').textContent = money(v.status === 'paid' || v.status === 'void' ? (v.status === 'void' ? 0 : v.total_cents) : v.total_cents);
+    renderDeliv(v);
+    var paidSoFar = v.paid_cents || 0, bal = v.status === 'sent' ? (v.balance_cents != null ? v.balance_cents : v.total_cents - paidSoFar) : 0;
+    $('dueLbl').textContent = v.status === 'paid' ? 'Paid' : v.status === 'void' ? 'Canceled' : paidSoFar > 0 ? 'Balance due' : 'Amount due';
+    $('dueAmt').textContent = money(v.status === 'paid' ? v.total_cents : v.status === 'void' ? 0 : bal);
+    var dd = $('dueDep'), dg = $('dueGot');
+    dd.classList.toggle('hidden', !(v.status === 'sent' && v.deposit_cents > 0));
+    if (v.status === 'sent' && v.deposit_cents > 0) { dd.textContent = ''; dd.appendChild(document.createTextNode('or ')); dd.appendChild(el('b', null, money(v.deposit_cents))); dd.appendChild(document.createTextNode(' deposit (' + v.deposit_pct + '%) to confirm')); }
+    dg.classList.toggle('hidden', !(v.status === 'sent' && paidSoFar > 0));
+    dg.textContent = paidSoFar > 0 ? '✓ ' + money(paidSoFar) + ' received' : '';
     var when = $('dueWhen');
     when.className = 'when' + (overdue ? ' late' : '');
     when.textContent = v.status === 'paid' ? (v.paid_at ? 'Received ' + new Date(v.paid_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Thank you') :
@@ -356,9 +416,12 @@
     if (v.tax_cents > 0) row('Sales tax (' + (v.tax_rate * 100).toFixed(2) + '%)', money(v.tax_cents));
     if (v.fee_cents > 0) row('Card processing fee', money(v.fee_cents));
     row('Total', money(v.total_cents));
-    if (v.status === 'paid') { row('Payment received', '−' + money(v.total_cents), 'paid'); row('Balance due', money(0), 'bal'); }
+    var pays = v.payments || [];
+    var payLabel = function(y){ return (y.kind === 'deposit' ? 'Deposit received' : 'Payment received') + (y.method && y.method !== 'card' ? ' (' + y.method + ')' : '') + ', ' + new Date(y.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+    if (v.status !== 'void' && pays.length) pays.forEach(function(y){ row(payLabel(y), '−' + money(y.cents), 'paid'); });
+    if (v.status === 'paid') { if (!pays.length) row('Payment received', '−' + money(v.total_cents), 'paid'); row('Balance due', money(0), 'bal'); }
     else if (v.status === 'void') row('Balance due', money(0), 'bal');
-    else row('Balance due', money(v.total_cents), 'bal');
+    else row('Balance due', money(bal), 'bal');
     // notes & terms
     $('notesBox').classList.toggle('hidden', !v.notes);
     $('notes').textContent = v.notes || '';
@@ -370,9 +433,10 @@
     $('payOnline').classList.toggle('hidden', !payable);
     if (payable) {
       ['payBtn', 'barPay', 'paybarBtn'].forEach(function(id){ $(id).href = '#pay'; });
-      $('payBtn').textContent = 'Pay ' + money(v.total_cents);
-      $('paybarBtn').textContent = 'Pay ' + money(v.total_cents);
-      $('barPay').textContent = 'Pay ' + money(v.total_cents);
+      var lab = v.deposit_cents > 0 ? 'Pay deposit or in full' : paidSoFar > 0 ? 'Pay balance ' + money(bal) : 'Pay ' + money(bal);
+      $('payBtn').textContent = lab;
+      $('paybarBtn').textContent = lab;
+      $('barPay').textContent = v.deposit_cents > 0 ? 'Pay now' : lab;
       $('payUrl').textContent = 'Or scan the code to pay on your phone';
       // Printed copies: the code opens this invoice page, where they can pay.
       var PAGE = location.origin + location.pathname + '?i=' + encodeURIComponent(T);
@@ -396,6 +460,11 @@
     if (v.status === 'paid') { stamp.className = 'stamp paid'; stamp.textContent = 'PAID'; banner.className = 'banner paid'; banner.textContent = '✓ Paid in full. Thank you for your business!'; }
     else if (v.status === 'void') { stamp.className = 'stamp void'; stamp.textContent = 'VOID'; banner.className = 'banner void'; banner.textContent = 'This invoice was canceled, so there’s nothing to pay.'; }
     else if (overdue) { stamp.className = 'stamp late'; stamp.textContent = 'PAST DUE'; }
+    if (v.status === 'sent' && paidSoFar > 0) {
+      banner.className = 'banner part';
+      var firstDep = pays.length && pays[0].kind === 'deposit';
+      banner.textContent = (firstDep ? '✓ Deposit received. Your order is confirmed. ' : '✓ ' + money(paidSoFar) + ' received, thank you. ') + 'Balance ' + money(bal) + (v.due_date && v.due_date !== v.issue_date ? ' due ' + fmt(v.due_date) : ' due on receipt') + '.';
+    }
     if (v.status === 'sent' && !payable) { banner.className = 'banner wait'; banner.textContent = 'We’re updating this invoice. Please check back shortly, or call ' + (b.phone || 'us') + '.'; }
     // footer
     var foot = $('foot'); foot.textContent = '';
@@ -403,6 +472,54 @@
     var r = el('div', null, 'Questions? ' + [b.phone, b.email].filter(Boolean).join(' · ')); foot.appendChild(r);
     $('loading').classList.add('hidden'); $('inv').classList.remove('hidden');
   }
+  // ---------- Delivery / pickup ----------
+  var pendingPay = false;
+  function needAddr(){ return !!CUR && CUR.fulfillment === 'delivery' && !!CUR.can_edit_delivery && !CUR.deliver_address; }
+  function renderDeliv(v){
+    var box = $('deliv'), f = v.fulfillment;
+    box.classList.toggle('hidden', f !== 'delivery' && f !== 'pickup');
+    if (f !== 'delivery' && f !== 'pickup') return;
+    $('delivLbl').textContent = f === 'pickup' ? 'Pickup' : 'Deliver to';
+    var body = $('delivBody'); body.textContent = '';
+    var cell = function(k, val, cls){ var d = el('div'); d.appendChild(el('small', null, k)); d.appendChild(el('p', cls || null, val)); body.appendChild(d); };
+    var when = [v.deliver_date ? fmt(v.deliver_date) : '', v.deliver_window || ''].filter(Boolean).join(', ');
+    if (f === 'delivery') {
+      if (v.deliver_address) cell('Address', v.deliver_address);
+      else cell('Address', v.can_edit_delivery ? 'Please add your delivery address' + (v.status === 'sent' ? ' before paying.' : '.') : 'To be confirmed', v.can_edit_delivery ? 'need' : null);
+      if (when) cell('When', when);
+      if (v.deliver_contact) cell('On-site contact', v.deliver_contact);
+    } else cell('When', when || 'Time to be confirmed');
+    if (v.deliver_notes) cell('Instructions', v.deliver_notes);
+    var eb = $('delivEdit');
+    eb.classList.toggle('hidden', !v.can_edit_delivery || !$('dform').classList.contains('hidden'));
+    eb.textContent = v.deliver_address ? 'Change address' : 'Add delivery address';
+    eb.classList.toggle('go', !v.deliver_address);
+  }
+  function openDeliv(msg){
+    $('dAddr').value = CUR.deliver_address || ''; $('dContact').value = CUR.deliver_contact || ''; $('dNotes').value = CUR.deliver_notes || '';
+    $('dErr').textContent = msg || '';
+    $('dform').classList.remove('hidden'); $('delivEdit').classList.add('hidden');
+    $('deliv').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(function(){ try { $('dAddr').focus({ preventScroll: true }); } catch (e) { $('dAddr').focus(); } }, 250);
+  }
+  function closeDeliv(){ $('dform').classList.add('hidden'); pendingPay = false; renderDeliv(CUR); }
+  $('delivEdit').addEventListener('click', function(){ openDeliv(''); });
+  $('dCancel').addEventListener('click', closeDeliv);
+  $('dAddr').addEventListener('input', function(){ $('dErr').textContent = ''; });
+  $('dform').addEventListener('submit', function(e){
+    e.preventDefault();
+    var a = $('dAddr').value.trim();
+    if (a.length < 8 || !/\d/.test(a)) { $('dErr').textContent = 'Please enter the full street address, with the city and ZIP.'; $('dAddr').focus(); return; }
+    var btn = $('dSave'); btn.disabled = true; btn.textContent = 'Saving…'; $('dErr').textContent = '';
+    payFn({ action: 'delivery', token: T, address: a, contact: $('dContact').value.trim(), notes: $('dNotes').value.trim() }).then(function(r){
+      btn.disabled = false; btn.textContent = 'Save delivery address';
+      if (!r.ok || !r.d || !r.d.ok) { $('dErr').textContent = (r.d && r.d.error) || 'Couldn’t save the address. Please try again.'; return; }
+      CUR.deliver_address = r.d.deliver_address; CUR.deliver_contact = r.d.deliver_contact; CUR.deliver_notes = r.d.deliver_notes;
+      var go2 = pendingPay; closeDeliv();
+      if (go2) setTimeout(openSheet, 200);
+    }, function(){ btn.disabled = false; btn.textContent = 'Save delivery address'; $('dErr').textContent = 'No connection. Please try again.'; });
+  });
+
   // ---------- Pay on this page ----------
   var SQ_APP = 'sq0idp-6truvfPUiZyRoli_quQVJg', SQ_LOC = 'LSGMC1VJ71JNG';
   var CUR = null, sqP = null, card = null, apple = null, google = null, sdk = null, busy = false, lastFocus = null;
@@ -434,7 +551,17 @@
     var a = ''; for (var i = 0; i < 32; i++) a += Math.floor(Math.random() * 16).toString(16); return a.slice(0, 8) + '-' + a.slice(8, 12) + '-' + a.slice(12, 16) + '-' + a.slice(16, 20) + '-' + a.slice(20);
   }
   function psMsg(t){ $('psMsg').textContent = t || ''; }
-  function psBusy(on, label){ busy = on; $('psPay').disabled = on || !card; $('psPay').textContent = on ? (label || 'Processing…') : 'Pay ' + money(CUR.total_cents); }
+  // What this payment is: the balance once something is paid; otherwise the deposit or the full amount, as picked.
+  function payOption(){ if (!CUR || CUR.paid_cents > 0 || !(CUR.deposit_cents > 0)) return 'full'; var r = document.querySelector('input[name="psOpt"]:checked'); return r ? r.value : 'deposit'; }
+  function payAmount(){ if (!CUR) return 0; if (CUR.paid_cents > 0) return CUR.balance_cents; return payOption() === 'deposit' ? CUR.deposit_cents : CUR.total_cents; }
+  function psBusy(on, label){ busy = on; $('psPay').disabled = on || !card; $('psPay').textContent = on ? (label || 'Processing…') : 'Pay ' + money(payAmount()); }
+  var PREQ = null;
+  function syncAmount(){
+    $('psAmt').textContent = money(payAmount());
+    if (!busy) psBusy(false);
+    if (PREQ) try { PREQ.update({ total: { amount: (payAmount() / 100).toFixed(2), label: 'Roll-In Shawarma ' + CUR.number + (payOption() === 'deposit' ? ' deposit' : '') } }); } catch (e) {}
+  }
+  document.querySelectorAll('input[name="psOpt"]').forEach(function(r){ r.addEventListener('change', function(){ psMsg(''); syncAmount(); }); });
   function closeSheet(){ $('ps').classList.add('hidden'); document.body.style.overflow = ''; if (lastFocus) try { lastFocus.focus(); } catch (e) {} }
   function showAlt(){ if (CUR && CUR.pay_url) { $('psAlt').href = CUR.pay_url; $('psAlt').classList.remove('hidden'); } }
   function charge(tokenRes){
@@ -447,13 +574,18 @@
     psBusy(true, 'Paying…');
     function done(d){
       $('psForm').classList.add('hidden'); $('psDone').classList.remove('hidden');
-      $('psDoneTxt').textContent = d.already ? 'This invoice is paid. Thank you!' : 'Thank you! We received ' + money(d.amount_cents || CUR.total_cents) + ' for ' + CUR.number + '.';
+      var part = d.full === false;
+      $('psDoneH').textContent = part ? (d.kind === 'deposit' ? 'Deposit received' : 'Payment received') : 'Payment received';
+      $('psDoneTxt').textContent = d.already && !d.amount_cents ? 'This invoice is paid. Thank you!' :
+        part ? 'Thank you! We received ' + money(d.amount_cents) + ' for ' + CUR.number + (d.kind === 'deposit' ? '. Your order is confirmed.' : '.') + ' The balance of ' + money(d.balance_cents) + ' is due ' + (CUR.due_date && CUR.due_date !== CUR.issue_date ? 'by ' + fmt(CUR.due_date) : 'on receipt') + '. Use this same page to pay it.'
+        : 'Thank you! We received ' + money(d.amount_cents || CUR.total_cents) + ' for ' + CUR.number + '. Nothing is left to pay.';
       $('psDone').focus();
       go();
     }
-    payFn({ action: 'pay', token: T, sourceId: tokenRes.token, key: newKey() }).then(function(r){
+    payFn({ action: 'pay', token: T, sourceId: tokenRes.token, key: newKey(), option: payOption(), expect_cents: payAmount() }).then(function(r){
       if (r.ok && r.d && r.d.paid) return done(r.d);
       psBusy(false);
+      if (r.d && r.d.code === 'NEED_ADDRESS') { closeSheet(); pendingPay = true; openDeliv(r.d.error); return; }
       psMsg((r.d && r.d.error) || (r.status >= 500 ? 'Something went wrong on our side. Please try again in a minute, or call us.' : 'Your payment didn’t go through. You haven’t been charged.'));
       showAlt();
     }, function(){
@@ -461,6 +593,7 @@
       psBusy(true, 'Checking…');
       fetchInv().then(function(v){
         if (v && v.ok && v.d && v.d.status === 'paid') return done({ already: true });
+        if (v && v.ok && v.d && (v.d.paid_cents || 0) > (CUR.paid_cents || 0)) return done({ full: false, kind: payOption(), amount_cents: v.d.paid_cents - (CUR.paid_cents || 0), balance_cents: v.d.balance_cents });
         psBusy(false);
         psMsg('We couldn’t reach our payment server, and this invoice still shows as unpaid. Please check your internet and try again.');
         showAlt();
@@ -474,7 +607,7 @@
   function setupPay(){
     return loadSdk().then(function(){
       if (!sqP) sqP = window.Square.payments(SQ_APP, SQ_LOC);
-      var req = sqP.paymentRequest({ countryCode: 'US', currencyCode: 'USD', total: { amount: (CUR.total_cents / 100).toFixed(2), label: 'Roll-In Shawarma ' + CUR.number } });
+      var req = PREQ = sqP.paymentRequest({ countryCode: 'US', currencyCode: 'USD', total: { amount: (payAmount() / 100).toFixed(2), label: 'Roll-In Shawarma ' + CUR.number + (payOption() === 'deposit' ? ' deposit' : '') } });
       var a = sqP.applePay(req).then(function(ap){ apple = ap; $('psApple').classList.remove('hidden'); }).catch(function(){});
       var g = sqP.googlePay(req).then(function(gp){ google = gp; return gp.attach('#psGoogle', { buttonColor: 'black', buttonType: 'plain', buttonSizeMode: 'fill' }).then(function(){ $('psGoogle').classList.remove('hidden'); }); }).catch(function(){});
       var c = (card ? Promise.resolve(card) : sqP.card().then(function(cd){ return cd.attach('#psCard').then(function(){ var l = $('psCard').querySelector('.ps-loading'); if (l) l.remove(); card = cd; }); }));
@@ -492,14 +625,23 @@
   function openSheet(e){
     if (e) e.preventDefault();
     if (!CUR || CUR.status !== 'sent') return;
+    if (needAddr()) { pendingPay = true; openDeliv('Add the delivery address, then you can pay.'); return; }
     lastFocus = document.activeElement;
-    $('psTitle').textContent = 'Pay invoice ' + CUR.number;
+    $('psTitle').textContent = (CUR.paid_cents > 0 ? 'Pay the balance on ' : 'Pay invoice ') + CUR.number;
     $('psWho').textContent = CUR.company || CUR.customer_name || '';
-    $('psAmt').textContent = money(CUR.total_cents);
+    var offer = CUR.deposit_cents > 0 && !(CUR.paid_cents > 0);
+    $('psOpts').classList.toggle('hidden', !offer);
+    if (offer) {
+      $('psDepT').textContent = 'Pay ' + CUR.deposit_pct + '% deposit';
+      $('psDepA').textContent = money(CUR.deposit_cents);
+      $('psDepS').textContent = 'Confirms your order. The other ' + money(CUR.total_cents - CUR.deposit_cents) + ' is due ' + (CUR.due_date && CUR.due_date !== CUR.issue_date ? 'by ' + fmt(CUR.due_date) : 'on receipt') + '.';
+      $('psFullA').textContent = money(CUR.total_cents);
+    }
+    $('psAmt').textContent = money(payAmount());
     $('psForm').classList.remove('hidden'); $('psDone').classList.add('hidden'); psMsg('');
     $('ps').classList.remove('hidden'); document.body.style.overflow = 'hidden';
     $('psX').focus();
-    if (!card) setupPay(); else psBusy(false);
+    if (!card) setupPay(); else { psBusy(false); syncAmount(); }
   }
   ['payBtn', 'barPay', 'paybarBtn'].forEach(function(id){ $(id).addEventListener('click', openSheet); });
   $('psX').addEventListener('click', closeSheet);
