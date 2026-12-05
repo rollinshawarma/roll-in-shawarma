@@ -594,6 +594,25 @@
   .iv-card textarea, #ivSet textarea{ width:100%; resize:vertical; font:inherit; font-size:15px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; }
   .iv-set-grid{ row-gap:12px; margin-top:10px; } .iv-set-grid input, .iv-set-grid select, .iv-set-grid textarea{ margin:0; }
   .iv-span{ grid-column:1 / -1; }
+  /* deposit + delivery (invoice-deposit-delivery.sql) */
+  .iv-ful{ display:flex; gap:8px; flex-wrap:wrap; margin:2px 0 4px; }
+  .iv-ful label{ display:inline-flex; align-items:center; gap:7px; margin:0; padding:9px 14px; border:1px solid var(--ds-border); border-radius:999px; font-size:14px; font-weight:600; color:var(--ink); cursor:pointer; background:var(--ds-card, #fff); }
+  .iv-ful label:has(input:checked){ border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); }
+  .iv-ful input{ width:16px; height:16px; margin:0; accent-color:#1d1d1f; }
+  .iv-fulbox{ margin-top:12px; row-gap:12px; }
+  .iv-fulbox input, .iv-fulbox textarea{ margin:0; }
+  .iv-fulbox .iv-chk{ white-space:normal; align-items:flex-start; line-height:1.4; }
+  .iv-fulbox .iv-chk small{ display:block; color:var(--muted); font-weight:400; font-size:12.5px; }
+  .iv-fulbox .iv-chk input{ margin-top:1px; flex:none; }
+  .iv-dep{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 0 4px; font-size:14.5px; }
+  .iv-dep label{ margin:0; font-size:14.5px; font-weight:400; color:var(--ink); }
+  .iv-dep select{ width:auto; min-width:150px; margin:0; }
+  .iv-dep-note{ margin:4px 0 0; font-size:13px; }
+  .iv-pays{ margin-top:10px; padding-top:10px; border-top:1px solid var(--ds-border); }
+  .iv-pays .iv-srow{ padding:4px 0; font-size:13.5px; }
+  .iv-pays .got{ color:var(--ds-green-ink); }
+  .iv-pays .bal{ font-weight:700; font-size:15.5px; }
+  .iv-paid .iv-money{ width:100%; }
   @media (max-width:980px){ .iv-grid{ grid-template-columns:1fr; } .iv-sum{ position:static; } }
   @media (max-width:700px){
     .iv-stats{ grid-template-columns:1fr 1fr; } .iv-stats .iv-stat:last-child{ grid-column:1 / -1; }
@@ -4770,6 +4789,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
             <div><label for="isPhone">Phone</label><input type="tel" id="isPhone" maxlength="30"></div>
             <div><label for="isEmail">Billing email</label><input type="email" id="isEmail" maxlength="120"></div>
             <div><label for="isWeb">Website</label><input type="text" id="isWeb" maxlength="80"></div>
+            <div><label for="isDep">Deposit on new invoices</label><select id="isDep"><option value="0">Off</option><option value="25">25%</option><option value="30">30%</option><option value="40">40%</option><option value="50">50%</option><option value="60">60%</option><option value="75">75%</option></select></div>
             <div><label for="isDays">New invoices are due in</label><select id="isDays"><option value="0">On receipt</option><option value="7">7 days (Net 7)</option><option value="14">14 days (Net 14)</option><option value="30">30 days (Net 30)</option></select></div>
             <div class="iv-span"><label for="isPay">Other ways to pay (optional)</label><textarea id="isPay" rows="2" maxlength="400" placeholder="e.g. Zelle: billing@… (shown under “Pay by check”)"></textarea></div>
             <div class="iv-span"><label for="isTerms">Terms (bottom of the invoice)</label><textarea id="isTerms" rows="2" maxlength="600"></textarea></div>
@@ -4823,6 +4843,24 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           </div>
 
           <div class="card iv-card">
+            <h3>Delivery</h3>
+            <div class="iv-ful" id="ivFul" role="radiogroup" aria-label="Delivery">
+              <label><input type="radio" name="ivFul" value="none" checked> No delivery</label>
+              <label><input type="radio" name="ivFul" value="pickup"> Pickup</label>
+              <label><input type="radio" name="ivFul" value="delivery"> Delivery</label>
+            </div>
+            <div class="row2 iv-fulbox hidden" id="ivFulBox">
+              <div class="iv-dl"><label for="ivDAddr">Delivery address</label><textarea id="ivDAddr" rows="3" maxlength="300" placeholder="55 Corporate Dr, Suite 200&#10;Akron, OH 44308"></textarea></div>
+              <div class="iv-dl"><label for="ivDContact">On-site contact</label><input type="text" id="ivDContact" maxlength="80" autocomplete="off" placeholder="Name and phone"></div>
+              <div><label for="ivDDate" id="ivDDateLbl">Delivery date</label><input type="date" id="ivDDate"></div>
+              <div><label for="ivDWin">Time</label><input type="text" id="ivDWin" maxlength="40" autocomplete="off" placeholder="11:00–11:30 AM"></div>
+              <div class="iv-span"><label for="ivDNotes">Instructions</label><input type="text" id="ivDNotes" maxlength="300" autocomplete="off" placeholder="Loading dock B, call on arrival"></div>
+              <label class="iv-chk iv-span iv-dl"><input type="checkbox" id="ivDAsk"><span>Let the customer add or change the address on their invoice page<small>They're asked for it before paying if it's blank, and you get an email when they change it.</small></span></label>
+              <div class="iv-span iv-dl"><button type="button" class="btn-ghost btn-small hidden" id="ivDFee"></button></div>
+            </div>
+          </div>
+
+          <div class="card iv-card">
             <h3>Items</h3>
             <div class="iv-picker">
               <input type="search" id="ivSearch" placeholder="Add an item: search the price list or menu&hellip;" autocomplete="off" aria-label="Add an item">
@@ -4848,15 +4886,20 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
             <div class="iv-srow"><span>Sales tax <small>6.75% on taxed lines</small></span><b id="ivTax">$0.00</b></div>
             <label class="iv-chk iv-fee"><input type="checkbox" id="ivFee"> Add card fee (3.3% + 30&cent;) <b id="ivFeeAmt"></b></label>
             <div class="iv-srow iv-total"><span>Total</span><b id="ivTotal">$0.00</b></div>
+            <div class="iv-dep"><label for="ivDep">Deposit to confirm</label><select id="ivDep"><option value="0">Off: pay in full only</option><option value="25">25%</option><option value="30">30%</option><option value="40">40%</option><option value="50">50%</option><option value="60">60%</option><option value="75">75%</option></select></div>
+            <p class="hint iv-dep-note hidden" id="ivDepNote"></p>
+            <div class="iv-pays hidden" id="ivPays"></div>
             <div class="iv-acts" id="ivActs"></div>
           </div>
           <div class="card iv-card hidden" id="ivShareCard">
             <h3>Share &amp; payment</h3>
             <div class="iv-acts" id="ivShare"></div>
             <div class="iv-paid hidden" id="ivPaidForm">
-              <div class="row2"><div><label for="ivPaidMethod">Paid by</label><select id="ivPaidMethod"><option value="cash">Cash</option><option value="check">Check</option><option value="zelle">Zelle</option><option value="card">Card (in person)</option><option value="other">Other</option></select></div>
-              <div><label for="ivPaidNote">Note</label><input type="text" id="ivPaidNote" maxlength="140" placeholder="Check #1042"></div></div>
-              <button type="button" class="btn-approve btn-small" id="ivPaidGo">Mark as paid</button>
+              <div class="row2"><div><label for="ivPaidAmt">Amount received</label><div class="iv-money"><span>$</span><input type="number" id="ivPaidAmt" min="0.01" step="0.01"></div></div>
+              <div><label for="ivPaidMethod">Paid by</label><select id="ivPaidMethod"><option value="cash">Cash</option><option value="check">Check</option><option value="zelle">Zelle</option><option value="card">Card (in person)</option><option value="other">Other</option></select></div>
+              <div class="iv-span"><label for="ivPaidNote">Note</label><input type="text" id="ivPaidNote" maxlength="140" placeholder="Check #1042"></div></div>
+              <p class="hint" id="ivPaidHint"></p>
+              <button type="button" class="btn-approve btn-small" id="ivPaidGo">Record payment</button>
             </div>
           </div>
           <div class="card iv-card hidden" id="ivHistCard">
@@ -10871,6 +10914,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function ivPage(inv){ return IV_SITE + '/invoice.html?i=' + encodeURIComponent(inv.token); }
   function ivChip(inv){
     if (inv.status === 'sent' && inv.overdue) return '<span class="ad-chip bad">Overdue</span>';
+    if (inv.status === 'sent' && inv.paid_cents > 0) return '<span class="ad-chip live">Deposit paid</span>';
     var s = IV_ST[inv.status] || [inv.status, '']; return '<span class="ad-chip ' + s[1] + '">' + s[0] + '</span>';
   }
   // The function's link name is case-sensitive; try "invoice", then "Invoice", and remember which one answers.
@@ -10917,7 +10961,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     document.getElementById('ivList').innerHTML = items.length ? items.map(function(i){
       var meta = [i.company && i.company !== i.customer_name ? i.company : '', 'Issued ' + ivFmt(i.issue_date)];
       if (i.status === 'sent') meta.push(i.due_date ? (i.overdue ? 'Was due ' : 'Due ') + ivFmt(i.due_date) : 'Due on receipt');
-      if (i.status === 'sent') meta.push(i.viewed_at ? 'Opened ' + ivWhen(i.viewed_at) : 'Not opened yet');
+      if (i.status === 'sent' && i.paid_cents > 0) meta.push(ivMoney(i.paid_cents) + ' paid · ' + ivMoney(i.total_cents - i.paid_cents) + ' left');
+      else if (i.status === 'sent') meta.push(i.viewed_at ? 'Opened ' + ivWhen(i.viewed_at) : 'Not opened yet');
+      if (i.fulfillment === 'delivery' && i.deliver_date && i.status !== 'void') meta.push('Delivery ' + ivFmt(i.deliver_date));
       if (i.status === 'paid' && i.paid_at) meta.push('Paid ' + ivWhen(i.paid_at));
       if (i.link_stale) meta.push('Changes not sent');
       return '<button type="button" class="iv-row" data-iv="' + esc(i.id) + '"><span class="iv-no">INV-' + esc(i.number) + '</span>' +
@@ -10964,7 +11010,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       var st = iv.set || {}, days = st.default_due_days == null ? 14 : Number(st.default_due_days);
       ivFill({ invoice: { status: 'draft', customer_name: p.customer_name || '', company: p.company || '', customer_email: p.customer_email || '', customer_phone: p.customer_phone || '',
         bill_address: '', po_number: '', service_date: p.service_date || null, service_location: p.service_location || '',
-        issue_date: ivToday(), due_date: ivAddDays(ivToday(), days), notes: [p.notes, st.default_notes].filter(Boolean).join('\n'), discount_cents: 0, fee_on: false, catering_ref: p.catering_ref || null }, lines: p.lines || [], events: [] });
+        issue_date: ivToday(), due_date: ivAddDays(ivToday(), days), notes: [p.notes, st.default_notes].filter(Boolean).join('\n'), discount_cents: 0, fee_on: false, catering_ref: p.catering_ref || null,
+        deposit_pct: Number(st.default_deposit_pct) || 0, fulfillment: p.fulfillment || 'none', deliver_address: p.deliver_address || '', deliver_date: p.deliver_date || p.service_date || null, deliver_window: p.deliver_window || '', ask_delivery: false }, lines: p.lines || [], events: [] });
       iv.dirty = !!prefill;
       ivShow('edit');
       setTimeout(function(){ document.getElementById(p.customer_name ? 'ivSearch' : 'ivName').focus(); }, 50);
@@ -10990,10 +11037,23 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     g('ivNotes').value = inv.notes || '';
     g('ivDisc').value = inv.discount_cents ? (inv.discount_cents / 100).toFixed(2) : '';
     g('ivFee').checked = !!inv.fee_on;
+    var dep = String(Number(inv.deposit_pct) || 0);
+    if (![].some.call(g('ivDep').options, function(o){ return o.value === dep; })) g('ivDep').insertAdjacentHTML('beforeend', '<option value="' + dep + '">' + dep + '%</option>');
+    g('ivDep').value = dep;
+    var ful = inv.fulfillment || 'none';
+    document.querySelectorAll('input[name="ivFul"]').forEach(function(r){ r.checked = r.value === ful; });
+    g('ivDAddr').value = inv.deliver_address || ''; g('ivDContact').value = inv.deliver_contact || ''; g('ivDDate').value = inv.deliver_date || '';
+    g('ivDWin').value = inv.deliver_window || ''; g('ivDNotes').value = inv.deliver_notes || ''; g('ivDAsk').checked = !!inv.ask_delivery;
+    ivFulShow();
     var locked = inv.status === 'paid' || inv.status === 'void';
     g('ivEditView').classList.toggle('iv-locked', locked);
     g('ivEditView').querySelectorAll('.iv-grid input, .iv-grid select, .iv-grid textarea').forEach(function(x){ if (!x.closest('#ivShareCard')) x.disabled = locked; });
     g('ivBlank').disabled = locked;
+    document.querySelectorAll('input[name="ivFul"]').forEach(function(r){ r.disabled = locked; });
+    g('ivPays').classList.toggle('hidden', !(d.payments || []).length);
+    g('ivPays').innerHTML = (d.payments || []).map(function(y){
+      return '<div class="iv-srow got"><span>' + (y.kind === 'deposit' ? 'Deposit' : 'Payment') + ' · ' + esc(y.method || 'card') + (y.note && !/^Square payment/.test(y.note) ? ' · ' + esc(y.note) : '') + ' <small>' + esc(ivWhen(y.at)) + '</small></span><b>−' + ivMoney(y.cents) + '</b></div>';
+    }).join('') + ((d.payments || []).length && inv.status === 'sent' ? '<div class="iv-srow bal"><span>Balance due</span><b>' + ivMoney(inv.total_cents - (inv.paid_cents || 0)) + '</b></div>' : '');
     ivRenderLines(); ivCalc(); ivRenderActions(d);
     g('ivHistCard').classList.toggle('hidden', !(d.events || []).length);
     g('ivHist').innerHTML = (d.events || []).map(function(e){ return '<div class="iv-hist">' + esc(e.what) + '<small>' + esc(ivWhen(e.at)) + (e.by ? ' · ' + esc(e.by) : '') + '</small></div>'; }).join('');
@@ -11004,6 +11064,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (inv.status === 'paid') banner = '<div class="iv-banner paid">✓ Paid ' + esc(ivMoney(inv.total_cents)) + (inv.paid_at ? ' on ' + esc(ivWhen(inv.paid_at)) : '') + (inv.paid_method ? ' · ' + esc(inv.paid_method) : '') + (inv.paid_note ? ' · ' + esc(inv.paid_note) : '') + '. Paid invoices can’t be changed; use Duplicate to make a new one.</div>';
     else if (inv.status === 'void') banner = '<div class="iv-banner void">This invoice was voided' + (inv.voided_at ? ' on ' + esc(ivWhen(inv.voided_at)) : '') + '. Its pay link is off.</div>';
     else if (inv.link_stale) banner = '<div class="iv-banner stale">You changed this invoice after sending it. The customer’s pay link still has the old amount, so tap <b>Send update</b> to make a new link.</div>';
+    else if (inv.status === 'sent' && inv.paid_cents > 0) banner = '<div class="iv-banner paid">✓ ' + esc(ivMoney(inv.paid_cents)) + ' received. ' + esc(ivMoney(inv.total_cents - inv.paid_cents)) + ' left to pay' + (inv.due_date ? ', due ' + esc(ivFmt(inv.due_date)) : '') + '. The customer pays the balance from the same invoice link.</div>';
     else if (inv.status === 'sent') banner = '<div class="iv-banner sent">Sent' + (inv.sent_at ? ' ' + esc(ivWhen(inv.sent_at)) : '') + (inv.customer_email && inv.last_emailed_at ? ' to ' + esc(inv.customer_email) : '') + ' · ' + (inv.viewed_at ? 'opened ' + esc(ivWhen(inv.viewed_at)) : 'not opened yet') + '. Paid by card shows up here by itself.</div>';
     g('ivBanner').innerHTML = banner;
     var a = '';
@@ -11023,7 +11084,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       share = '<button type="button" class="btn-ghost btn-small" data-iva="copy">Copy invoice link</button>' +
         (inv.status === 'sent' ? '<div class="iv-two"><a class="btn-ghost btn-small" data-iva="sms" href="#">Text</a><a class="btn-ghost btn-small" data-iva="wa" href="#">WhatsApp</a></div>' +
           (inv.customer_email ? '<button type="button" class="btn-ghost btn-small" data-iva="remind">Email a reminder</button>' : '') +
-          '<button type="button" class="btn-approve btn-small" data-iva="paidform">Mark as paid (cash, check…)</button>' : '') +
+          '<button type="button" class="btn-approve btn-small" data-iva="paidform">Record a payment (cash, check…)</button>' : '') +
         '<a class="iv-link" data-iva="open" href="' + esc(ivPage(inv)) + '" target="_blank" rel="noopener">Open the customer’s invoice page ↗</a>' +
         (inv.status === 'sent' ? '<div class="iv-two"><button type="button" class="iv-link" data-iva="dup">Duplicate</button><button type="button" class="iv-link danger" data-iva="void">Void invoice</button></div>' : '');
       if (phone) share = share.replace('data-iva="sms" href="#"', 'data-iva="sms" href="#" data-phone="' + esc(phone) + '"');
@@ -11031,6 +11092,19 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     g('ivShare').innerHTML = share;
     g('ivShareCard').classList.toggle('hidden', !share);
     g('ivPaidForm').classList.add('hidden');
+  }
+  function ivFulShow(){
+    var g = function(id){ return document.getElementById(id); };
+    var ful = (document.querySelector('input[name="ivFul"]:checked') || {}).value || 'none';
+    g('ivFulBox').classList.toggle('hidden', ful === 'none');
+    document.querySelectorAll('#ivFulBox .iv-dl').forEach(function(x){ x.classList.toggle('hidden', ful !== 'delivery'); });
+    g('ivDDateLbl').textContent = ful === 'pickup' ? 'Pickup date' : 'Delivery date';
+    // One tap to add the delivery fee from the price list (if there is one and it isn't on the invoice yet).
+    var fee = ((iv.cat && iv.cat.saved) || []).filter(function(s){ return /deliver/i.test(s.name); })[0];
+    var has = fee && iv.lines.some(function(l){ return l.name === fee.name; });
+    var locked = iv.cur && ['paid', 'void'].indexOf(iv.cur.invoice.status) >= 0;
+    g('ivDFee').classList.toggle('hidden', !fee || has || ful !== 'delivery' || !!locked);
+    if (fee) { g('ivDFee').textContent = '+ Add ' + fee.name + ' (' + ivMoney(fee.price_cents) + ')'; g('ivDFee').setAttribute('data-name', fee.name); }
   }
   function ivRenderLines(){
     var locked = iv.cur && ['paid', 'void'].indexOf(iv.cur.invoice.status) >= 0, dis = locked ? ' disabled' : '';
@@ -11046,6 +11120,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         (locked ? '<span></span>' : '<button type="button" class="iv-x" data-ldel aria-label="Remove ' + esc(l.name) + '">×</button>') + '</div>';
     }).join('');
     document.getElementById('ivNoLines').classList.toggle('hidden', iv.lines.length > 0);
+    ivFulShow();
   }
   // Same math as the database: tax on taxed lines after their share of the discount; card fee on the rest.
   function ivTotals(lines, discCents, feeOn){
@@ -11064,6 +11139,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     document.getElementById('ivTax').textContent = ivMoney(tax);
     document.getElementById('ivFeeAmt').textContent = t.fee ? ivMoney(t.fee) : '';
     document.getElementById('ivTotal').textContent = ivMoney(total);
+    var dep = Number(document.getElementById('ivDep').value) || 0, note = document.getElementById('ivDepNote');
+    var paidNow = iv.cur && iv.cur.invoice.paid_cents > 0;
+    note.classList.toggle('hidden', !dep || paidNow || total <= 0);
+    if (dep && !paidNow) note.textContent = 'The customer picks: ' + ivMoney(Math.round(total * dep / 100)) + ' deposit to confirm, or ' + ivMoney(total) + ' in full. The balance is due by the due date.';
     return t;
   }
   function ivDue(){
@@ -11074,7 +11153,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var g = function(id){ return document.getElementById(id).value; };
     return { id: iv.cur ? iv.cur.invoice.id : null, customer_name: g('ivName'), company: g('ivCompany'), customer_email: g('ivEmail'), customer_phone: g('ivPhone'), bill_address: g('ivAddr'), po_number: g('ivPo'), service_date: g('ivSvcDate') || null, service_location: g('ivSvcLoc'),
       issue_date: g('ivIssue') || null, due_date: ivDue(), notes: g('ivNotes'), discount_cents: Math.round(Number(g('ivDisc') || 0) * 100),
-      fee_on: document.getElementById('ivFee').checked, catering_ref: iv.cur ? iv.cur.invoice.catering_ref : (iv.prefillRef || null),
+      fee_on: document.getElementById('ivFee').checked, deposit_pct: Number(g('ivDep')) || 0,
+      fulfillment: (document.querySelector('input[name="ivFul"]:checked') || {}).value || 'none', deliver_address: g('ivDAddr'), deliver_contact: g('ivDContact'),
+      deliver_date: g('ivDDate') || null, deliver_window: g('ivDWin'), deliver_notes: g('ivDNotes'), ask_delivery: document.getElementById('ivDAsk').checked,
+      catering_ref: iv.cur ? iv.cur.invoice.catering_ref : (iv.prefillRef || null),
       lines: iv.lines.map(function(l){ return { name: l.name, description: l.description, qty: l.qty, unit: l.unit, unit_cents: l.unit_cents, taxable: l.taxable }; }) };
   }
   function ivSave(){
@@ -11161,8 +11243,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     g('ivBack').addEventListener('click', ivBack);
     g('ivPriceBtn').addEventListener('click', function(){ g('ivSet').classList.add('hidden'); g('ivPrice').classList.toggle('hidden'); if (!iv.cat) ivLoadCatalog(); else ivRenderPrice(); });
     g('ivPriceClose').addEventListener('click', function(){ g('ivPrice').classList.add('hidden'); });
-    var IS = { isName: 'business_name', isLegal: 'legal_name', isAddr: 'address', isPayable: 'check_payable', isTax: 'tax_id', isPhone: 'phone', isEmail: 'email', isWeb: 'website', isDays: 'default_due_days', isPay: 'pay_instructions', isTerms: 'terms', isNotes: 'default_notes' };
-    var isFill = function(d){ Object.keys(IS).forEach(function(id){ var v = d && d[IS[id]]; g(id).value = v == null ? (id === 'isDays' ? '14' : '') : String(v); }); };
+    var IS = { isName: 'business_name', isLegal: 'legal_name', isAddr: 'address', isPayable: 'check_payable', isTax: 'tax_id', isPhone: 'phone', isEmail: 'email', isWeb: 'website', isDays: 'default_due_days', isDep: 'default_deposit_pct', isPay: 'pay_instructions', isTerms: 'terms', isNotes: 'default_notes' };
+    var isFill = function(d){ Object.keys(IS).forEach(function(id){ var v = d && d[IS[id]]; g(id).value = v == null ? (id === 'isDays' ? '14' : id === 'isDep' ? '0' : '') : String(v); }); };
     g('ivSetBtn').addEventListener('click', function(){
       var box = g('ivSet'); box.classList.toggle('hidden'); g('ivPrice').classList.add('hidden'); clearMsg('ivSetMsg');
       if (!box.classList.contains('hidden')) ivLoadSettings().then(isFill);
@@ -11223,7 +11305,11 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (!e.target.closest('[data-ldel]')) return;
       iv.lines.splice(+e.target.closest('[data-ln]').getAttribute('data-ln'), 1); iv.dirty = true; ivRenderLines(); ivCalc();
     });
-    ['ivName', 'ivCompany', 'ivEmail', 'ivPhone', 'ivAddr', 'ivPo', 'ivSvcDate', 'ivSvcLoc', 'ivIssue', 'ivDue', 'ivNotes'].forEach(function(id){ g(id).addEventListener('input', function(){ iv.dirty = true; }); });
+    ['ivName', 'ivCompany', 'ivEmail', 'ivPhone', 'ivAddr', 'ivPo', 'ivSvcDate', 'ivSvcLoc', 'ivIssue', 'ivDue', 'ivNotes', 'ivDAddr', 'ivDContact', 'ivDDate', 'ivDWin', 'ivDNotes'].forEach(function(id){ g(id).addEventListener('input', function(){ iv.dirty = true; }); });
+    g('ivDAsk').addEventListener('change', function(){ iv.dirty = true; });
+    g('ivDep').addEventListener('change', function(){ iv.dirty = true; ivCalc(); });
+    g('ivFul').addEventListener('change', function(){ iv.dirty = true; if (!iv.cat) ivLoadCatalog().then(ivFulShow); ivFulShow(); if (!g('ivDDate').value && g('ivSvcDate').value) g('ivDDate').value = g('ivSvcDate').value; });
+    g('ivDFee').addEventListener('click', function(){ var n = this.getAttribute('data-name'), f = ((iv.cat && iv.cat.saved) || []).filter(function(s){ return s.name === n; })[0]; if (f) ivAddLine({ name: f.name, description: f.description || '', unit: f.unit || '', unit_cents: f.price_cents, taxable: f.taxable }); });
     g('ivDisc').addEventListener('input', function(){ iv.dirty = true; ivCalc(); });
     g('ivFee').addEventListener('change', function(){ iv.dirty = true; ivCalc(); });
     g('ivDuePick').addEventListener('change', function(){ iv.dirty = true; g('ivDue').classList.toggle('hidden', this.value !== 'pick'); if (this.value === 'pick' && !g('ivDue').value) g('ivDue').value = ivAddDays(g('ivIssue').value || ivToday(), 14); });
@@ -11240,20 +11326,33 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (a === 'delete') { if (!confirm('Delete this draft?')) return; return ivRun(b, function(){ return sb.rpc('invoice_delete_draft', { p_id: inv.id }).then(function(res){ if (res.error) { showMsg('ivEditMsg', res.error.message, 'error'); return; } iv.dirty = false; ivShow('list'); ivLoad(false); showMsg('ivMsg', 'Draft deleted.', 'ok'); }); }); }
       if (a === 'dup') return ivRun(b, function(){ return sb.rpc('invoice_duplicate', { p_id: inv.id }).then(function(res){ if (res.error) { showMsg('ivEditMsg', res.error.message, 'error'); return; } ivFill(res.data); iv.dirty = false; window.scrollTo(0, 0); showMsg('ivEditMsg', 'Copied into a new draft. Change what you need, then send it.', 'ok'); ivLoad(false); }); });
       if (!inv) return;
-      var link = ivPage(inv), text = 'Hi ' + String(inv.customer_name).split(' ')[0] + ', here’s your invoice INV-' + inv.number + ' from Roll-In Shawarma for ' + ivMoney(inv.total_cents) + ': ' + link;
+      var dueNow = inv.total_cents - (inv.paid_cents || 0);
+      var link = ivPage(inv), text = 'Hi ' + String(inv.customer_name).split(' ')[0] + ', here’s your invoice INV-' + inv.number + ' from Roll-In Shawarma for ' + ivMoney(dueNow) + (inv.paid_cents > 0 ? ' (balance)' : '') + (inv.deposit_pct > 0 && !(inv.paid_cents > 0) ? '. You can pay a ' + inv.deposit_pct + '% deposit (' + ivMoney(Math.round(inv.total_cents * inv.deposit_pct / 100)) + ') to confirm, or pay in full' : '') + ': ' + link;
       if (a === 'copy') { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function(){ showMsg('ivEditMsg', 'Invoice link copied.', 'ok'); }, function(){ prompt('Copy the invoice link:', link); }); return; }
       if (a === 'sms') { location.href = 'sms:' + (b.getAttribute('data-phone') || '') + '?&body=' + encodeURIComponent(text); return; }
       if (a === 'wa') { var ph = String(inv.customer_phone || '').replace(/\D/g, ''); if (ph.length === 10) ph = '1' + ph; window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(text), '_blank', 'noopener'); return; }
       if (a === 'remind') return ivRun(b, function(){ return ivCall({ action: 'remind', id: inv.id }).then(function(r){ if (r.error) { showMsg('ivEditMsg', r.error, 'error'); return ivReload(); } return ivReload(r.emailed ? 'Reminder emailed to ' + inv.customer_email + '.' : 'The reminder didn’t go through. Try again or text the link.', r.emailed ? 'ok' : 'error'); }); });
-      if (a === 'paidform') { g('ivPaidForm').classList.toggle('hidden'); return; }
-      if (a === 'void') { if (!confirm('Void INV-' + inv.number + '? Its pay link stops working.')) return; return ivRun(b, function(){ return ivCall({ action: 'void', id: inv.id }).then(function(r){ return ivReload(r.error || 'Voided. The pay link is off.', r.error ? 'error' : 'ok').then(function(){ ivLoad(false); }); }); }); }
+      if (a === 'paidform') {
+        var left = inv.total_cents - (inv.paid_cents || 0);
+        g('ivPaidAmt').value = (left / 100).toFixed(2);
+        g('ivPaidHint').textContent = 'Leave it at ' + ivMoney(left) + ' to mark the invoice paid. A smaller amount (a deposit by check, say) is recorded and the rest stays open on the same link.';
+        g('ivPaidForm').classList.toggle('hidden'); return;
+      }
+      if (a === 'void') {
+        var paid = inv.paid_cents > 0;
+        if (!confirm(paid ? 'Void INV-' + inv.number + '? ' + ivMoney(inv.paid_cents) + ' was already paid on it. Voiding does NOT refund it: refund it in Square (or by check) yourself.' : 'Void INV-' + inv.number + '? Its pay link stops working.')) return;
+        return ivRun(b, function(){ return ivCall({ action: 'void', id: inv.id, confirm_paid: paid }).then(function(r){ return ivReload(r.error || 'Voided. The pay link is off.', r.error ? 'error' : 'ok').then(function(){ ivLoad(false); }); }); });
+      }
     };
     g('ivActs').addEventListener('click', act);
     g('ivShare').addEventListener('click', act);
     g('ivPaidGo').addEventListener('click', function(){
       var inv = iv.cur && iv.cur.invoice, b = this; if (!inv) return;
-      ivRun(b, function(){ return ivCall({ action: 'mark_paid', id: inv.id, method: g('ivPaidMethod').value, note: g('ivPaidNote').value }).then(function(r){
-        return ivReload(r.error || 'Marked as paid. The pay link is off.', r.error ? 'error' : 'ok').then(function(){ ivLoad(false); }); }); });
+      var cents = Math.round(Number(g('ivPaidAmt').value || 0) * 100);
+      if (!(cents > 0)) { showMsg('ivEditMsg', 'Enter the amount you received.', 'error'); g('ivPaidAmt').focus(); return; }
+      ivRun(b, function(){ return ivCall({ action: 'mark_paid', id: inv.id, method: g('ivPaidMethod').value, note: g('ivPaidNote').value, cents: cents }).then(function(r){
+        var m = r.error || (r.full ? 'Marked as paid. The pay link is off.' : 'Recorded ' + ivMoney(cents) + '. ' + ivMoney(r.balance_cents) + ' left; the customer can pay it from the same invoice link.');
+        return ivReload(m, r.error ? 'error' : 'ok').then(function(){ ivLoad(false); }); }); });
     });
     window.addEventListener('beforeunload', function(e){ if (iv.dirty && !g('ivEditView').classList.contains('hidden')) { e.preventDefault(); e.returnValue = ''; } });
   })();
