@@ -2390,6 +2390,34 @@ body.p-shell #mainContent:has(#panelHome:not(.hidden)){ max-width:1280px; }
 .tb-pill.open i{ background:var(--tb-herb); box-shadow:0 0 0 4px rgba(47,138,91,.18); }
 .tb-pill.rush i{ background:var(--tb-tur); box-shadow:0 0 0 4px rgba(240,165,0,.2); }
 .tb-pill button{ all:unset; cursor:pointer; color:var(--ds-link); font-weight:600; }
+/* greeting row: name + last update / refresh */
+.tb-hi{ min-width:0; }
+.tb-hi-row{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.tb-upd{ all:unset; box-sizing:border-box; display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 11px 0 9px; border-radius:999px; cursor:pointer;
+  background:var(--tb-tile); box-shadow:0 1px 0 rgba(0,0,0,.05), 0 0 0 1px rgba(0,0,0,.04); color:var(--ds-text-2); font:600 12.5px/1 var(--ds-font); white-space:nowrap; }
+.tb-upd svg{ width:15px; height:15px; color:var(--ds-link); flex:none; }
+.tb-upd:hover{ color:var(--ds-text); }
+.tb-upd:focus-visible{ outline:2px solid var(--ds-focus); outline-offset:2px; }
+.tb-upd.spin svg{ animation:tbSpin .8s linear infinite; }
+@keyframes tbSpin{ to{ transform:rotate(360deg); } }
+/* goal reached */
+.tb-hit{ display:block; color:#7ee2a8; font-weight:700; font-size:12.5px; letter-spacing:.01em; margin-bottom:2px; }
+.tb-goal.hit .tb-ring .arc{ stroke:#3fbf7f; }
+.tb-goal.pop .tb-ring{ animation:tbPop 1.1s cubic-bezier(.2,1.4,.4,1); }
+@keyframes tbPop{ 0%{ transform:scale(1); } 30%{ transform:scale(1.07); } 100%{ transform:scale(1); } }
+.tb-confetti{ position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:9998; }
+.tb-cheer{ position:fixed; left:50%; top:calc(env(safe-area-inset-top, 0px) + 74px); transform:translate(-50%, -16px); opacity:0; z-index:9999;
+  display:flex; align-items:center; gap:12px; width:min(420px, calc(100vw - 24px)); padding:13px 12px 13px 16px; border-radius:16px;
+  background:#1f2a22; color:#fff; box-shadow:0 14px 40px rgba(0,0,0,.28); transition:opacity .3s, transform .35s cubic-bezier(.2,1.2,.4,1); }
+.tb-cheer.in{ opacity:1; transform:translate(-50%, 0); }
+.tb-cheer.out{ opacity:0; transform:translate(-50%, -10px); }
+.tb-cheer .e{ font-size:28px; line-height:1; }
+.tb-cheer div{ flex:1; min-width:0; }
+.tb-cheer b{ display:block; font-size:16px; }
+.tb-cheer small{ display:block; color:#cfe9da; font-size:13px; line-height:1.35; margin-top:2px; }
+.tb-cheer button{ all:unset; cursor:pointer; width:30px; height:30px; display:grid; place-items:center; border-radius:50%; color:#cfe9da; font-size:20px; }
+.tb-cheer button:hover{ background:rgba(255,255,255,.1); }
+@media (prefers-reduced-motion: reduce){ .tb-cheer{ transition:none; } .tb-goal.pop .tb-ring, .tb-upd.spin svg{ animation:none; } }
 .tb-pill button:focus-visible{ outline:2px solid var(--ds-focus); outline-offset:2px; border-radius:4px; }
 .tb{ display:grid; gap:14px; grid-template-columns:repeat(12, minmax(0, 1fr));
   grid-template-areas:
@@ -2601,6 +2629,17 @@ body.p-shell #mainContent:has(#panelHome:not(.hidden)){ max-width:1280px; }
     grid-template-areas: "g" "q" "n" "r" "a" "f" "d" "t" "w" "e" "m" "s" "k"; }
   .tb.staff{ grid-template-areas: "s" "q" "n" "r" "f" "d" "t" "w" "e" "k"; }
   .tb-head h1{ font-size:26px; }
+  /* phone: the two status buttons side by side, same size */
+  .tb-head{ gap:12px; margin-bottom:14px; }
+  .tb-hi{ width:100%; }
+  .tb-hi-row{ justify-content:space-between; flex-wrap:nowrap; }
+  .tb-hi-row h1{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tb-status{ display:grid; grid-template-columns:1fr 1fr; gap:8px; width:100%; }
+  .tb-status.one{ grid-template-columns:1fr; }
+  .tb-status #tbOrdSlot:empty{ display:none; }
+  .tb-status:has(#tbOrdSlot:empty){ grid-template-columns:1fr; }
+  .tb-status #tbOrdSlot{ display:contents; }
+  .tb-status .tb-pill{ height:auto; min-height:42px; padding:8px 12px; justify-content:center; text-align:center; white-space:normal; line-height:1.25; font-size:13px; width:100%; box-sizing:border-box; }
   .tb-goal{ grid-template-columns:1fr; justify-items:center; text-align:center; }
   .tb-gstats{ flex-direction:row; justify-content:space-around; width:100%; text-align:center; }
   .tb-gstats b{ font-size:20px; }
@@ -15597,7 +15636,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function build(){
     var panel = $('panelHome'); if (!panel || $('tbGrid')) return;
     var head = document.createElement('div'); head.className = 'tb-head'; head.id = 'tbHead';
-    head.innerHTML = '<div><h1 id="tbHello">Hello</h1><p id="tbSub"></p></div><div class="tb-status" id="tbStatus"></div>';
+    head.innerHTML = '<div class="tb-hi"><div class="tb-hi-row"><h1 id="tbHello">Hello</h1>' +
+      '<button type="button" class="tb-upd" id="tbRefresh" aria-label="Refresh"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3.5v3.5H13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="tbUpdAt"></span></button></div>' +
+      '<p id="tbSub"></p></div><div class="tb-status" id="tbStatus"></div>';
+    head.querySelector('#tbRefresh').onclick = function(){ load(true); };
     var grid = document.createElement('div'); grid.className = 'tb'; grid.id = 'tbGrid';
     grid.appendChild(tile('tb-goal', 'g', '<div class="tb-h"><span>Today’s sales</span><button type="button" id="tbGoalBtn">Set goal</button></div><div class="tb-ring" id="tbRing"></div><div class="tb-gstats" id="tbGStats"></div><p class="foot" id="tbGFoot"></p>'));
     grid.appendChild(tile('tb-queue', 'q', '<div class="tb-h"><span>In the kitchen</span><a href="station.html" target="_blank" rel="noopener">Open board</a></div><div class="tb-big"><b id="tbQn">0</b><span id="tbQsub"></span></div><div class="tb-tix" id="tbTix"></div><div class="tb-kv" id="tbQkv"></div>'));
@@ -15673,9 +15715,11 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     } else if (h) pill = '<span class="tb-pill"><i></i>Closed today' + (h.note ? ' · ' + esc(h.note) : '') + '</span>';
     else if (p && p.on) pill = '<span class="tb-pill rush"><i></i>' + (p.why === 'rush' ? 'Rush slots on' : 'Pickup slots on') + '</span>';
     $('tbSub').textContent = date + (sub ? ' · ' + sub : '');
-    $('tbStatus').innerHTML = '<span id="tbOrdSlot"></span>' + pill + '<span class="tb-pill">Updated ' + esc(clock(now)) + ' <button type="button" id="tbRefresh">Refresh</button></span>';
+    $('tbStatus').innerHTML = '<span id="tbOrdSlot"></span>' + pill;
+    $('tbStatus').classList.toggle('one', !pill);
+    $('tbUpdAt').textContent = clock(now);
+    $('tbRefresh').title = 'Updated ' + clock(now) + '. Tap to refresh.';
     ordPaint();
-    $('tbRefresh').onclick = function(){ load(true); };
   }
   function delta(cur, prev, lowerBetter, label){
     if (cur == null || prev == null || Number(prev) === 0) return '';
@@ -15700,8 +15744,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     $('tbRing').innerHTML = '<svg viewBox="0 0 200 200" role="img" aria-label="' + esc(money(sales) + (goal ? ' of ' + money(goal) + ' goal' : ' so far')) + '"><circle cx="100" cy="100" r="' + R + '" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="16"/>' +
       '<circle class="arc" cx="100" cy="100" r="' + R + '" fill="none" stroke="#f0a500" stroke-width="16" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - frac)) + '" transform="rotate(-90 100 100)"/>' +
       (mark != null ? '<line x1="100" y1="6" x2="100" y2="30" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-linecap="round" transform="rotate(' + (mark * 360) + ' 100 100)"><title>Where the last ' + d.weeks + ' ' + dayName + 's were by now</title></line>' : '') + '</svg>' +
-      '<div class="c"><b>' + money(sales) + '</b><small>' + (goal ? 'of ' + money(goal) + ' goal' : d.mgr ? '<button type="button" id="tbGoalInline">Set a ' + esc(dayName) + ' goal</button>' : '') + '</small></div>';
+      '<div class="c"><b>' + money(sales) + '</b><small>' + (goal && sales >= goal ? '<span class="tb-hit">Goal reached</span>of ' + money(goal) + ' goal' : goal ? 'of ' + money(goal) + ' goal' : d.mgr ? '<button type="button" id="tbGoalInline">Set a ' + esc(dayName) + ' goal</button>' : '') + '</small></div>';
     if ($('tbGoalInline')) $('tbGoalInline').onclick = openGoals;
+    $('tbRing').parentNode.classList.toggle('hit', !!(goal && sales >= goal));
     $('tbGStats').innerHTML = '<div>Orders<b>' + (t.orders || 0) + '</b>' + delta(t.orders, lw.orders, false, lwLabel) + '</div>' +
       '<div>Average order<b>' + money(t.avg_order, true) + '</b>' + delta(t.avg_order, lw.avg_order, false, lwLabel) + '</div>' +
       '<div>Ready time<b>' + mins(t.avg_ready) + '</b>' + delta(t.avg_ready, lw.avg_ready, true, lwLabel) + '</div>';
@@ -15964,10 +16009,84 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     };
   }
 
+  // ---------- goal reached: confetti + a note, once a day on this device ----------
+  function todayKey(){ return new Date(window.__tbNow || Date.now()).toLocaleDateString('en-CA', { timeZone: TZ }); }
+  function cheerIfGoal(){
+    var d = st.d; if (!d || !d.mgr || !d.goal) return;
+    var goal = Number(d.goal), sales = Number((d.today || {}).sales || 0);
+    if (!(goal > 0) || sales < goal) return;
+    var key = 'tbGoalCheer', day = todayKey(), seen = null;
+    try { seen = localStorage.getItem(key); } catch (e) {}
+    if (seen === day && !window.__tbCheerAgain) return;
+    if (st.cheering) return; st.cheering = true;
+    // wait until Today is on screen and the loading cover is gone; only then count it as shown
+    var tries = 0;
+    (function wait(){
+      var cover = document.getElementById('slLoader'), home = $('panelHome');
+      var ready = (!cover || !cover.isConnected || document.documentElement.classList.contains('sl-done')) && home && !home.classList.contains('hidden') && !document.hidden;
+      if (!ready) { if (++tries < 60) setTimeout(wait, 250); else st.cheering = false; return; }
+      setTimeout(function(){
+        st.cheering = false; cheer(sales, goal, DAYS[d.dow] || 'today');
+        // counted as seen once it has been on screen a moment (a reload right away shows it again)
+        setTimeout(function(){ if ($('tbCheer')) try { localStorage.setItem(key, day); } catch (e) {} }, 1500);
+      }, 450);
+    })();
+  }
+  function cheer(sales, goal, dayName){
+    var old = $('tbCheer'); if (old) old.remove();
+    var over = sales - goal;
+    var note = document.createElement('div'); note.className = 'tb-cheer'; note.id = 'tbCheer'; note.setAttribute('role', 'status');
+    note.innerHTML = '<span class="e" aria-hidden="true">🎉</span><div><b>Goal reached!</b><small>' + esc(money(sales)) + ' today' +
+      (over >= 1 ? ', ' + esc(money(over)) + ' over the ' + esc(dayName) + ' goal' : ', right on the ' + esc(dayName) + ' goal') + '. Great work, team.</small></div>' +
+      '<button type="button" aria-label="Close">×</button>';
+    document.body.appendChild(note);
+    var close = function(){ note.classList.add('out'); setTimeout(function(){ note.remove(); }, 300); };
+    note.querySelector('button').onclick = close;
+    setTimeout(close, 6500);
+    requestAnimationFrame(function(){ note.classList.add('in'); });
+    var ring = $('tbRing'); if (ring) { ring.parentNode.classList.add('pop'); setTimeout(function(){ ring.parentNode.classList.remove('pop'); }, 1200); }
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    confetti(ring);
+  }
+  function confetti(from){
+    var cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.className = 'tb-confetti'; cv.setAttribute('aria-hidden', 'true');
+    var W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
+    document.body.appendChild(cv);
+    var ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+    var r = from ? from.getBoundingClientRect() : null;
+    var ox = r && r.width ? r.left + r.width / 2 : W / 2, oy = r && r.width ? r.top + r.height / 2 : H / 3;
+    if (oy < 0 || oy > H) oy = H / 3;
+    var COLORS = ['#f0a500', '#f3cf8c', '#2f8a5b', '#c8361f', '#3d6fd8', '#ffffff', '#ffd166'];
+    var bits = [], n = W < 600 ? 110 : 170;
+    for (var i = 0; i < n; i++) {
+      var a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.1, v = 7 + Math.random() * 9;
+      bits.push({ x: ox, y: oy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2, w: 6 + Math.random() * 6, h: 3 + Math.random() * 5,
+        rot: Math.random() * 6.28, vr: (Math.random() - .5) * .35, c: COLORS[i % COLORS.length], round: Math.random() < .25 });
+    }
+    // a second burst from the top edge, so it rains down too
+    for (var j = 0; j < n / 2; j++) bits.push({ x: Math.random() * W, y: -10 - Math.random() * H * .4, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3,
+      w: 6 + Math.random() * 6, h: 3 + Math.random() * 5, rot: Math.random() * 6.28, vr: (Math.random() - .5) * .3, c: COLORS[j % COLORS.length], round: Math.random() < .25 });
+    var t0 = performance.now(), LIFE = 3600;
+    (function frame(t){
+      var k = (t - t0) / LIFE; ctx.clearRect(0, 0, W, H);
+      ctx.globalAlpha = k > .75 ? Math.max(0, (1 - k) / .25) : 1;
+      bits.forEach(function(b){
+        b.vy += .28; b.vx *= .985; b.vy = Math.min(b.vy, 7.5); b.x += b.vx + Math.sin((t + b.rot * 400) / 260) * .6; b.y += b.vy; b.rot += b.vr;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.fillStyle = b.c;
+        if (b.round) { ctx.beginPath(); ctx.arc(0, 0, b.h * .7, 0, 6.28); ctx.fill(); } else ctx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.abs(Math.cos(b.rot * 1.7)) + 1);
+        ctx.restore();
+      });
+      if (k < 1) requestAnimationFrame(frame); else cv.remove();
+    })(t0);
+  }
+  window.tbCheerTest = function(){ window.__tbCheerAgain = true; if (st.d) cheer(Number((st.d.today || {}).sales || 1500), Number(st.d.goal || 1200), DAYS[st.d.dow] || 'today'); };
+
   // ---------- data ----------
   function nowParam(){ return window.__tbNow ? new Date(window.__tbNow).toISOString() : null; }
   function load(force){
     if (st.busy || typeof sb === 'undefined') return; st.busy = true;
+    var rb = $('tbRefresh'); if (rb && force) rb.classList.add('spin');
     var p = nowParam(), args = p ? { p_now: p } : {};
     sb.rpc('staff_today_board', args).then(function(res){
       st.busy = false;
@@ -15978,8 +16097,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       grid.querySelector('.tb-mix').classList.toggle('hidden', !st.d.mgr);
       if ($('homeToday')) $('homeToday').classList.add('hidden');
       hello(); goalTile(); queueTile(); dishTile(); teamTile(); feedTile(); mixTile(); rail(); eventTile(); wxTile(); adsTile();
+      if ($('tbRefresh')) setTimeout(function(){ $('tbRefresh').classList.remove('spin'); }, 400);
       window.__tbReady = true;
-    }, function(){ st.busy = false; window.__tbFailed = true; });
+      cheerIfGoal();
+    }, function(){ st.busy = false; window.__tbFailed = true; if ($('tbRefresh')) $('tbRefresh').classList.remove('spin'); });
     sb.rpc('get_pace_status').then(function(r){ st.pace = r && !r.error ? r.data : null; if (st.d) { hello(); queueTile(); } }, function(){});
     if (window.currentEmployee && /^(manager|admin)$/.test(window.currentEmployee.role || '')) sb.rpc('staff_ad_roi', args).then(function(r){ st.ads = r && !r.error && r.data && r.data.ok ? r.data : null; if (st.d) adsTile(); }, function(){});
     if (!st.photos) sb.from('menu_items').select('name, variant_name, image_url').then(function(r){ st.photos = r && !r.error ? (r.data || []) : []; if (st.d) dishTile(); }, function(){ st.photos = []; });
