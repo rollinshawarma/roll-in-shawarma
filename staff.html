@@ -4025,6 +4025,18 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 .tv-setup label{ display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:600; color:var(--ds-text-2); margin:0; flex:1 1 220px; }
 .tv-setup select, .tv-setup input{ margin:0; }
 .tv-setup .btn-primary{ width:auto; margin:0; min-height:40px; }
+
+.tv-read{ display:flex !important; align-items:center; gap:6px; margin-top:4px; font-size:12.5px !important; font-weight:600; color:var(--ds-text-2) !important; white-space:normal; }
+.tv-read.ok{ color:var(--ds-green-ink) !important; }
+.tv-read.warn{ color:var(--ds-amber-ink) !important; }
+.tv-read.off{ color:var(--ds-text-3) !important; font-weight:500; }
+.tv-spin{ width:12px; height:12px; border:2px solid var(--ds-border-strong); border-top-color:var(--ds-text); border-radius:50%; animation:tvspin .8s linear infinite; flex:none; }
+@keyframes tvspin{ to{ transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce){ .tv-spin{ animation-duration:2.4s; } }
+.tv-form .tv-auto{ background:var(--ds-green-bg); border-color:var(--ds-green-ink); }
+
+.tv-fb-acts{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; flex:none; }
+@media (max-width: 640px){ .tv-filebox{ flex-wrap:wrap; } .tv-fb-acts{ flex-direction:row; width:100%; justify-content:flex-end; gap:16px; } }
 </style>
 </head>
 <body>
@@ -21301,7 +21313,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function $(id){ return document.getElementById(id); }
   function e(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var BUCKET = 'tax-docs', MAX_MB = 15;
-  var T = { data: null, year: null, view: 'bills', kind: 'expense', ed: null, file: null, isAdmin: false, busy: false };
+  var T = { data: null, year: null, view: 'bills', kind: 'expense', ed: null, file: null, isAdmin: false, busy: false, touched: {}, read: null, aiOff: false };
   var PAY = { card: 'Business card', bank: 'Bank / ACH', check: 'Check', cash: 'Cash', app: 'App', other: 'Other' };
   var KIND = { expense: 'Expense', income: 'Income', form: 'Tax form' };
 
@@ -21496,17 +21508,23 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var f = T.file, x = T.ed, html;
     if (f) {
       var img = /^image\//.test(f.type) && f.preview;
-      html = (img ? '<img src="' + f.preview + '" alt="Receipt photo">' : '<div class="tv-pdf">PDF</div>') + '<div><b>' + e(f.name) + '</b><span>' + (f.size / 1048576).toFixed(1) + ' MB · ready to save</span></div>';
+      var rd = T.read && T.read.file === f ? T.read : null;
+      html = (img ? '<img src="' + f.preview + '" alt="Receipt photo">' : '<div class="tv-pdf">PDF</div>') + '<div><b>' + e(f.parts && f.parts.length > 1 ? f.parts.length + ' photos joined into one' : f.name) + '</b><span>' + (f.size / 1048576).toFixed(1) + ' MB · ready to save' + (f.parts && f.parts.length > 1 ? '' : ' · long receipt? Tap \u201c+ Add the rest\u201d') + '</span>' +
+        (rd ? '<span class="tv-read ' + rd.state + '" role="status">' + (rd.state === 'busy' ? '<i class="tv-spin" aria-hidden="true"></i>' : '') + e(rd.text) + '</span>' : '') + '</div>';
     } else if (x && x.has_file) {
       html = '<div class="tv-pdf">' + (/pdf/.test(x.file_type || '') ? 'PDF' : 'IMG') + '</div><div><b>' + e(x.file_name || 'Receipt') + '</b><span>On file. <button type="button" class="tv-link" data-tvview="' + x.id + '">View</button></span></div>';
     } else {
       html = '<div class="tv-pdf none">—</div><div><b>No receipt attached</b><span>Fine for now: it will show under "No receipt" until you add one.</span></div>';
     }
-    $('tvFileBox').innerHTML = html + '<label class="tv-link tv-replace">' + (f || (x && x.has_file) ? 'Replace' : 'Attach') + '<input type="file" id="tvFile3" accept="image/*,application/pdf"></label>';
+    var more = f && /^image\/(jpeg|png|webp)$/.test(f.type) && (f.parts || [f]).length < 4;
+    $('tvFileBox').innerHTML = html + '<div class="tv-fb-acts">' +
+      (more ? '<label class="tv-link tv-replace">+ Add the rest<input type="file" id="tvFile4" accept="image/*" capture="environment"></label>' : '') +
+      '<label class="tv-link tv-replace">' + (f || (x && x.has_file) ? 'Replace' : 'Attach') + '<input type="file" id="tvFile3" accept="image/*,application/pdf"></label></div>';
   }
   function edit(x, file){
     if (!T.data) return;
-    T.ed = x || null; T.file = file || null;
+    T.ed = x || null; T.file = file || null; T.touched = {}; T.read = null;
+    document.querySelectorAll('#tvEdit .tv-auto').forEach(function(el){ el.classList.remove('tv-auto'); });
     $('tvEditTitle').textContent = x ? 'Edit ' + (x.kind === 'income' ? 'income' : x.kind === 'form' ? 'tax form' : 'bill') : 'Add a bill';
     setKind(x ? x.kind : 'expense');
     var dt = x ? String(x.doc_date).slice(0, 10) : today();
@@ -21554,13 +21572,84 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       img.src = url;
     });
   }
+  // Long receipt in several photos: join them top to bottom into one image (what gets saved),
+  // and keep the parts so the reader sees each one at full size.
+  function loadImg(src){ return new Promise(function(res, rej){ var i = new Image(); i.onload = function(){ res(i); }; i.onerror = rej; i.src = src; }); }
+  function stitch(parts){
+    return Promise.all(parts.map(function(p){ return loadImg(URL.createObjectURL(p.blob)); })).then(function(imgs){
+      var w = Math.min(1400, Math.min.apply(null, imgs.map(function(i){ return i.naturalWidth; })));
+      var hs = imgs.map(function(i){ return Math.round(i.naturalHeight * w / i.naturalWidth); }), h = hs.reduce(function(a, b){ return a + b + 8; }, -8);
+      var k = Math.min(1, 7800 / h), c = document.createElement('canvas');
+      c.width = Math.round(w * k); c.height = Math.round(h * k);
+      var g = c.getContext('2d'), y = 0; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      imgs.forEach(function(i, n){ var hh = Math.round(hs[n] * k); g.drawImage(i, 0, y, c.width, hh); URL.revokeObjectURL(i.src); y += hh + Math.round(8 * k); });
+      return new Promise(function(res){ c.toBlob(function(b){ res({ blob: b, name: 'receipt-' + parts.length + '-parts.jpg', type: 'image/jpeg', size: b.size, ext: 'jpg', preview: c.toDataURL('image/jpeg', 0.4), parts: parts }); }, 'image/jpeg', 0.82); });
+    });
+  }
+  function addPart(input){
+    var f = input.files && input.files[0]; input.value = '';
+    if (!f || !T.file) return;
+    var cur = T.file;
+    prepare(f).then(function(p){
+      if (!/^image\/(jpeg|png|webp)$/.test(p.type)) throw new Error('Add the rest as a photo (JPG or PNG).');
+      return stitch((cur.parts || [cur]).concat([p]));
+    }).then(function(joined){
+      if (T.file !== cur) return;
+      T.file = joined; T.read = null; fileBox(); if (!T.ed) readReceipt(joined);
+    }, function(er){ emsg(er.message || 'Couldn’t add that photo.'); });
+  }
   function picked(input, intoEditor){
     var f = input.files && input.files[0]; input.value = '';
     if (!f) return;
     prepare(f).then(function(p){
-      if (intoEditor && !$('tvEdit').classList.contains('hidden')) { T.file = p; fileBox(); return; }
-      edit(null, p);
+      if (intoEditor && !$('tvEdit').classList.contains('hidden')) { T.file = p; T.read = null; fileBox(); if (!T.ed) readReceipt(p); return; }
+      edit(null, p); readReceipt(p);
     }, function(er){ msg(er.message, 'error'); });
+  }
+
+  // ---------- read the receipt (receipt-read edge function, Claude) ----------
+  function toDataUrl(blob){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; r.readAsDataURL(blob); }); }
+  function setRead(f, state, text){ if (T.file !== f) return; T.read = { file: f, state: state, text: text }; fileBox(); }
+  function fill(id, val){
+    var el = $(id); if (!el || val == null || val === '' || T.touched[id]) return false;
+    el.value = val; el.classList.add('tv-auto'); return true;
+  }
+  function readReceipt(f){
+    if (!f || T.aiOff) return;
+    if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(f.type)) return setRead(f, 'off', 'This file type can’t be read automatically. Fill it in below.');
+    if ((f.parts || [f]).some(function(p){ return p.size > (p.type === 'application/pdf' ? 8 : 5) * 1048576; })) return setRead(f, 'off', 'Too big to read automatically. Fill it in below.');
+    var parts = f.parts && f.parts.length > 1 ? f.parts : [f];
+    setRead(f, 'busy', parts.length > 1 ? 'Reading all ' + parts.length + ' parts…' : 'Reading the receipt…');
+    Promise.all(parts.map(function(p){ return toDataUrl(p.blob); })).then(function(urls){
+      return sb.functions.invoke('receipt-read', { body: parts.length > 1 ? { files: urls.map(function(u, i){ return { file: u, type: parts[i].type }; }) } : { file: urls[0], type: f.type } });
+    }).then(function(res){
+      if (T.file !== f) return;   // they picked another file or closed the form
+      var d = res && res.data, err = res && res.error;
+      if (err || !d || !d.ok) {
+        var p = err && err.context && typeof err.context.json === 'function' ? err.context.json().catch(function(){ return {}; }) : Promise.resolve(d || {});
+        return p.then(function(j){
+          var off = (j && j.error === 'AI_NOT_SET_UP') || /not found|404|Failed to send|FunctionsFetchError|Relay/i.test(String((err && (err.message || err.name)) || ''));
+          if (off) T.aiOff = true;
+          setRead(f, 'off', off ? 'Auto-fill is off. Deploy the receipt-read function and add the ANTHROPIC_API_KEY secret to turn it on.' : 'Couldn’t read it (' + ((j && (j.message || j.error)) || 'no answer') + '). Fill it in below.');
+        });
+      }
+      if (!d.is_receipt) return setRead(f, 'warn', 'This doesn’t look like a bill. Fill it in below, or pick another photo.');
+      var n = 0;
+      if (d.kind && d.kind !== T.kind && !T.touched.kind && (d.kind !== 'form' || T.isAdmin)) { setKind(d.kind); n++; }
+      if (fill('tvfVendor', d.vendor)) n++;
+      if (d.date && fill('tvfDate', d.date)) { n++; if (!T.touched.tvfYear) $('tvfYear').value = d.date.slice(0, 4); }
+      // a store we've filed before keeps the category we used last time
+      var past = d.vendor ? (T.data.docs || []).find(function(x){ return x.kind === T.kind && x.vendor.toLowerCase() === d.vendor.toLowerCase(); }) : null;
+      var catKey = past ? past.category : d.category;
+      if (catKey && cat(catKey).kind === T.kind && fill('tvfCat', catKey)) n++;
+      if (T.kind !== 'form' && d.total != null && fill('tvfAmt', Number(d.total).toFixed(2))) n++;
+      if (T.kind === 'expense' && d.sales_tax != null && fill('tvfTax', Number(d.sales_tax).toFixed(2))) n++;
+      if (T.kind !== 'form' && fill('tvfPay', d.pay_method)) n++;
+      if (fill('tvfNotes', d.summary)) n++;
+      lineHint();
+      if (!n) return setRead(f, 'ok', 'Read it: nothing new to fill.');
+      setRead(f, d.confidence === 'low' ? 'warn' : 'ok', d.confidence === 'low' ? 'Filled what it could, but the photo was hard to read. Check every field.' : 'Filled from the receipt. Check the total before you save.');
+    }, function(){ setRead(f, 'off', 'Couldn’t reach the receipt reader. Fill it in below.'); });
   }
 
   function save(){
@@ -21645,16 +21734,22 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var t = ev.target, b;
     if ((b = t.closest('[data-tvv]'))) { T.view = b.getAttribute('data-tvv'); return paint(); }
     if ((b = t.closest('[data-tvflag]'))) { T.view = 'bills'; $('tvFlag').value = b.getAttribute('data-tvflag'); $('tvKind').value = ''; fillCatFilter(''); $('tvCat').value = ''; return paint(); }
-    if ((b = t.closest('[data-tvk]'))) { if (T.ed && T.ed.kind === 'form' && !T.isAdmin) return; return setKind(b.getAttribute('data-tvk')); }
+    if ((b = t.closest('[data-tvk]'))) { if (T.ed && T.ed.kind === 'form' && !T.isAdmin) return; T.touched.kind = true; return setKind(b.getAttribute('data-tvk')); }
     if ((b = t.closest('[data-tvedit]'))) { var id = b.getAttribute('data-tvedit'); return edit((T.data.docs || []).find(function(x){ return x.id === id; })); }
     if ((b = t.closest('[data-tvview]'))) return view(b.getAttribute('data-tvview'));
     if (t.closest('#tvExport')) return exportCsv();
     if (t.closest('#tvFilingSave')) return saveFiling();
   });
+  document.addEventListener('input', function(ev){
+    var t = ev.target; if (!t || !t.id || !t.closest || !t.closest('#tvEdit')) return;
+    T.touched[t.id] = true; t.classList.remove('tv-auto');
+  });
   document.addEventListener('change', function(ev){
     var t = ev.target; if (!t || !t.closest || !t.closest('#panelTaxvault')) return;
+    if (t.id && t.closest('#tvEdit') && t.id !== 'tvFile3') { T.touched[t.id] = true; t.classList.remove('tv-auto'); }
     if (t.id === 'tvFile' || t.id === 'tvFile2') return picked(t, false);
     if (t.id === 'tvFile3') return picked(t, true);
+    if (t.id === 'tvFile4') return addPart(t);
     if (t.matches('[data-tvpk]')) {
       var k = t.getAttribute('data-tvpk'), on = t.checked;
       return rpc('tv_check', { p_year: T.year, p_key: k, p_done: on }).then(function(){ var it = (T.data.checklist || []).find(function(x){ return x.key === k; }); if (it) { it.done = on; it.done_by_name = on ? 'you' : null; it.done_at = on ? new Date().toISOString() : null; } paint(); }, function(er){ t.checked = !on; msg(er.message, 'error'); });
