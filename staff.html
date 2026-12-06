@@ -21609,6 +21609,19 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 
   // ---------- read the receipt (receipt-read edge function, Claude) ----------
   function toDataUrl(blob){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; r.readAsDataURL(blob); }); }
+  // The AI looks at receipts at about 1,568 px on the long side, so send it a copy that size: less to upload, faster answer.
+  function forAi(p){
+    if (p.type === 'application/pdf') return toDataUrl(p.blob).then(function(u){ return { file: u, type: p.type }; });
+    var url = URL.createObjectURL(p.blob);
+    return loadImg(url).then(function(img){
+      URL.revokeObjectURL(url);
+      var k = Math.min(1, 1568 / Math.max(img.naturalWidth, img.naturalHeight));
+      if (k === 1 && p.size < 600000) return toDataUrl(p.blob).then(function(u){ return { file: u, type: p.type }; });
+      var c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+      return { file: c.toDataURL('image/jpeg', 0.8), type: 'image/jpeg' };
+    }, function(){ URL.revokeObjectURL(url); return toDataUrl(p.blob).then(function(u){ return { file: u, type: p.type }; }); });
+  }
   function setRead(f, state, text){ if (T.file !== f) return; T.read = { file: f, state: state, text: text }; fileBox(); }
   function fill(id, val){
     var el = $(id); if (!el || val == null || val === '' || T.touched[id]) return false;
@@ -21618,11 +21631,17 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (!f || T.aiOff) return;
     if (!/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(f.type)) return setRead(f, 'off', 'This file type can’t be read automatically. Fill it in below.');
     if ((f.parts || [f]).some(function(p){ return p.size > (p.type === 'application/pdf' ? 8 : 5) * 1048576; })) return setRead(f, 'off', 'Too big to read automatically. Fill it in below.');
-    var parts = f.parts && f.parts.length > 1 ? f.parts : [f];
-    setRead(f, 'busy', parts.length > 1 ? 'Reading all ' + parts.length + ' parts…' : 'Reading the receipt…');
-    Promise.all(parts.map(function(p){ return toDataUrl(p.blob); })).then(function(urls){
-      return sb.functions.invoke('receipt-read', { body: parts.length > 1 ? { files: urls.map(function(u, i){ return { file: u, type: parts[i].type }; }) } : { file: urls[0], type: f.type } });
+    var parts = f.parts && f.parts.length > 1 ? f.parts : [f], label = parts.length > 1 ? 'Reading all ' + parts.length + ' parts' : 'Reading the receipt', t0 = Date.now();
+    setRead(f, 'busy', label + '…');
+    var tick = setInterval(function(){
+      if (T.file !== f || !T.read || T.read.state !== 'busy') return clearInterval(tick);
+      var sec = Math.round((Date.now() - t0) / 1000);
+      setRead(f, 'busy', label + '… ' + sec + 's' + (sec >= 15 ? '. You can start typing: it only fills what’s still empty.' : ''));
+    }, 1000);
+    Promise.all(parts.map(forAi)).then(function(files){
+      return sb.functions.invoke('receipt-read', { body: files.length > 1 ? { files: files } : files[0] });
     }).then(function(res){
+      clearInterval(tick);
       if (T.file !== f) return;   // they picked another file or closed the form
       var d = res && res.data, err = res && res.error;
       if (err || !d || !d.ok) {
@@ -21648,8 +21667,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (fill('tvfNotes', d.summary)) n++;
       lineHint();
       if (!n) return setRead(f, 'ok', 'Read it: nothing new to fill.');
-      setRead(f, d.confidence === 'low' ? 'warn' : 'ok', d.confidence === 'low' ? 'Filled what it could, but the photo was hard to read. Check every field.' : 'Filled from the receipt. Check the total before you save.');
-    }, function(){ setRead(f, 'off', 'Couldn’t reach the receipt reader. Fill it in below.'); });
+      var took = ' (' + Math.max(1, Math.round((Date.now() - t0) / 1000)) + 's)';
+      setRead(f, d.confidence === 'low' ? 'warn' : 'ok', (d.confidence === 'low' ? 'Filled what it could, but the photo was hard to read. Check every field.' : 'Filled from the receipt. Check the total before you save.') + took);
+    }, function(){ clearInterval(tick); setRead(f, 'off', 'Couldn’t reach the receipt reader. Fill it in below.'); });
   }
 
   function save(){
