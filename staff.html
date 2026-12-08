@@ -870,6 +870,21 @@
   .pr-pill.ok{ background:var(--ds-green-bg); color:var(--ds-green-ink); }
   .pr-pill.bad{ background:rgba(214,45,32,0.1); color:var(--red); }
   .pr-pill.warn{ background:rgba(224,161,0,0.14); color:var(--ds-amber-ink); }
+  .pr-more{ display:block; margin-top:4px; padding:0; background:none; border:0; color:var(--red); font-size:12px; font-weight:700; cursor:pointer; min-height:0; width:auto; }
+  .pr-detail > td{ background:var(--panel-2); white-space:normal !important; }
+  .pr-det{ padding:6px 2px; white-space:normal; }
+  .pr-det-head{ display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .pr-det-head small{ display:block; color:var(--muted); }
+  .pr-det-sum{ display:flex; gap:14px; font-weight:700; }
+  .pr-det-list{ border-top:1px solid var(--line); }
+  .pr-shift{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .pr-shift small{ display:block; color:var(--muted); font-size:12.5px; }
+  .pr-shift-pay{ text-align:right; white-space:nowrap; color:var(--muted); font-size:13px; }
+  .pr-shift-pay b{ display:block; color:var(--white); font-size:14.5px; }
+  .pr-shift.skip{ opacity:.6; }
+  .pr-det-bad{ color:var(--ds-amber-ink); font-weight:700; }
+  table.stack td.pr-det-cell{ display:block !important; }
+  table.stack td.pr-det-cell, .pr-det{ text-align:left !important; }
   .pr-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
   .pr-actions .btn-primary{ width:auto; }
   .pr-foot{ margin:10px 0 0; }
@@ -2425,6 +2440,7 @@ body.p-shell #mainContent:has(#panelHome:not(.hidden)){ max-width:1280px; }
 .tb-pill button:focus-visible{ outline:2px solid var(--ds-focus); outline-offset:2px; border-radius:4px; }
 .tb{ display:grid; gap:14px; grid-template-columns:repeat(12, minmax(0, 1fr));
   grid-template-areas:
+    "o o o o o o o o o o o o"
     "g g g g g q q q q w w w"
     "g g g g g d d d d t t t"
     "r r r r r r r r r r r r"
@@ -2434,6 +2450,7 @@ body.p-shell #mainContent:has(#panelHome:not(.hidden)){ max-width:1280px; }
     "m m m m m k k k k k k k"
     "s s s s s k k k k k k k"; }
 .tb.staff{ grid-template-areas:
+    "o o o o o o o o o o o o"
     "s s s s s q q q q w w w"
     "s s s s s d d d d t t t"
     "r r r r r r r r r r r r"
@@ -2540,6 +2557,24 @@ body.p-shell #mainContent:has(#panelHome:not(.hidden)){ max-width:1280px; }
 .tb-event button.go{ margin-top:12px; }
 /* mix donut */
 .tb-mix{ grid-area:m; }
+.tb-src{ grid-area:o; }
+.tb-src-tot{ font-weight:500; color:var(--ds-text-2); font-size:13px; }
+.tb-src-tot b{ font-size:16px; color:var(--ds-text); }
+.tb-src-list{ list-style:none; margin:10px 0 0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px 28px; }
+.tb-src-list li{ display:grid; grid-template-columns:92px minmax(0, 1fr) auto; grid-template-areas:"nm trk vals" ". nt nt"; align-items:center; gap:3px 12px; }
+.tb-src-list .nm{ grid-area:nm; font-size:14px; font-weight:600; color:var(--ds-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tb-src-list .trk{ grid-area:trk; position:relative; height:12px; border-radius:6px; background:var(--ds-subtle, #eef0f3); }
+.tb-src-list .fill{ position:absolute; left:0; top:0; bottom:0; border-radius:6px; background:var(--tb-navy); min-width:2px; }
+.tb-src-list .mk{ position:absolute; top:-4px; bottom:-4px; width:2px; margin-left:-1px; border-radius:1px; background:var(--tb-tur); }
+.tb-src-list li.broke .fill{ background:var(--tb-herb); }
+.tb-src-list .vals{ grid-area:vals; display:flex; align-items:baseline; gap:4px; min-width:84px; justify-content:flex-end; }
+.tb-src-list .vals b{ font-size:18px; color:var(--ds-text); }
+.tb-src-list .vals small{ color:var(--ds-text-3); font-size:12.5px; }
+.tb-src-list .vals em{ font-style:normal; color:var(--ds-text-2); font-size:12.5px; margin-left:6px; }
+.tb-src-list .nt{ grid-area:nt; font-size:12px; color:var(--ds-text-3); }
+.tb-src-list .rec{ color:var(--tb-herb); font-weight:700; }
+.tb-src .foot{ margin:12px 0 0; font-size:12px; color:var(--ds-text-3); }
+@media (max-width:820px){ .tb-src-list{ grid-template-columns:1fr; } .tb-src-list li{ grid-template-columns:78px minmax(0, 1fr) auto; } }
 .tb-ads{ grid-area:a; }
 .tb-ads .seg{ display:inline-flex; background:var(--ds-subtle); border-radius:10px; padding:3px; gap:2px; }
 .tb-ads .seg button{ all:unset; cursor:pointer; padding:5px 11px; border-radius:8px; font-size:12.5px; font-weight:600; color:var(--ds-text-2); }
@@ -2625,13 +2660,13 @@ body.p-shell #mainContent:has(#panelHome:not(.hidden)){ max-width:1280px; }
 /* responsive */
 @media (max-width:1180px){
   .tb, .tb.staff{ grid-template-columns:repeat(6, minmax(0, 1fr));
-    grid-template-areas: "g g g g g g" "q q q w w w" "d d d t t t" "r r r r r r" "a a a a a a" "n n n n n n" "f f f f f f" "e e e m m m" "s s s k k k"; }
-  .tb.staff{ grid-template-areas: "s s s s s s" "q q q w w w" "d d d t t t" "r r r r r r" "n n n n n n" "f f f f f f" "e e e e e e" "k k k k k k"; }
+    grid-template-areas: "o o o o o o" "g g g g g g" "q q q w w w" "d d d t t t" "r r r r r r" "a a a a a a" "n n n n n n" "f f f f f f" "e e e m m m" "s s s k k k"; }
+  .tb.staff{ grid-template-areas: "o o o o o o" "s s s s s s" "q q q w w w" "d d d t t t" "r r r r r r" "n n n n n n" "f f f f f f" "e e e e e e" "k k k k k k"; }
 }
 @media (max-width:700px){
   .tb, .tb.staff{ grid-template-columns:minmax(0, 1fr); gap:12px;
-    grid-template-areas: "g" "q" "n" "r" "a" "f" "d" "t" "w" "e" "m" "s" "k"; }
-  .tb.staff{ grid-template-areas: "s" "q" "n" "r" "f" "d" "t" "w" "e" "k"; }
+    grid-template-areas: "o" "g" "q" "n" "r" "a" "f" "d" "t" "w" "e" "m" "s" "k"; }
+  .tb.staff{ grid-template-areas: "o" "s" "q" "n" "r" "f" "d" "t" "w" "e" "k"; }
   .tb-head h1{ font-size:26px; }
   /* phone: the two status buttons side by side, same size */
   .tb-head{ gap:12px; margin-bottom:14px; }
@@ -3121,13 +3156,14 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
 
 /* ---- Crew home: shift card + big tiles side by side, at the top ---- */
 .tb.staff{ grid-template-areas:
+    "o o o o o o o o o o o o"
     "s s s s s q q q q w w w"
     "k k k k k d d d d t t t"
     "r r r r r r r r r r r r"
     "f f f f f f f n n n n n"
     "f f f f f f f e e e e e"; }
-@media (max-width:1100px){ .tb.staff{ grid-template-areas: "s s s s s s" "k k k k k k" "q q q w w w" "d d d t t t" "r r r r r r" "n n n n n n" "f f f f f f" "e e e e e e"; } }
-@media (max-width:720px){ .tb.staff{ grid-template-areas: "s" "k" "q" "n" "r" "f" "d" "t" "w" "e"; } }
+@media (max-width:1100px){ .tb.staff{ grid-template-areas: "o o o o o o" "s s s s s s" "k k k k k k" "q q q w w w" "d d d t t t" "r r r r r r" "n n n n n n" "f f f f f f" "e e e e e e"; } }
+@media (max-width:720px){ .tb.staff{ grid-template-areas: "o" "s" "k" "q" "n" "r" "f" "d" "t" "w" "e"; } }
 .tb.staff .tb-quick .tb-h{ display:none; }
 .tb.staff .tb-quick #homeQuick{ grid-template-columns:1fr 1fr; gap:10px; margin-top:0; }
 .tb.staff .tb-quick .quick{ min-height:96px; padding:14px 16px; border-radius:16px; display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:8px; text-align:left; }
@@ -14074,8 +14110,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (l.is_tipped) tags.push('tipped');
       if (l.is_minor) tags.push('under 18');
       if (!l.tip_ok) tags.push('no tip share');
-      return '<tr>' +
-        '<td data-label="Employee"><b>' + esc(l.name) + '</b>' + (tags.length ? '<small>' + esc(tags.join(' · ')) + '</small>' : '') + '</td>' +
+      return '<tr class="pr-line" data-emp="' + esc(l.employee_id) + '">' +
+        '<td data-label="Employee"><b>' + esc(l.name) + '</b>' + (tags.length ? '<small>' + esc(tags.join(' · ')) + '</small>' : '') +
+        '<button type="button" class="pr-more" data-emp="' + esc(l.employee_id) + '" aria-expanded="false">Shifts &amp; rate ▾</button></td>' +
         '<td data-label="Hours">' + prHrs(l.hours) + (Number(l.ot_hours) > 0 ? '<small>' + prHrs(l.regular_hours) + ' reg + ' + prHrs(l.ot_hours) + ' OT</small>' : '') + (l.pending ? '<small>+' + l.pending + ' pending</small>' : '') + '</td>' +
         '<td data-label="Rate">' + rate + '</td>' +
         '<td data-label="Straight pay">' + prMoney(l.straight_pay) + '</td>' +
@@ -14086,6 +14123,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         '<td data-label="Timesheet">' + sign + '</td>' +
         '<td data-label="Status">' + status + '</td></tr>';
     }).join('') : '<tr><td colspan="10">No hours this week yet.</td></tr>';
+    document.querySelectorAll('#prLines .pr-more').forEach(function(b){ b.addEventListener('click', function(){ prShifts(b); }); });
     var owedAny = lines.some(function(l){ return Math.abs(Number(l.owed && l.owed.gross) || 0) >= 0.01; });
     var draftBtn = document.getElementById('prDraft');
     draftBtn.disabled = pr.busy || !owedAny;
@@ -14329,6 +14367,61 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   }
 
   // Older payroll screen (before payroll-pro.sql).
+  // ---- One person's shifts: every shift this week with the rate it was paid at ----
+  function prShifts(btn){
+    var emp = btn.dataset.emp, tr = btn.closest('tr'), nx = tr.nextElementSibling;
+    if (nx && nx.classList.contains('pr-detail')) { nx.remove(); btn.setAttribute('aria-expanded', 'false'); btn.textContent = 'Shifts & rate ▾'; return; }
+    btn.setAttribute('aria-expanded', 'true'); btn.textContent = 'Hide ▴';
+    var row = document.createElement('tr'); row.className = 'pr-detail';
+    row.innerHTML = '<td colspan="10" data-label="" class="pr-det-cell"><div class="pr-det"><p class="hint">Loading shifts…</p></div></td>';
+    tr.after(row);
+    var box = row.querySelector('.pr-det');
+    sb.rpc('payroll_shifts', { p_week: pr.data.week_start, p_emp: emp }).then(function(res){
+      if (res.error) { box.innerHTML = '<p class="hint">' + esc(res.error.message) + '</p>'; return; }
+      prPaintShifts(box, res.data);
+    });
+  }
+  function prPaintShifts(box, d){
+    var sh = d.shifts || [], now = Number(d.rate_now) || 0;
+    var counted = sh.filter(function(x){ return x.counted; });
+    var tot = counted.reduce(function(a, x){ a.h += +x.hours; a.p += +x.pay; return a; }, { h: 0, p: 0 });
+    var off = counted.filter(function(x){ return Math.abs(Number(x.rate) - now) >= 0.005; });
+    var html = '<div class="pr-det-head"><div><b>' + esc(d.name) + '</b><small>Rate on file today: ' + prMoney(now) + '/hr</small></div>' +
+      '<div class="pr-det-sum"><span>' + prHrs(tot.h) + ' h paid</span><span>' + prMoney(tot.p) + ' straight pay</span></div></div>';
+    if (off.length) {
+      var used = off.map(function(x){ return prMoney(x.rate); }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(', ');
+      // Earliest day the new rate can start: this week, but after anything already paid.
+      var from = d.week_start;
+      if (d.paid_through && d.paid_through >= from) from = prAddDays(d.paid_through, 1);
+      html += '<div class="pr-alert warn"><b>' + off.length + ' shift' + (off.length > 1 ? 's were' : ' was') + ' paid at ' + used + '/hr, not ' + prMoney(now) + '/hr</b>' +
+        'The rate on file changed after these shifts. A rate saved on the People page only counts from the day it was saved.' +
+        (pr.isAdmin && from <= prAddDays(d.week_start, 6) ? '<br><button type="button" class="btn-primary btn-small pr-fixrate">Pay ' + prMoney(now) + '/hr from ' + esc(prDay(from)) + '</button><span class="pr-msg"></span>' : '') + '</div>';
+      box.dataset.from = from;
+    }
+    html += sh.length ? '<div class="pr-det-list">' + sh.map(function(x){
+        var bad = x.counted && Math.abs(Number(x.rate) - now) >= 0.005;
+        var st = x.status === 'approved' ? 'Approved' : x.status === 'paid' ? 'Paid' : x.status === 'pending' ? 'Waiting for approval' : (x.status || '');
+        return '<div class="pr-shift' + (x.counted ? '' : ' skip') + '">' +
+          '<div><b>' + esc(prDay(x.day)) + '</b><small>' + esc(prClock(x.clock_in)) + ' – ' + (x.clock_out ? esc(prClock(x.clock_out)) : 'still clocked in') + ' · ' + esc(st) + '</small></div>' +
+          '<div class="pr-shift-pay">' + prHrs(x.hours) + ' h × <span' + (bad ? ' class="pr-det-bad"' : '') + '>' + prMoney(x.rate) + '</span>' +
+          '<b>' + (x.counted ? prMoney(x.pay) : 'not paid') + '</b></div></div>';
+      }).join('') + '</div>' : '<p class="hint">No shifts this week.</p>';
+    html += '<p class="hint">Only approved shifts with a clock-out are paid. Overtime, tips and make-up are added on top of straight pay.</p>';
+    box.innerHTML = html;
+    var fix = box.querySelector('.pr-fixrate');
+    if (fix) fix.addEventListener('click', function(){
+      fix.disabled = true; fix.nextElementSibling.textContent = ' Saving…';
+      sb.rpc('admin_set_rate', { p_emp: d.employee_id, p_rate: now, p_effective_from: box.dataset.from }).then(function(res){
+        if (res.error) { fix.disabled = false; fix.nextElementSibling.textContent = ' ' + res.error.message; return; }
+        prLoadWeek();
+      });
+    });
+  }
+  function prAddDays(ds, n){ var p = String(ds).split('-'); var t = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + n)); return t.toISOString().slice(0, 10); }
+  function prClock(ts){
+    try { return new Date(ts).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+
   function loadPayrollLegacy(){
     sb.from('employees').select('id,name,hourly_rate').then(function(empRes){
       var empMap = {};
@@ -15890,6 +15983,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       '<p id="tbSub"></p></div><div class="tb-status" id="tbStatus"></div>';
     head.querySelector('#tbRefresh').onclick = function(){ load(true); };
     var grid = document.createElement('div'); grid.className = 'tb'; grid.id = 'tbGrid';
+    grid.appendChild(tile('tb-src', 'o', '<div class="tb-h"><span>Today’s orders by source</span><span class="tb-src-tot" id="tbSrcTot"></span></div><div id="tbSrc"><div class="tb-empty">Loading…</div></div>'));
     grid.appendChild(tile('tb-goal', 'g', '<div class="tb-h"><span>Today’s sales</span><button type="button" id="tbGoalBtn">Set goal</button></div><div class="tb-ring" id="tbRing"></div><div class="tb-gstats" id="tbGStats"></div><p class="foot" id="tbGFoot"></p>'));
     grid.appendChild(tile('tb-queue', 'q', '<div class="tb-h"><span>In the kitchen</span><a href="station.html" target="_blank" rel="noopener">Open board</a></div><div class="tb-big"><b id="tbQn">0</b><span id="tbQsub"></span></div><div class="tb-tix" id="tbTix"></div><div class="tb-kv" id="tbQkv"></div>'));
     grid.appendChild(tile('tb-wx', 'w', '<div class="tb-h"><span>Green, Ohio</span></div><div id="tbWx"><div class="tb-empty">Loading weather…</div></div>'));
@@ -16106,6 +16200,31 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var R = 15.9155, off = 25, s = '<svg viewBox="0 0 42 42" role="img" aria-label="Orders by channel">';
     rows.forEach(function(r, i){ var pct = r[1] / tot * 100; s += '<circle cx="21" cy="21" r="' + R + '" fill="none" stroke="' + MIX[i] + '" stroke-width="7" stroke-dasharray="' + Math.max(0, pct - .6) + ' ' + (100 - pct + .6) + '" stroke-dashoffset="' + off + '"><title>' + esc(r[0]) + ': ' + r[1] + '</title></circle>'; off -= pct; });
     el.innerHTML = s + '</svg><ul>' + rows.map(function(r, i){ return '<li><i style="background:' + MIX[i] + '"></i>' + esc(r[0]) + '<b>' + Math.round(r[1] / tot * 100) + '%</b></li>'; }).join('') + '</ul>';
+  }
+  // ---------- orders by source, each against its best day ever ----------
+  function srcDay(ds){ return ds ? new Date(ds + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: ds.slice(0, 4) !== String(new Date().getFullYear()) ? 'numeric' : undefined }) : ''; }
+  function srcTile(){
+    var box = $('tbSrc'), tot = $('tbSrcTot'); if (!box) return;
+    var r = st.src;
+    if (!r) { box.innerHTML = '<div class="tb-empty">' + (st.srcErr ? 'Run today-source-records.sql in Supabase to turn this on.' : 'Loading…') + '</div>'; return; }
+    var rows = (r.sources || []).filter(function(x){ return x.today > 0 || x.record > 0; });
+    var T = r.total || {};
+    tot.innerHTML = '<b class="tb-num">' + (T.today || 0) + '</b> orders' + (T.record ? ' · best day ever ' + T.record : '') + (r.mgr && T.today_sales != null ? ' · ' + money(T.today_sales) : '');
+    if (!rows.length) { box.innerHTML = '<div class="tb-empty">No orders yet. Each source’s best day shows up here as its target.</div>'; return; }
+    box.innerHTML = '<ul class="tb-src-list">' + rows.map(function(x){
+      var rec = Number(x.record || 0), n = Number(x.today || 0), full = Math.max(rec, n, 1);
+      var fill = n / full * 100, mark = rec / full * 100, left = rec - n;
+      var note = x.first ? (n ? 'First day for this source' : '') :
+        x.broke ? '<span class="rec">New record</span> · old best ' + rec + ' (' + esc(srcDay(x.record_day)) + ')' :
+        n === rec && rec > 0 ? 'Tied the record · one more beats it' :
+        left + ' more to tie the record of ' + rec + ' (' + esc(srcDay(x.record_day)) + ')';
+      var lbl = esc(x.channel) + ': ' + n + ' today, target ' + (x.first ? 'none yet' : x.target);
+      return '<li class="' + (x.broke ? 'broke' : '') + '" aria-label="' + lbl + '">' +
+        '<span class="nm">' + esc(x.channel) + '</span>' +
+        '<span class="trk" role="img" aria-hidden="true"><span class="fill" style="width:' + fill.toFixed(1) + '%"></span>' + (rec > 0 ? '<span class="mk" style="left:' + mark.toFixed(1) + '%" title="Record ' + rec + '"></span>' : '') + '</span>' +
+        '<span class="vals"><b class="tb-num">' + n + '</b><small>/ ' + (x.first ? '—' : x.target) + '</small>' + (r.mgr && Number(x.today_sales) > 0 ? '<em>' + money(x.today_sales) + '</em>' : '') + '</span>' +
+        '<span class="nt">' + note + '</span></li>';
+    }).join('') + '</ul><p class="foot">Target = that source’s best day ever. Beat it and today becomes the new target.</p>';
   }
   function rail(){
     var d = st.d, box = $('tbRail'); if (!box) return;
@@ -16402,11 +16521,12 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       grid.querySelector('.tb-goal').classList.toggle('hidden', !st.d.mgr);
       grid.querySelector('.tb-mix').classList.toggle('hidden', !st.d.mgr);
       if ($('homeToday')) $('homeToday').classList.add('hidden');
-      hello(); goalTile(); queueTile(); dishTile(); teamTile(); feedTile(); mixTile(); rail(); eventTile(); wxTile(); adsTile();
+      hello(); srcTile(); goalTile(); queueTile(); dishTile(); teamTile(); feedTile(); mixTile(); rail(); eventTile(); wxTile(); adsTile();
       if ($('tbRefresh')) setTimeout(function(){ $('tbRefresh').classList.remove('spin'); }, 400);
       window.__tbReady = true;
       cheerIfGoal();
     }, function(){ st.busy = false; window.__tbFailed = true; if ($('tbRefresh')) $('tbRefresh').classList.remove('spin'); });
+    sb.rpc('staff_source_records', args).then(function(r){ st.srcErr = !!(r && r.error); st.src = r && !r.error ? r.data : null; if (st.d) srcTile(); }, function(){ st.srcErr = true; if (st.d) srcTile(); });
     sb.rpc('get_pace_status').then(function(r){ st.pace = r && !r.error ? r.data : null; if (st.d) { hello(); queueTile(); } }, function(){});
     if (window.currentEmployee && /^(manager|admin)$/.test(window.currentEmployee.role || '')) sb.rpc('staff_ad_roi', args).then(function(r){ st.ads = r && !r.error && r.data && r.data.ok ? r.data : null; if (st.d) adsTile(); }, function(){});
     if (!st.photos) sb.from('menu_items').select('name, variant_name, image_url').then(function(r){ st.photos = r && !r.error ? (r.data || []) : []; if (st.d) dishTile(); }, function(){ st.photos = []; });
@@ -17822,13 +17942,13 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 
   // ---------- the dialog ----------
   function shell(){
-    var w = $('stWrap'); if (w) return w;
-    w = document.createElement('div'); w.id = 'stWrap'; w.className = 'st-wrap hidden'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Ad Studio');
+    var w = $('adsStWrap'); if (w) return w;
+    w = document.createElement('div'); w.id = 'adsStWrap'; w.className = 'st-wrap hidden'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', 'Ad Studio');
     w.innerHTML = '<div class="st"><div class="st-top"><div><h2>Ad Studio</h2><p class="hint" id="stSub"></p></div><button type="button" class="btn-ghost btn-small" id="stX" aria-label="Close">Close</button></div>' +
       '<div class="st-body"><div class="st-side">' +
         '<div class="st-step">Design</div><div class="st-tpls" id="stTpls"></div>' +
         '<div class="st-step" id="stPhotoStep">Photo</div><div class="st-photos" id="stPhotos"></div>' +
-        '<label class="st-up">Or upload your own photo (1080 px or wider looks best)<input type="file" id="stFile" accept="image/jpeg,image/png,image/webp"></label>' +
+        '<label class="st-up">Or upload your own photo (1080 px or wider looks best)<input type="file" id="adsStFile" accept="image/jpeg,image/png,image/webp"></label>' +
         '<div class="st-step">Words on the picture</div><div id="stFields"></div>' +
         '<div id="stReelWrap"><div class="st-step">Reel (video for Reels &amp; Stories)</div><div class="st-reel" id="stReel">' +
           '<label><input type="radio" name="stReelMode" value="anim" checked><span><b>Animated picture</b><small>8 seconds, made from this design</small></span></label>' +
@@ -17843,14 +17963,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         '<label class="st-safe"><input type="checkbox" id="stSafe" checked> Show where Instagram’s buttons cover Stories and Reels</label>' +
         '<ul class="st-checks" id="stChecks"></ul>' +
       '</div></div>' +
-      '<div class="st-foot"><div id="stMsg"></div><button type="button" class="btn-ghost" id="stCancel">Cancel</button><button type="button" class="btn-primary" id="stUse">Use this design</button></div></div>';
+      '<div class="st-foot"><div id="adsStMsg"></div><button type="button" class="btn-ghost" id="stCancel">Cancel</button><button type="button" class="btn-primary" id="stUse">Use this design</button></div></div>';
     document.body.appendChild(w);
     $('stX').onclick = $('stCancel').onclick = close;
     w.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
     $('stTpls').innerHTML = TPL.map(function(t){ return '<button type="button" data-tpl="' + t[0] + '"><b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small></button>'; }).join('');
     $('stTpls').onclick = function(e){ var b = e.target.closest('[data-tpl]'); if (!b) return; setTpl(b.getAttribute('data-tpl'), true); };
     $('stPhotos').onclick = function(e){ var b = e.target.closest('[data-ph]'); if (!b) return; pickPhoto(S.photos[+b.getAttribute('data-ph')]); };
-    $('stFile').onchange = function(){ var f = this.files && this.files[0]; if (!f) return; if (f.size > 15 * 1024 * 1024) { msg('That photo is over 15 MB.'); return; } pickPhoto({ name: '', url: URL.createObjectURL(f), own: true }); };
+    $('adsStFile').onchange = function(){ var f = this.files && this.files[0]; if (!f) return; if (f.size > 15 * 1024 * 1024) { msg('That photo is over 15 MB.'); return; } pickPhoto({ name: '', url: URL.createObjectURL(f), own: true }); };
     $('stFields').oninput = function(e){ var k = e.target.getAttribute('data-f'); if (!k) return; S.d[k] = e.target.value; S.touched[k] = true; draw(); };
     $('stSafe').onchange = function(){ S.safe = this.checked; draw(); };
     $('stUse').onclick = apply;
@@ -17864,8 +17984,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     });
     return w;
   }
-  function close(){ REEL.token++; var w = $('stWrap'); if (w) w.classList.add('hidden'); document.body.style.overflow = ''; }
-  function msg(t, kind){ $('stMsg').innerHTML = t ? '<span class="st-msg ' + (kind || 'bad') + '">' + esc(t) + '</span>' : ''; }
+  function close(){ REEL.token++; var w = $('adsStWrap'); if (w) w.classList.add('hidden'); document.body.style.overflow = ''; }
+  function msg(t, kind){ $('adsStMsg').innerHTML = t ? '<span class="st-msg ' + (kind || 'bad') + '">' + esc(t) + '</span>' : ''; }
   function setTpl(t, user){
     S.tpl = t;
     $('stTpls').querySelectorAll('[data-tpl]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tpl') === t); });
@@ -17894,7 +18014,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   }
   function photosPaint(){
     var sel = S.tpl === 'carousel' ? S.cards.map(function(c){ return c.url; }) : [S.photo && S.photo.url];
-    $('stPhotos').innerHTML = (S.photos || []).map(function(p, i){ var n = sel.indexOf(p.url); return '<button type="button" data-ph="' + i + '" class="' + (n >= 0 ? 'on' : '') + '" title="' + esc(p.name) + '"><img src="' + esc(p.url) + '" alt="" loading="lazy" crossorigin="anonymous">' + (S.tpl === 'carousel' && n >= 0 ? '<i>' + (n + 1) + '</i>' : '') + '<span>' + esc(p.name) + '</span></button>'; }).join('');
+    $('stPhotos').innerHTML = (S.photos || []).map(function(p, i){ var n = sel.indexOf(p.url); return '<button type="button" data-ph="' + i + '" class="' + (n >= 0 ? 'on' : '') + '" title="' + esc(p.name) + '"><img src="' + esc(p.url) + '" alt="" loading="lazy" crossorigin="anonymous" onerror="this.parentNode.hidden=true">' + (S.tpl === 'carousel' && n >= 0 ? '<i>' + (n + 1) + '</i>' : '') + '<span>' + esc(p.name) + '</span></button>'; }).join('');
   }
   function frame(kind, inner){ return '<figure class="st-f st-' + kind + '"><figcaption>' + { feed: 'Feed · 4:5', story: 'Stories & Reels · 9:16', square: 'Square · 1:1', carousel: 'Carousel · 1:1 cards', reel: 'Reel · 9:16 video' }[kind] + '</figcaption>' + inner + '</figure>'; }
   function draw(){
