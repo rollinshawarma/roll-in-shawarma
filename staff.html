@@ -885,6 +885,22 @@
   .pr-det-bad{ color:var(--ds-amber-ink); font-weight:700; }
   table.stack td.pr-det-cell{ display:block !important; }
   table.stack td.pr-det-cell, .pr-det{ text-align:left !important; }
+  .pr-unpaid{ border-radius:14px; padding:14px 16px; margin-bottom:12px; background:rgba(224,161,0,0.08); border:1px solid #e0a100; }
+  .pr-unpaid.ok{ background:var(--ds-green-bg); border-color:transparent; color:var(--ds-green-ink); font-size:14px; }
+  .pr-unpaid-top{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px 20px; align-items:flex-end; }
+  .pr-unpaid-top small{ display:block; color:var(--muted); font-size:12.5px; font-weight:600; }
+  .pr-unpaid-top b{ display:block; font-size:28px; line-height:1.1; }
+  .pr-unpaid-top span{ display:block; color:var(--muted); font-size:13px; margin-top:2px; }
+  .pr-unpaid-ppl{ display:flex; flex-wrap:wrap; gap:6px; }
+  .pr-unpaid-ppl span{ background:var(--panel); border:1px solid var(--line); border-radius:999px; padding:5px 11px; font-size:13px; }
+  .pr-unpaid-ppl small{ color:var(--muted); margin-left:4px; }
+  .pr-unpaid-wks{ display:flex; gap:8px; overflow-x:auto; margin-top:12px; padding-bottom:6px; scrollbar-width:thin; }
+  .pr-unpaid-wk{ all:unset; cursor:pointer; flex:none; min-width:150px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:9px 12px; font-size:13px; }
+  .pr-unpaid-wk span{ display:block; color:var(--muted); font-size:12px; }
+  .pr-unpaid-wk b{ display:block; font-size:16px; }
+  .pr-unpaid-wk small{ display:block; color:var(--muted); font-size:11.5px; white-space:nowrap; }
+  .pr-unpaid-wk:hover, .pr-unpaid-wk[aria-current="true"]{ border-color:#e0a100; }
+  .pr-unpaid-wk:focus-visible{ outline:2px solid #e0a100; outline-offset:2px; }
   .pr-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
   .pr-actions .btn-primary{ width:auto; }
   .pr-foot{ margin:10px 0 0; }
@@ -2555,7 +2571,21 @@ body.p-shell #mainContent:has(#panelHome:not(.hidden)){ max-width:1280px; }
 .tb-event button.go{ margin-top:12px; }
 /* mix donut */
 .tb-mix{ grid-area:m; }
-.tb-srcs{ grid-column:1 / -1; justify-self:stretch; width:100%; min-width:0; box-sizing:border-box; display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; margin:4px 0 6px; padding-bottom:2px; }
+.tb-srcwrap{ grid-column:1 / -1; justify-self:stretch; position:relative; min-width:0; width:100%; margin:4px 0 6px; }
+.tb-srcwrap.hidden{ display:none; }
+.tb-sbar{ position:relative; height:14px; margin-top:4px; cursor:pointer; touch-action:none; }
+.tb-sbar::before{ content:""; position:absolute; left:0; right:0; top:5px; height:4px; border-radius:2px; background:rgba(255,255,255,.12); }
+.tb-sbar i{ position:absolute; top:4px; height:6px; border-radius:3px; background:rgba(255,255,255,.55); min-width:24px; }
+.tb-sbar:hover i{ background:#f0a500; }
+.tb-sbar.hidden{ display:none; }
+.tb-sarr{ all:unset; display:none; position:absolute; top:0; z-index:2; width:34px; height:31px; border-radius:999px; text-align:center; line-height:29px; font-size:22px; font-weight:700; cursor:pointer; color:#fff; background:var(--tb-navy); box-shadow:inset 0 0 0 1px rgba(255,255,255,.28), 0 2px 8px rgba(0,0,0,.35); }
+.tb-sarr.l{ left:0; } .tb-sarr.r{ right:0; }
+.tb-sarr:hover{ box-shadow:inset 0 0 0 1px rgba(255,255,255,.5), 0 2px 8px rgba(0,0,0,.35); }
+.tb-srcwrap.more-l .tb-sarr.l, .tb-srcwrap.more-r .tb-sarr.r{ display:block; }
+.tb-srcwrap.more-r::after, .tb-srcwrap.more-l::before{ content:""; position:absolute; top:0; height:31px; width:46px; pointer-events:none; z-index:1; }
+.tb-srcwrap.more-r::after{ right:0; background:linear-gradient(90deg, transparent, var(--tb-navy) 70%); }
+.tb-srcwrap.more-l::before{ left:0; background:linear-gradient(270deg, transparent, var(--tb-navy) 70%); }
+.tb-srcs{ display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px; scroll-behavior:smooth; }
 .tb-srcs::-webkit-scrollbar{ display:none; }
 .tb-srcs button{ all:unset; cursor:pointer; flex:none; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.08); color:#c7cdd8; font-size:12.5px; font-weight:600; white-space:nowrap; }
 .tb-srcs button b{ color:#fff; margin-left:3px; }
@@ -3670,6 +3700,8 @@ button.dp-day:focus-visible{ box-shadow:var(--ds-ring); }
 .ms-pay .sub{ margin:8px 0 14px; font-size:13.5px; color:var(--ds-text-3); line-height:1.45; }
 .ms-bar{ display:flex; height:10px; border-radius:99px; overflow:hidden; gap:2px; background:var(--ds-subtle); }
 .ms-bar i{ display:block; }
+.ms-unpaid{ margin-top:12px; padding:10px 12px; border-radius:12px; background:rgba(224,161,0,0.1); border:1px solid rgba(224,161,0,.5); font-size:13px; color:var(--ds-text-2); }
+.ms-unpaid b{ display:block; color:var(--ds-text); font-size:15px; }
 .ms-period{ margin-top:12px; padding-top:10px; border-top:1px solid var(--ds-border); font-size:13px; color:var(--ds-text-2); }
 .ms-period b{ color:var(--ds-text); }
 .ms-leg{ display:flex; gap:8px 16px; flex-wrap:wrap; margin-top:10px; font-size:13px; color:var(--ds-text-2); }
@@ -14040,7 +14072,39 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       prLoadWeek();
     });
   }
+  // ---- Not paid yet, all weeks (unpaid-pay.sql). Money leaves this box only when its paychecks are approved/drafted. ----
+  function prD(ds){ var p = String(ds).split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }); }
+  function prLoadUnpaid(){
+    var box = document.getElementById('prUnpaid');
+    if (!box) { var top = document.getElementById('prMain'); if (!top) return; box = document.createElement('div'); box.id = 'prUnpaid'; top.insertBefore(box, top.firstChild); }
+    sb.rpc('payroll_unpaid').then(function(res){
+      if (res.error || !res.data) { box.innerHTML = ''; return; }
+      var u = res.data, per = document.getElementById('ppPeriod'), byPer = !!(per && !per.classList.contains('hidden') && typeof window.ppPerOpen === 'function' && (u.periods || []).length);
+      var groups = byPer ? u.periods : (u.weeks || []);
+      if (!(Number(u.total) >= 0.01)) { box.innerHTML = '<div class="pr-unpaid ok"><b>Everyone is paid up.</b> No approved hours are waiting for a paycheck.' + (u.pending ? ' ' + u.pending + ' shift' + (u.pending > 1 ? 's are' : ' is') + ' still waiting for approval.' : '') + '</div>'; return; }
+      var nWk = (u.weeks || []).length;
+      box.innerHTML = '<div class="pr-unpaid">' +
+        '<div class="pr-unpaid-top"><div><small>Not paid yet · all weeks</small><b>' + prMoney(u.total) + '</b><span>' + prHrs(u.hours) + ' approved hours across ' + nWk + ' week' + (nWk > 1 ? 's' : '') + ' with no paycheck yet' + (u.pending ? ' · ' + u.pending + ' more shift' + (u.pending > 1 ? 's' : '') + ' waiting for approval' : '') + '</span></div>' +
+        '<div class="pr-unpaid-ppl">' + (u.people || []).map(function(x){ return '<span>' + esc(x.name) + ' <b>' + prMoney(x.gross) + '</b><small>' + x.weeks + ' wk</small></span>'; }).join('') + '</div></div>' +
+        '<div class="pr-unpaid-wks">' + groups.map(function(w){
+          var key = byPer ? w.period_start : w.week_start;
+          var lbl = byPer ? prD(w.period_start) + ' – ' + prD(w.period_end) + ' · payday ' + prD(w.pay_date) : 'Week of ' + prD(w.week_start);
+          return '<button type="button" class="pr-unpaid-wk" data-go="' + esc(key) + '"><span>' + esc(lbl) + '</span><b>' + prMoney(w.gross) + '</b><small>' +
+            (w.people || []).map(function(p){ return esc(String(p.name).split(' ')[0]) + ' ' + prMoney(p.gross); }).join(' · ') + '</small></button>';
+        }).join('') + '</div>' +
+        '<p class="hint" style="margin:8px 0 0;">Tap one to open it, then <b>' + (byPer ? 'Approve paychecks' : 'Draft paycheck') + '</b>. It leaves this list once its paychecks are approved.</p></div>';
+      box.querySelectorAll('.pr-unpaid-wk').forEach(function(b){ b.addEventListener('click', function(){
+        var k = b.dataset.go;
+        if (byPer) { window.ppPerOpen(k); per.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+        var sel = document.getElementById('prWeek');
+        if (!sel.querySelector('option[value="' + k + '"]')) { var o = document.createElement('option'); o.value = k; o.textContent = prWeekLabel(k); sel.appendChild(o); }
+        sel.value = k; pr.week = k; prLoadWeek(); var t = document.getElementById('prKpis'); if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      }); });
+    });
+  }
+  window.prLoadUnpaid = prLoadUnpaid;
   function prLoadWeek(){
+    prLoadUnpaid();
     sb.rpc('payroll_week', { p_week_start: pr.week }).then(function(res){
       if (res.error) { document.getElementById('prLines').innerHTML = '<tr><td colspan="10">' + esc(res.error.message || 'Couldn’t load payroll.') + '</td></tr>'; return; }
       prPaint(res.data);
@@ -15974,7 +16038,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       '<p id="tbSub"></p></div><div class="tb-status" id="tbStatus"></div>';
     head.querySelector('#tbRefresh').onclick = function(){ load(true); };
     var grid = document.createElement('div'); grid.className = 'tb'; grid.id = 'tbGrid';
-    grid.appendChild(tile('tb-goal', 'g', '<div class="tb-h"><span id="tbGoalH">Today’s sales</span><button type="button" id="tbGoalBtn">Set goal</button></div><div class="tb-srcs" id="tbSrcs" role="tablist" aria-label="Show sales for"></div><div class="tb-ring" id="tbRing"></div><div class="tb-gstats" id="tbGStats"></div><p class="foot" id="tbGFoot"></p>'));
+    grid.appendChild(tile('tb-goal', 'g', '<div class="tb-h"><span id="tbGoalH">Today’s sales</span><button type="button" id="tbGoalBtn">Set goal</button></div><div class="tb-srcwrap" id="tbSrcWrap"><button type="button" class="tb-sarr l" data-sarr="-1" aria-label="Scroll sources left" tabindex="-1">‹</button><div class="tb-srcs" id="tbSrcs" role="tablist" aria-label="Show sales for"></div><button type="button" class="tb-sarr r" data-sarr="1" aria-label="Scroll sources right" tabindex="-1">›</button><div class="tb-sbar" id="tbSbar" aria-hidden="true"><i></i></div></div><div class="tb-ring" id="tbRing"></div><div class="tb-gstats" id="tbGStats"></div><p class="foot" id="tbGFoot"></p>'));
     grid.appendChild(tile('tb-queue', 'q', '<div class="tb-h"><span>In the kitchen</span><a href="station.html" target="_blank" rel="noopener">Open board</a></div><div class="tb-big"><b id="tbQn">0</b><span id="tbQsub"></span></div><div class="tb-tix" id="tbTix"></div><div class="tb-kv" id="tbQkv"></div>'));
     grid.appendChild(tile('tb-wx', 'w', '<div class="tb-h"><span>Green, Ohio</span></div><div id="tbWx"><div class="tb-empty">Loading weather…</div></div>'));
     grid.appendChild(tile('tb-dish nophoto', 'd', '<div class="in" id="tbDish"><span>Top dish today</span><b>No dishes yet</b><p>The first order of the day shows up here.</p></div>'));
@@ -16010,7 +16074,19 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     panel.addEventListener('click', function(e){ var b = e.target.closest('[data-tb-go]'); if (b) go(b.getAttribute('data-tb-go')); });
     $('taSeg').addEventListener('click', function(e){ var b = e.target.closest('[data-ta]'); if (!b) return; st.adP = b.getAttribute('data-ta'); try { localStorage.setItem('taPeriod', st.adP); } catch (x) {} adsTile(); });
     $('tbGoalBtn').addEventListener('click', openGoals);
-    $('tbSrcs').addEventListener('click', function(e){ var b = e.target.closest('[data-src]'); if (!b) return; st.srcSel = b.getAttribute('data-src') || null; salesTile(); });
+    $('tbSrcs').addEventListener('click', function(e){ var b = e.target.closest('[data-src]'); if (!b) return; st.srcSel = b.getAttribute('data-src') || null; salesTile();
+      var on = $('tbSrcs').querySelector('[aria-selected="true"]'); if (on && on.scrollIntoView) try { on.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } catch (x) {} });
+    // slide bar: arrows on the ends + mouse wheel scrolls sideways (desktop)
+    var sc = $('tbSrcs'), wrap = $('tbSrcWrap');
+    wrap.addEventListener('click', function(e){ var a = e.target.closest('[data-sarr]'); if (!a) return; sc.scrollBy({ left: Number(a.getAttribute('data-sarr')) * Math.max(160, sc.clientWidth * .7), behavior: 'smooth' }); });
+    sc.addEventListener('wheel', function(e){ if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && sc.scrollWidth > sc.clientWidth) { sc.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+    sc.addEventListener('scroll', srcEnds); window.addEventListener('resize', srcEnds);
+    // drag or tap the slide bar
+    var bar = $('tbSbar'), drag = null;
+    function barTo(x){ var r = bar.getBoundingClientRect(), f = sc.clientWidth / Math.max(1, sc.scrollWidth), t = (x - r.left) / r.width - f / 2; sc.style.scrollBehavior = 'auto'; sc.scrollLeft = Math.max(0, Math.min(1, t / Math.max(.0001, 1 - f))) * (sc.scrollWidth - sc.clientWidth); sc.style.scrollBehavior = ''; }
+    bar.addEventListener('pointerdown', function(e){ drag = e.pointerId; try { bar.setPointerCapture(e.pointerId); } catch (x) {} barTo(e.clientX); e.preventDefault(); });
+    bar.addEventListener('pointermove', function(e){ if (drag === e.pointerId) barTo(e.clientX); });
+    bar.addEventListener('pointerup', function(){ drag = null; }); bar.addEventListener('pointercancel', function(){ drag = null; });
     wireOrders();
     var att = $('homeAttention');
     function syncClear(){ $('tbClear').classList.toggle('hidden', !!(att && !att.classList.contains('hidden'))); }
@@ -16199,10 +16275,21 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var box = $('tbSrcs'); if (!box) return;
     var rows = srcRows();
     if (st.srcSel && !rows.some(function(x){ return x.channel === st.srcSel; })) st.srcSel = null;
-    box.classList.toggle('hidden', !rows.length);
+    $('tbSrcWrap').classList.toggle('hidden', !rows.length);
     var t = st.d.today || {};
     box.innerHTML = '<button type="button" role="tab" data-src="" aria-selected="' + !st.srcSel + '">All <b>' + money(t.sales) + '</b></button>' +
       rows.map(function(x){ return '<button type="button" role="tab" data-src="' + esc(x.channel) + '" aria-selected="' + (st.srcSel === x.channel) + '"' + (x.broke ? ' class="rec"' : '') + '>' + esc(x.channel) + ' <b>' + x.today + '</b>' + (x.broke ? ' <i aria-label="new record">★</i>' : '') + '</button>'; }).join('');
+    setTimeout(srcEnds, 0);
+  }
+  function srcEnds(){
+    var sc = $('tbSrcs'), w = $('tbSrcWrap'); if (!sc || !w) return;
+    var max = sc.scrollWidth - sc.clientWidth;
+    w.classList.toggle('more-l', sc.scrollLeft > 2);
+    w.classList.toggle('more-r', max > 2 && sc.scrollLeft < max - 2);
+    var bar = $('tbSbar'); if (!bar) return;
+    bar.classList.toggle('hidden', max <= 2);
+    var th = bar.firstChild, f = sc.clientWidth / Math.max(1, sc.scrollWidth);
+    th.style.width = (f * 100).toFixed(2) + '%'; th.style.left = (max > 0 ? sc.scrollLeft / max * (1 - f) * 100 : 0).toFixed(2) + '%';
   }
   function srcView(x){
     var rec = Number(x.record || 0), n = Number(x.today || 0), tgt = Math.max(rec, 1);
@@ -19526,12 +19613,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (S.per.start) ppPerOne();
     }, function(e){ if (missing(e)) $('ppPeriod').classList.add('hidden'); });
   }
+  window.ppPerOpen = function(start){ ppPerLoad(start); };
   function ppPerOne(){
     $('ppPerLines').innerHTML = '<tr><td colspan="7">Loading…</td></tr>';
     rpc('pay_period', { p_start: S.per.start }).then(ppPerPaint, function(e){ $('ppPerLines').innerHTML = '<tr><td colspan="7">' + esc(e.message) + '</td></tr>'; });
   }
   function ppPerPaint(d){
     S.per.data = d;
+    if (typeof window.prLoadUnpaid === 'function') window.prLoadUnpaid();
     var lines = d.lines || [], ended = d.period_end < d.today, tot = d.totals || {};
     var al = [];
     if (!ended) al.push('<div class="pr-alert"><b>This pay period ends ' + esc(d8(d.period_end, { weekday: 'long', month: 'short', day: 'numeric' })) + '</b>You can approve it the day after. Numbers so far are below.</div>');
@@ -20933,6 +21022,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       '<div class="sub">Before taxes · ' + hrs(src.hours) + ' hours' + (me.rate ? ' at ' + money(me.rate) + '/hour' : '') + (num(src.tips) ? ' + tips' : '') + '. ' + (pay.waiting ? pay.waiting + (pay.waiting === 1 ? ' shift is' : ' shifts are') + ' still waiting for approval. ' : '') + 'The final amount is on the pay stub.</div>' +
       (tot > 0 ? '<div class="ms-bar">' + parts.filter(function(x){ return x[2] > 0; }).map(function(x){ return '<i class="' + x[0] + '" style="width:' + (x[2] / tot * 100).toFixed(2) + '%"></i>'; }).join('') + '</div>' : '<div class="ms-bar"></div>') +
       '<div class="ms-leg">' + parts.filter(function(x, i){ return i === 0 || x[2] > 0; }).map(function(x){ return '<span><em class="' + x[0] + '"></em>' + x[1] + ' <b>' + money(x[2]) + '</b></span>'; }).join('') + (num(src.ot_hours) ? '<span class="mu">' + hrs(src.ot_hours) + ' h over ' + num(pay.ot_after) + ' in a week</span>' : '') + '</div>' +
+      (D.unpaid && num(D.unpaid.total) >= 0.01 ? '<div class="ms-unpaid"><b>Not paid yet: ' + money(num(D.unpaid.total)) + '</b><span>' + hrs(D.unpaid.hours) + ' approved hours from ' + D.unpaid.weeks + ' week' + (D.unpaid.weeks > 1 ? 's' : '') + ' (since ' + md(D.unpaid.oldest) + ') that aren’t in a paycheck yet' + (D.unpaid.pending ? ', plus ' + D.unpaid.pending + ' shift' + (D.unpaid.pending > 1 ? 's' : '') + ' waiting for approval' : '') + '.</span></div>' : '') +
       (rp ? '<div class="ms-period">' + periodLine + '</div>' : '');
     // next shifts
     var ns = D.next_shifts || [], first = ns[0];
