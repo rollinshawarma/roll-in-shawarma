@@ -8945,6 +8945,8 @@ body{ background:var(--bg); color:var(--ink); }
     word.textContent = d(el, 'word') || d(el, 'name');
     // A slide can send its button somewhere else (gift card slide: data-href="#gift-cards", data-cta="Order a gift card").
     order.setAttribute('href', d(el, 'href') || '#menu');
+    // Links that leave the page (maps, a neighbor's site) open in a new tab.
+    if (/^https?:/i.test(d(el, 'href'))) { order.setAttribute('target', '_blank'); order.setAttribute('rel', 'noopener'); } else { order.removeAttribute('target'); order.removeAttribute('rel'); }
     if (d(el, 'href')) { order.removeAttribute('data-order-cat'); order.setAttribute('aria-label', d(el, 'cta') || d(el, 'name')); order.textContent = d(el, 'cta') || 'Take a look'; }
     else if (d(el, 'cat')) { order.setAttribute('data-order-cat', d(el, 'cat')); order.setAttribute('aria-label', 'Order ' + d(el, 'name')); order.textContent = 'Order this'; }
     else { order.removeAttribute('data-order-cat'); order.setAttribute('aria-label', 'Open the menu'); order.textContent = 'Order now'; }
@@ -9064,8 +9066,8 @@ body{ background:var(--bg); color:var(--ink); }
       if (!sl || sl.on === false || !sl.img || !sl.title) return;
       var a = sl.from ? Date.parse(sl.from + 'T00:00:00') : 0, b = sl.until ? Date.parse(sl.until + 'T23:59:59') : Infinity;
       if (!(now >= a && now <= b) && !cfg.preview) return;
-      var f = document.createElement('figure'); f.className = 'rh-dish rh-photo rh-studio';
-      var attrs = { name: sl.title, word: String(sl.title).split(/\s+/)[0], desc: sl.text || '', price: '', bg: sl.bg || '#2A1F16', ink: sl.ink || '#FBF6EC', btn: sl.btn || '#E39B17', 'btn-ink': sl.btn_ink || '#2A1F16', href: sl.href || '#menu', cta: sl.cta || 'Take a look' };
+      var f = document.createElement('figure'); f.className = 'rh-dish rh-photo rh-studio' + (sl.spot ? ' rh-spot' : '');
+      var attrs = { name: sl.title, word: sl.word || String(sl.title).split(/\s+/)[0], desc: sl.text || '', price: sl.price || '', bg: sl.bg || '#2A1F16', ink: sl.ink || '#FBF6EC', btn: sl.btn || '#E39B17', 'btn-ink': sl.btn_ink || '#2A1F16', href: sl.href || '#menu', cta: sl.cta || 'Take a look' };
       Object.keys(attrs).forEach(function(k){ f.setAttribute('data-' + k, attrs[k]); });
       var fr = document.createElement('span'); fr.className = 'rh-frame'; var im = new Image(); im.src = sl.img; im.alt = sl.title; im.draggable = false; fr.appendChild(im); f.appendChild(fr);
       im.addEventListener('error', function(){ if (out.indexOf(f) < 0) out.push(f); if (list.indexOf(f) >= 0) setList(list.filter(function(x){ return x !== f; })); });
@@ -9948,8 +9950,30 @@ html, body{ max-width:100%; overscroll-behavior-x:none; }
     if (homeOrder.some(function(el){ return el.parentNode !== parent; })) return;   // page layout changed: leave it
     order.forEach(function(el){ parent.insertBefore(el, anchor); });
   }
+  // Neighbor spotlight (neighbor-spotlight.sql): a launched slide for a friend's business next to the truck.
+  var SPOT_COLORS = { pine: ['#1E3B2C', '#F4EEDC', '#C8372D', '#FFF6EA'], night: ['#16213A', '#F6EEDF', '#FFD27A', '#241A12'],
+    cranberry: ['#7A1F2B', '#FBEFE2', '#F3D9A4', '#3A0F15'], snow: ['#E9EEEF', '#1D2A24', '#1E3B2C', '#FFFFFF'] };
+  var spot = null, lastSlides = null;
+  function spotSlide(x){
+    if (!x || !x.headline) return null;
+    var col = SPOT_COLORS[x.colors] || SPOT_COLORS.pine, href = '#menu', cta = x.button_text || '';
+    if (x.button === 'directions' && x.address) { href = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(x.address); cta = cta || 'Get directions'; }
+    else if (x.button === 'call' && x.phone) { href = 'tel:' + String(x.phone).replace(/[^0-9+]/g, ''); cta = cta || 'Call ' + x.phone; }
+    else if (x.button === 'link' && x.link_url) { href = x.link_url; cta = cta || 'Take a look'; }
+    else cta = cta || 'Order now';
+    var words = String(x.business || '').trim().split(/\s+/), w = words[words.length - 1] || 'Neighbor';
+    return { spot: true, on: true, img: x.image_url || 'xmas-trees.jpg?v=1', title: x.headline,
+      text: [x.body, x.hours_text, x.address && x.button !== 'directions' ? x.address : ''].filter(Boolean).join(' · '),
+      price: x.price_text || '', word: w.charAt(0).toUpperCase() + w.slice(1), cta: cta, href: href,
+      bg: col[0], ink: col[1], btn: col[2], btn_ink: col[3], first: x.position !== 'last' };
+  }
+  window.__spotPreview = function(x){ spot = x; applySlides(lastSlides ? lastSlides[0] : {}, true, 'spot'); };
   function applySlides(cfg, preview, show){
-    var c = { slides: cfg.slides || [], hide: cfg.hide_slides || [], preview: preview, show: show };
+    lastSlides = [cfg, preview, show];
+    var mine = spotSlide(spot), list = (cfg.slides || []).slice();
+    if (mine) { if (mine.first) list.unshift(mine); else list.push(mine); }
+    if (show === 'spot') show = mine ? list.indexOf(mine) : null;
+    var c = { slides: list, hide: cfg.hide_slides || [], preview: preview, show: show };
     if (window.__rhStudio) window.__rhStudio(c); else window.__rhStudioWaiting = c;
   }
   function apply(cfg, preview, show){
@@ -9964,13 +9988,19 @@ html, body{ max-width:100%; overscroll-behavior-x:none; }
     // Live preview inside the staff portal: the draft comes from the parent page.
     document.documentElement.classList.add('cz-preview');
     window.addEventListener('message', function(e){
-      if (e.origin !== location.origin || !e.data || e.data.type !== 'studio') return;
+      if (e.origin !== location.origin || !e.data) return;
+      if (e.data.type === 'spot') { spot = e.data.spot; applySlides(lastSlides ? lastSlides[0] : {}, true, 'spot'); return; }
+      if (e.data.type !== 'studio') return;
       apply(e.data.cfg, true, e.data.show);
       if (e.data.scrollTo) { var t = document.getElementById(e.data.scrollTo); if (t) t.scrollIntoView({ block: 'start' }); }
     });
     if (window.parent !== window) window.parent.postMessage({ type: 'studio-ready', names: window.__rhNames ? window.__rhNames() : [] }, location.origin);
     return;
   }
+  sb.rpc('public_neighbor_spot').then(function(r){
+    if (r.error || !r.data) return;
+    spot = r.data; applySlides(lastSlides ? lastSlides[0] : {}, false, null);
+  }, function(){});
   var cached = null; try { cached = JSON.parse(store('rollinStudio') || 'null'); } catch (e) {}
   if (cached) apply(cached);
   sb.rpc('get_site_studio').then(function(r){
