@@ -37,6 +37,7 @@
   .tags{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
   .tag{ font-size:12.5px; font-weight:600; padding:4px 10px; border-radius:999px; background:var(--panel); color:#3a3a3c; }
   .tag.pay{ background:rgba(31,138,76,.1); color:#146c3a; }
+  .tag.truck{ background:#1d1d1f; color:#fff; }
   .job p{ margin-top:10px; color:#424245; white-space:pre-line; }
   .btn{ display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:0 20px; border-radius:999px; border:0; background:var(--ink); color:#fff; font:inherit; font-weight:700; font-size:15px; cursor:pointer; text-decoration:none; }
   .btn:disabled{ opacity:.5; cursor:not-allowed; }
@@ -73,6 +74,7 @@
   .hidden{ display:none !important; }
   @media (max-width:600px){ .f2{ grid-template-columns:1fr; gap:0; } form{ padding:18px 16px; } .hero{ padding-top:28px; } }
 </style>
+<script src="brand.js" defer></script>
 </head>
 <body>
 <header class="top"><div class="in">
@@ -175,11 +177,11 @@
     if (!d.on || !list.length) { $('closed').classList.remove('hidden'); $('eyebrow').textContent = 'Careers'; return; }
     $('openSec').classList.remove('hidden');
     $('jobs').innerHTML = list.map(function(j){
-      return '<article class="job"><div class="job-top"><div><h3>' + esc(j.title) + '</h3><div class="tags"><span class="tag">' + esc(j.type) + '</span>' +
+      return '<article class="job"><div class="job-top"><div><h3>' + esc(j.title) + '</h3><div class="tags">' + (d.multi && j.truck ? '<span class="tag truck" title="' + esc(j.truck_address || '') + '">' + esc(j.truck) + '</span>' : '') + '<span class="tag">' + esc(j.type) + '</span>' +
         (j.pay ? '<span class="tag pay">' + esc(j.pay) + '</span>' : '') + (j.schedule ? '<span class="tag">' + esc(j.schedule) + '</span>' : '') + '</div></div>' +
         '<a class="btn" href="#apply" data-pick="' + esc(j.id) + '">Apply</a></div>' + (j.description ? '<p>' + esc(j.description) + '</p>' : '') + '</article>';
     }).join('');
-    $('aPos').innerHTML = (list.length > 1 ? '<option value="">Choose a position</option>' : '') + list.map(function(j){ return '<option value="' + esc(j.id) + '">' + esc(j.title) + '</option>'; }).join('');
+    $('aPos').innerHTML = (list.length > 1 ? '<option value="">Choose a position</option>' : '') + list.map(function(j){ return '<option value="' + esc(j.id) + '">' + esc(j.title) + (d.multi && j.truck ? ' · ' + esc(j.truck) : '') + '</option>'; }).join('');
     var want = new URLSearchParams(location.search).get('position');
     if (want && list.some(function(j){ return j.id === want; })) $('aPos').value = want;
     $('jobs').addEventListener('click', function(e){
