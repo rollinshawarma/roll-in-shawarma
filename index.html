@@ -578,6 +578,24 @@
   }
 
   /* ---------- visit: hours + calendar ---------- */
+  .trk-live{ margin:0 0 12px; }
+  .visit-grid.multi-truck{ grid-template-columns:1fr; }
+  .visit-grid.multi-truck .standard-loc{ display:none; }
+  .trk-live-h{ font-family:var(--display); font-size:clamp(20px, 2.2vw, 26px); letter-spacing:-0.02em; margin:0 0 12px; }
+  .trk-live-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap:12px; }
+  .trk-live-card{ background:#fff; border-radius:28px; padding:clamp(22px, 3vw, 34px); min-width:0; }
+  .trk-live-top{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .trk-live-top b{ font-family:var(--display); font-size:22px; letter-spacing:-0.02em; }
+  .trk-open, .trk-later, .trk-shut{ font-size:13px; font-weight:700; padding:3px 10px; border-radius:999px; }
+  .trk-open{ background:rgba(31,138,76,.12); color:#146c3a; }
+  .trk-later{ background:rgba(240,165,0,.14); color:#8a5a00; }
+  .trk-shut{ background:var(--panel); color:var(--muted); }
+  .trk-live-addr{ display:block; font-size:17px; font-weight:600; margin:10px 0 4px; }
+  .trk-live-addr:hover{ text-decoration:underline; }
+  .trk-live-note{ color:var(--muted); font-size:14px; margin:0 0 8px; }
+  .trk-live-hours{ margin:8px 0 18px; }
+  .trk-live-hours .hours-row{ padding:9px 0; font-size:15px; }
+  .trk-live-jobs{ background:rgba(31,138,76,.12) !important; color:#146c3a !important; }
   .visit-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .visit-card{ background:#fff; border-radius:28px; padding:clamp(24px, 3.4vw, 40px); }
   .standard-loc-label{ font-size:15px; font-weight:600; color:var(--accent); }
@@ -2455,6 +2473,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <p class="lead">Dinner Monday to Saturday at our standard spot in Akron, plus events around Northeast Ohio.</p>
     </div>
 
+    <!-- Trucks (trucks.sql): shown only when 2+ trucks are live. Drafts never appear. -->
+    <div class="trk-live" id="trucksLive" hidden></div>
+
     <div class="visit-grid">
       <div class="visit-card standard-loc">
         <div class="standard-loc-label">Our Standard Spot</div>
@@ -2996,6 +3017,46 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       a.addEventListener('click', function(){ menu.classList.remove('open'); });
     });
   }
+
+  // ---- Our trucks (trucks.sql): a card per live truck once there are two or more ----
+  (function(){
+    var box = document.getElementById('trucksLive');
+    if (!box || typeof sbShared === 'undefined') return;
+    var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function hm(m){ var h = Math.floor(m / 60), mi = m % 60, ap = h >= 12 ? 'PM' : 'AM'; return (h % 12 || 12) + (mi ? ':' + String(mi).padStart(2, '0') : '') + ' ' + ap; }
+    function nowParts(){ try { var f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date()), o = {};
+      f.forEach(function(p){ o[p.type] = p.value; }); return { dow: DAYS.indexOf(o.weekday), min: (+o.hour % 24) * 60 + +o.minute }; } catch (e) { var d = new Date(); return { dow: d.getDay(), min: d.getHours() * 60 + d.getMinutes() }; } }
+    function groups(w){
+      var g = [];
+      (w || []).forEach(function(d){ var k = d.open_min == null ? 'Closed' : hm(d.open_min) + ' – ' + hm(d.close_min), last = g[g.length - 1];
+        if (last && last.k === k && last.to === d.dow - 1) last.to = d.dow; else g.push({ k: k, from: d.dow, to: d.dow, closed: d.open_min == null }); });
+      return g;
+    }
+    function paint(list){
+      var grid = document.querySelector('#find .visit-grid');
+      if (!Array.isArray(list) || list.length < 2) { box.hidden = true; if (grid) grid.classList.remove('multi-truck'); return; }
+      if (grid) grid.classList.add('multi-truck');   // truck #1 has its own card above; keep the events calendar
+      var n = nowParts();
+      box.innerHTML = '<h3 class="trk-live-h">' + list.length + ' trucks, ' + list.length + ' spots. Pick the closest.</h3><div class="trk-live-grid">' + list.map(function(t){
+        var w = t.week || [], today = w[n.dow] || {}, open = today.open_min != null && n.min >= today.open_min && n.min < today.close_min;
+        var status = open ? '<span class="trk-open">Open now · until ' + hm(today.close_min) + '</span>' :
+          today.open_min != null && n.min < today.open_min ? '<span class="trk-later">Opens today at ' + hm(today.open_min) + '</span>' : '<span class="trk-shut">Closed now</span>';
+        var dest = encodeURIComponent(t.address || '');
+        return '<article class="trk-live-card"><div class="trk-live-top"><b>' + esc(t.name) + '</b>' + status + '</div>' +
+          (t.address ? '<a class="trk-live-addr" href="https://www.google.com/maps/dir/?api=1&destination=' + dest + '" target="_blank" rel="noopener">' + esc(t.address) + '</a>' : '') +
+          (t.spot_note ? '<p class="trk-live-note">' + esc(t.spot_note) + '</p>' : '') +
+          '<div class="trk-live-hours">' + groups(w).map(function(x){ var on = n.dow >= x.from && n.dow <= x.to;
+            return '<div class="hours-row' + (on ? ' is-today' : '') + '"><span>' + DAYS[x.from] + (x.to > x.from ? ' – ' + DAYS[x.to] : '') + '</span><span' + (x.closed ? ' class="hours-closed"' : '') + '>' + x.k + '</span></div>'; }).join('') + '</div>' +
+          '<div class="visit-actions">' + (t.address ? '<a class="btn btn-dark btn-sm" href="https://www.google.com/maps/dir/?api=1&destination=' + dest + '" target="_blank" rel="noopener">Get directions</a>' : '') +
+          (t.phone ? '<a class="btn btn-sm" style="background:var(--panel);" href="tel:' + esc(String(t.phone).replace(/[^0-9+]/g, '')) + '">Call</a>' : '') +
+          (t.jobs ? '<a class="btn btn-sm trk-live-jobs" href="jobs.html">Hiring here</a>' : '') + '</div></article>';
+      }).join('') + '</div>';
+      box.hidden = false;
+    }
+    function load(){ sbShared.rpc('public_trucks').then(function(r){ if (r && !r.error) paint(r.data); }, function(){}); }
+    load(); setInterval(load, 10 * 60000);
+  })();
 
   // ---- "We're hiring" links: only while Staff portal -> Hiring is on ----
   (function(){
