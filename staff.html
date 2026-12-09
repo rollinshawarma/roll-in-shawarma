@@ -3304,6 +3304,12 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
 .op-danger{ color:var(--ds-red-ink) !important; }
 
 /* schedule */
+.op-trucks{ display:flex; gap:6px; overflow-x:auto; margin:0 0 12px; padding-bottom:2px; }
+.op-trucks button{ flex:none; padding:7px 14px; border-radius:999px; border:1px solid var(--ds-border); background:var(--ds-surface, #fff); color:var(--ds-text); font-weight:600; font-size:13px; cursor:pointer; min-height:0; width:auto; }
+.op-trucks button small{ color:var(--ds-text-3); font-weight:500; margin-left:4px; }
+.op-trucks button[aria-selected="true"]{ background:var(--ds-text); color:var(--ds-surface, #fff); border-color:var(--ds-text); }
+.op-trucks button[aria-selected="true"] small{ color:inherit; opacity:.75; }
+.op-shift .op-truck{ display:block; font-size:10.5px; font-weight:700; opacity:.75; }
 .op-week{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:0 0 12px; }
 .op-week b{ font-size:16px; min-width:150px; text-align:center; }
 .op-week-tools{ margin-left:auto; display:flex; gap:8px; }
@@ -4097,6 +4103,65 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 .tv-fb-acts{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; flex:none; }
 @media (max-width: 640px){ .tv-filebox{ flex-wrap:wrap; } .tv-fb-acts{ flex-direction:row; width:100%; justify-content:flex-end; gap:16px; } }
 </style>
+<style id="trk-css">/* Trucks page (24-trucks.js) */
+.trk-bar{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 12px; color:var(--ds-text-2); font-size:14px; }
+.trk-bar button{ width:auto; flex:none; }
+.trk-form input, .trk-confirm input, .trk-day input[type=time]{ font:inherit; font-size:15px; font-weight:400; color:var(--ds-text); padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); min-height:42px; box-sizing:border-box; width:100%; }
+.trk-form input:disabled{ color:var(--ds-text-3); background:transparent; }
+.trk-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:14px; }
+.trk-card{ all:unset; box-sizing:border-box; cursor:pointer; display:flex; flex-direction:column; gap:4px; padding:18px 20px; border-radius:16px; background:var(--panel); border:1px solid var(--line); position:relative; }
+.trk-card:hover{ border-color:var(--ds-text-3); }
+.trk-card:focus-visible{ outline:2px solid var(--ds-text); outline-offset:2px; }
+.trk-card.draft, .trk-card.paused{ border-style:dashed; }
+.trk-num{ font-size:12px; color:var(--ds-text-3); font-weight:600; }
+.trk-name{ font-size:19px; margin-top:6px; }
+.trk-addr{ font-size:14px; color:var(--ds-text-2); }
+.trk-hours, .trk-meta{ font-size:12.5px; color:var(--ds-text-3); }
+.trk-card .trk-pill{ position:absolute; top:16px; right:16px; }
+.trk-pill{ display:inline-block; font-size:11.5px; font-weight:700; padding:3px 9px; border-radius:999px; margin-left:8px; vertical-align:middle; }
+.trk-pill.live{ background:var(--ds-green-bg); color:var(--ds-green-ink); }
+.trk-pill.draft{ background:var(--ds-amber-bg); color:var(--ds-amber-ink); }
+.trk-pill.paused{ background:var(--ds-red-bg); color:var(--ds-red-ink); }
+.trk-head{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-top:12px; }
+.trk-head b{ font-size:20px; }
+.trk-head small{ color:var(--ds-text-3); }
+.trk-launch{ border:2px solid var(--ds-amber-line); background:var(--ds-amber-bg); }
+.trk-launch.live{ border-color:var(--ds-green-line); background:var(--ds-green-bg); }
+.trk-check{ list-style:none; padding:0; margin:12px 0; display:grid; gap:6px; }
+.trk-check li{ display:flex; gap:8px; align-items:baseline; font-size:14.5px; }
+.trk-check li span{ width:18px; font-weight:800; color:var(--ds-text-3); }
+.trk-check li.done span{ color:var(--ds-green-ink); }
+.trk-check li.done{ color:var(--ds-text-2); }
+.trk-check li small{ color:var(--ds-text-3); }
+.trk-go{ font-size:16px; padding:12px 22px; }
+.trk-why{ color:var(--ds-text-3); margin-left:10px; }
+.trk-confirm label{ display:block; font-size:14px; max-width:420px; }
+.trk-confirm input{ display:block; width:100%; margin-top:6px; }
+.trk-form{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px 16px; }
+.trk-form label{ display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:600; color:var(--ds-text-2); }
+.trk-form label small{ font-weight:400; color:var(--ds-text-3); }
+.trk-form .wide{ grid-column:1 / -1; }
+.trk-sub{ margin:22px 0 8px; }
+.trk-hours-grid{ display:grid; gap:8px; }
+.trk-day{ display:grid; grid-template-columns:110px 90px 1fr auto 1fr; align-items:center; gap:8px; font-size:14px; }
+.trk-day input[type=time]{ min-width:0; }
+.trk-closed{ display:flex; align-items:center; gap:5px; font-size:13px; color:var(--ds-text-2); }
+.trk-chips{ display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.trk-chip{ padding:7px 13px; border-radius:999px; border:1px solid var(--line); background:var(--panel); font-size:13.5px; font-weight:600; cursor:pointer; min-height:0; width:auto; color:var(--ds-text); }
+.trk-chip small{ font-weight:500; color:var(--ds-text-3); }
+.trk-chip.on{ background:var(--ds-text); color:var(--panel); border-color:var(--ds-text); }
+.trk-chip.on small{ color:inherit; opacity:.75; }
+.trk-chip:disabled{ cursor:default; opacity:.85; }
+.trk-danger{ display:flex; gap:10px; align-items:center; margin:4px 0 30px; }
+.trk-danger small{ color:var(--ds-text-3); }
+@media (max-width:640px){
+  .trk-form{ grid-template-columns:1fr; }
+  .trk-day{ grid-template-columns:1fr auto; grid-template-areas:"n c" "o o"; }
+  .trk-day b{ grid-area:n; } .trk-day .trk-closed{ grid-area:c; }
+  .trk-day input.tkOpen, .trk-day span, .trk-day input.tkClose{ grid-row:2; }
+  .trk-day{ grid-template-columns:1fr auto 1fr; } .trk-day b{ grid-column:1 / 3; } .trk-day .trk-closed{ grid-column:3; justify-self:end; }
+}
+</style>
 </head>
 <body>
 <style>/* First-open loading screen (Dec 2). Same cone + logo as the website. It covers the
@@ -4332,6 +4397,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <div class="nav-section-label">Team</div>
       <button class="nav-link hidden" data-tab="approve" id="tabApproveBtn"><svg class="icon"><use href="#ic-check"/></svg>Approvals<span class="nav-badge hidden" id="navApproveBadge"></span></button>
       <button class="nav-link hidden" data-tab="admin" id="tabAdminBtn"><svg class="icon"><use href="#ic-users"/></svg>Staff</button>
+      <button class="nav-link hidden" data-tab="trucks" id="tabTrucksBtn"><svg class="icon"><use href="#ic-building"/></svg>Trucks</button>
       <button class="nav-link hidden" data-tab="people" id="tabPeopleBtn"><svg class="icon"><use href="#ic-users"/></svg>People<span class="nav-badge hidden" id="navPeopleBadge"></span></button>
       <button class="nav-link hidden" data-tab="payroll" id="tabPayrollBtn"><svg class="icon"><use href="#ic-download"/></svg>Payroll</button>
       <button class="nav-link hidden" data-tab="hiring" id="tabHiringBtn"><svg class="icon"><use href="#ic-users"/></svg>Hiring<span class="nav-badge hidden" id="navHireBadge"></span></button>
@@ -5738,11 +5804,13 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <button type="button" class="btn-ghost btn-small" id="scNext" aria-label="Next week">&rsaquo;</button>
       <span class="op-week-tools" id="scTools"></span>
     </div>
+    <div class="op-trucks hidden" id="scTrucks" role="tablist" aria-label="Which truck"></div>
     <div class="pr-msg" id="scMsg" role="status"></div>
     <div id="scBody"></div>
     <dialog class="pp-dialog op-dialog" id="scDlg" aria-labelledby="scDlgTitle">
       <form class="pp-dlg-body op-shift-form" id="scForm" method="dialog">
         <h3 id="scDlgTitle">Shift</h3>
+        <label class="hidden" id="scTruckRow">Truck <select id="scTruck"></select></label>
         <label>Who <select id="scWho"></select></label>
         <label>Day <input type="date" id="scDay" required></label>
         <div class="op-two"><label>Starts <input type="time" id="scStart" required step="900"></label><label>Ends <input type="time" id="scEnd" required step="900"></label></div>
@@ -6123,6 +6191,18 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       </div>
     </div>
     <datalist id="tvVendors"></datalist>
+  </div>
+
+  <div class="tab-panel hidden" id="panelTrucks">
+    <!-- Trucks (trucks.sql): every truck we own. A new truck stays hidden until an admin launches it. -->
+    <div class="page-head">
+      <h2>Trucks</h2>
+      <p class="hint">Every truck we run. Set up a new truck's spot, hours, crew, shifts and jobs while it's hidden, then launch it. Customers and crew only see it after launch.</p>
+    </div>
+    <div class="pr-msg" id="trkMsg" role="status"></div>
+    <div class="trk-bar"><span id="trkCount"></span><button type="button" class="btn-primary btn-small hidden" id="trkAdd">+ Add a truck</button></div>
+    <div id="trkList"><p class="hint">Loading&hellip;</p></div>
+    <div id="trkOne" class="hidden"></div>
   </div>
 
   <div class="tab-panel hidden" id="panelSalesreport">
@@ -7900,6 +7980,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         document.getElementById('tabCommBtn').classList.remove('hidden');
         if (window.pbInit) window.pbInit(isAdmin);   // public-events.sql
         if (window.tvInit) window.tvInit(isAdmin);   // tax-vault.sql
+        if (window.trkInit) window.trkInit(isAdmin); // trucks.sql
         document.querySelector('.nav-link[data-tab="community"]').addEventListener('click', cmLoad);
         if (location.hash === '#community') setTimeout(function(){ showTab('community'); cmLoad(); }, 0);
         if (location.hash === '#nextdoor') setTimeout(function(){ showTab('nextdoor'); loadDoor(); }, 0);
@@ -20165,17 +20246,40 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   }
 
   // =============== SCHEDULE ===============
-  var SC = { week: null, data: null, edit: null };
+  var SC = { week: null, data: null, edit: null, truck: '' };   // truck: '' = all trucks
+  // Trucks (trucks.sql): more than one truck -> filter bar, truck on each shift, truck picker in the editor
+  function scTrucks(){ return (SC.data && SC.data.trucks) || []; }
+  function scMulti(){ return scTrucks().length > 1; }
+  function scPrimary(){ var p = scTrucks().filter(function(t){ return t.primary; })[0]; return p ? p.id : null; }
+  function scTruckOf(s){ return s.truck || scPrimary(); }
+  function scTruckName(id){ var t = scTrucks().filter(function(x){ return x.id === id; })[0]; return t ? t.name : ''; }
+  function scTruckShort(id){ var n = scTruckName(id), s = n.replace(/^Roll-In( Shawarma)?\s+/i, ''); return s || n; }
+  window.scOpenTruck = function(id){ SC.truck = id || ''; var b = document.querySelector('#tabs .nav-link[data-tab="schedule"]'); if (b) b.click(); };
+  function scPaintTrucks(){
+    var bar = $('scTrucks'), ts = scTrucks();
+    bar.classList.toggle('hidden', !scMulti());
+    if (!scMulti()) { SC.truck = ''; return; }
+    if (SC.truck && !ts.some(function(t){ return t.id === SC.truck; })) SC.truck = '';
+    bar.innerHTML = '<button type="button" role="tab" data-sctruck="" aria-selected="' + !SC.truck + '">All trucks</button>' + ts.map(function(t){
+      return '<button type="button" role="tab" data-sctruck="' + t.id + '" aria-selected="' + (SC.truck === t.id) + '">' + esc(t.name) + (t.status !== 'live' && !t.primary ? ' <small>' + (t.status === 'paused' ? 'paused' : 'not launched') + '</small>' : '') + '</button>'; }).join('');
+  }
   function scLoad(){ return rpc('sched_week', { p_start: SC.week }).then(function(d){ SC.data = d; SC.week = d.week; scPaint(); }, function(e){ $('scBody').innerHTML = ''; fail('scMsg')(e); }); }
   function scDays(){ var out = []; for (var i = 0; i < 7; i++) out.push(addDays(SC.data.week, i)); return out; }
   function personName(id){ var p = SC.data.people.filter(function(x){ return x.id === id; })[0]; return p ? p.name : ''; }
   function chip(s, mine){
     var sw = s.swap, cls = 'op-shift' + (s.published ? '' : ' draft') + (mine ? ' mine' : '') + (sw ? ' swap' : '');
     return '<button type="button" class="' + cls + '" data-shift="' + s.id + '"><b>' + hm(s.start) + '–' + hm(s.end) + '</b>' + (s.position ? '<span>' + esc(s.position) + '</span>' : '') +
+      (scMulti() && !SC.truck ? '<span class="op-truck">' + esc(scTruckShort(scTruckOf(s))) + '</span>' : '') +
       (sw ? '<em>' + (sw.status === 'taken' ? esc(first(sw.to_name)) + ' wants it' : 'needs cover') + '</em>' : '') + (s.published ? '' : '<em>draft</em>') + '</button>';
   }
   function scPaint(){
+    scPaintTrucks();
     var d = SC.data, days = scDays(), t = today();
+    if (scMulti() && SC.truck) {   // one truck: its shifts, and (for managers) its crew first
+      var crew = (scTrucks().filter(function(x){ return x.id === SC.truck; })[0] || {}).crew || [];
+      d = Object.assign({}, d, { shifts: d.shifts.filter(function(s){ return scTruckOf(s) === SC.truck; }) });
+      if (d.mgr && crew.length) d.people = d.people.slice().sort(function(a, b){ return (crew.indexOf(a.id) < 0) - (crew.indexOf(b.id) < 0); });
+    }
     $('scWeek').textContent = dayName(days[0], { month: 'short', day: 'numeric' }) + ' – ' + dayName(days[6], { month: 'short', day: 'numeric' });
     $('scTools').innerHTML = d.mgr ? '<button type="button" class="btn-ghost btn-small" data-sc="copy">Copy last week</button><button type="button" class="btn-primary btn-small" data-sc="publish"' + (d.drafts ? '' : ' disabled') + '>' + (d.drafts ? 'Publish ' + d.drafts + ' shift' + (d.drafts === 1 ? '' : 's') : 'All published') + '</button>' : '';
     var off = {}; (d.time_off || []).forEach(function(a){ off[a.emp + a.day] = a.status; });
@@ -20196,7 +20300,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         var sw = s.swap, act = s.day < t ? '' : !sw ? '<button type="button" class="btn-ghost btn-small" data-ask="' + s.id + '">Ask for cover</button>' :
           sw.status === 'asked' ? '<span class="op-pill mid">Waiting for someone</span><button type="button" class="btn-ghost btn-small" data-cancel="' + sw.id + '">Cancel</button>' :
           '<span class="op-pill mid">' + esc(first(sw.to_name)) + ' will take it · manager to approve</span>';
-        return '<div class="op-swap-row"><span><b>' + dayName(s.day, { weekday: 'long', month: 'short', day: 'numeric' }) + '</b> ' + hm(s.start) + '–' + hm(s.end) + (s.position ? ' · ' + esc(s.position) : '') + (s.note ? ' · ' + esc(s.note) : '') + '</span><span>' + act + '</span></div>'; }).join('') : '<p class="hint">No shifts this week.</p>') + '</div>';
+        return '<div class="op-swap-row"><span><b>' + dayName(s.day, { weekday: 'long', month: 'short', day: 'numeric' }) + '</b> ' + hm(s.start) + '–' + hm(s.end) + (scMulti() ? ' · <b>' + esc(scTruckName(scTruckOf(s))) + '</b>' : '') + (s.position ? ' · ' + esc(s.position) : '') + (s.note ? ' · ' + esc(s.note) : '') + '</span><span>' + act + '</span></div>'; }).join('') : '<p class="hint">No shifts this week.</p>') + '</div>';
       if (offered.length || openShifts.length) h += '<div class="card op-mine"><h3>Up for grabs</h3>' + openShifts.map(function(s){
         var taken = s.swap && s.swap.status === 'taken';
         return '<div class="op-swap-row"><span><b>' + dayName(s.day) + '</b> ' + hm(s.start) + '–' + hm(s.end) + (s.position ? ' · ' + esc(s.position) : '') + ' · open shift</span><span>' + (taken ? (s.swap.to === d.me ? '<span class="op-pill mid">You asked · manager to approve</span><button type="button" class="btn-ghost btn-small" data-cancel="' + s.swap.id + '">Cancel</button>' : '<span class="op-pill">Someone asked</span>') : '<button type="button" class="btn-primary btn-small" data-pick="' + s.id + '">Pick it up</button>') + '</span></div>'; }).join('') +
@@ -20241,6 +20345,11 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var d = SC.data, dlg = $('scDlg');
     $('scWho').innerHTML = '<option value="">Open shift (anyone can pick it up)</option>' + d.people.map(function(p){ return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('');
     SC.edit = shift ? shift.id : null;
+    $('scTruckRow').classList.toggle('hidden', !scMulti());
+    if (scMulti()) {
+      $('scTruck').innerHTML = scTrucks().map(function(t){ return '<option value="' + t.id + '">' + esc(t.name) + (t.status !== 'live' && !t.primary ? ' (not launched)' : '') + '</option>'; }).join('');
+      $('scTruck').value = shift ? scTruckOf(shift) : (SC.truck || scPrimary());
+    }
     $('scDlgTitle').textContent = shift ? 'Change shift' : 'Add a shift';
     $('scWho').value = shift ? (shift.emp || '') : (emp || '');
     $('scDay').value = shift ? shift.day : day; $('scStart').value = shift ? shift.start : '11:00'; $('scEnd').value = shift ? shift.end : '19:00';
@@ -20251,6 +20360,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function scClose(){ var dlg = $('scDlg'); if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
   function scWire(){
     document.body.appendChild($('scDlg'));
+    $('scTrucks').addEventListener('click', function(e){ var b = e.target.closest('[data-sctruck]'); if (!b) return; SC.truck = b.getAttribute('data-sctruck'); scPaint(); });
     $('scPrev').addEventListener('click', function(){ SC.week = addDays(SC.week || today(), -7); scLoad(); });
     $('scNext').addEventListener('click', function(){ SC.week = addDays(SC.week || today(), 7); scLoad(); });
     $('scTools').addEventListener('click', function(e){
@@ -20273,7 +20383,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     });
     $('scForm').addEventListener('submit', function(e){
       e.preventDefault();
-      rpc('sched_shift_save', { p_id: SC.edit, p_emp: $('scWho').value || null, p_day: $('scDay').value, p_start: $('scStart').value, p_end: $('scEnd').value, p_position: $('scPos').value || null, p_note: $('scNote').value || null, p_remove: false })
+      var args = { p_id: SC.edit, p_emp: $('scWho').value || null, p_day: $('scDay').value, p_start: $('scStart').value, p_end: $('scEnd').value, p_position: $('scPos').value || null, p_note: $('scNote').value || null, p_remove: false };
+      if (scMulti()) { var tr = $('scTruck').value; args.p_truck = tr && tr !== scPrimary() ? tr : null; }
+      rpc(scMulti() ? 'sched_shift_save_truck' : 'sched_shift_save', args)
         .then(function(){ scClose(); return scLoad(); }, function(err){ say('scDlgMsg', err.message, 'bad'); });
     });
     $('scDel').addEventListener('click', function(){
@@ -22009,6 +22121,148 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
     if (isAdmin) rpc('tv_alerts').then(function(r){ if (window.homeTvAlerts) window.homeTvAlerts(Array.isArray(r) ? r : []); }, function(){});
     if (location.hash === '#tax-vault') setTimeout(function(){ showTab('taxvault'); }, 0);
+  };
+})();
+</script>
+<script id="trk-js">/* Trucks (trucks.sql): run truck #2 from the same portal. Drafts are hidden from the website and crew until an admin launches them. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function e(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var K = { data: null, open: null, confirm: false, busy: false };
+  function rpc(fn, args){ return sb.rpc(fn, args || {}).then(function(r){ if (r.error) throw new Error(/does not exist|schema cache/i.test(r.error.message) ? 'Run trucks.sql in Supabase → SQL Editor to turn on Trucks.' : r.error.message); return r.data; }); }
+  function msg(t, k){ if (typeof showMsg === 'function') showMsg('trkMsg', t, k || 'ok'); }
+  function admin(){ return !!(K.data && K.data.admin); }
+  function hm(m){ if (m == null) return ''; var h = Math.floor(m / 60), mi = m % 60, ap = h >= 12 ? 'PM' : 'AM', h12 = h % 12 || 12; return h12 + (mi ? ':' + String(mi).padStart(2, '0') : '') + ' ' + ap; }
+  function toT(m){ return m == null ? '' : String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
+  function fromT(v){ if (!v) return null; var p = v.split(':'); return +p[0] * 60 + +p[1]; }
+  function weekText(w){
+    var g = [], open = (w || []).filter(function(d){ return d.open_min != null; });
+    if (!open.length) return 'No hours yet';
+    (w || []).forEach(function(d){ if (d.open_min == null) return; var k = hm(d.open_min) + '–' + hm(d.close_min), last = g[g.length - 1];
+      if (last && last.k === k && last.to === d.dow - 1) last.to = d.dow; else g.push({ k: k, from: d.dow, to: d.dow }); });
+    return g.map(function(x){ return DAYS[x.from].slice(0, 3) + (x.to > x.from ? '–' + DAYS[x.to].slice(0, 3) : '') + ' ' + x.k; }).join(' · ');
+  }
+  function pill(t){ return t.primary || t.status === 'live' ? '<span class="trk-pill live">Live</span>' : t.status === 'paused' ? '<span class="trk-pill paused">Paused · hidden</span>' : '<span class="trk-pill draft">Not launched · hidden</span>'; }
+  function truck(id){ return ((K.data && K.data.trucks) || []).filter(function(t){ return t.id === id; })[0]; }
+
+  function load(keep){
+    return rpc('trucks_list').then(function(d){ K.data = d; $('trkAdd').classList.toggle('hidden', !d.admin); if (keep && K.open && truck(K.open)) one(K.open); else list(); },
+      function(er){ $('trkList').innerHTML = ''; msg(er.message, 'error'); });
+  }
+  function list(){
+    K.open = null; K.confirm = false;
+    $('trkOne').classList.add('hidden'); $('trkList').classList.remove('hidden');
+    var ts = K.data.trucks || [];
+    $('trkCount').textContent = ts.length + ' truck' + (ts.length === 1 ? '' : 's') + ' · ' + ts.filter(function(t){ return t.primary || t.status === 'live'; }).length + ' live';
+    $('trkList').innerHTML = '<div class="trk-grid">' + ts.map(function(t, i){
+      var ready = (t.checklist || []).filter(function(c){ return !c.optional; }), done = ready.filter(function(c){ return c.done; }).length;
+      return '<button type="button" class="trk-card ' + (t.primary || t.status === 'live' ? 'live' : t.status) + '" data-trk="' + t.id + '">' +
+        '<span class="trk-num">Truck #' + (i + 1) + (t.primary ? ' · main' : '') + '</span>' + pill(t) +
+        '<b class="trk-name">' + e(t.name) + '</b>' +
+        '<span class="trk-addr">' + (t.address ? e(t.address) : '<i>No spot yet</i>') + '</span>' +
+        '<span class="trk-hours">' + e(t.primary ? 'Hours from Store hours' : weekText(t.week)) + '</span>' +
+        (K.data.mgr ? '<span class="trk-meta">' + (t.crew || []).length + ' on crew · ' + (t.shifts_ahead || 0) + ' shifts ahead' + (!t.primary && t.status !== 'live' ? ' · ready ' + done + '/' + ready.length : '') + '</span>' : '') +
+        '</button>';
+    }).join('') + '</div>' + (ts.length < 2 && admin() ? '<p class="hint">Tap <b>+ Add a truck</b> to set up truck #2. It stays hidden from the website and crew until you launch it.</p>' : '');
+  }
+  function one(id){
+    var t = truck(id); if (!t) return list();
+    K.open = id;
+    $('trkList').classList.add('hidden'); $('trkOne').classList.remove('hidden'); $('trkCount').textContent = '';
+    var A = admin(), dis = A ? '' : ' disabled', people = K.data.people || [], jobs = K.data.jobs || [];
+    var h = '<button type="button" class="btn-ghost btn-small" data-back>&lsaquo; All trucks</button>';
+    h += '<div class="card trk-head"><div><b>' + e(t.name) + '</b>' + pill(t) + '</div>' + (t.launched_at ? '<small>Live since ' + new Date(t.launched_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + (t.launched_by ? ' · launched by ' + e(t.launched_by) : '') + '</small>' : '') + '</div>';
+    // launch box first for trucks that aren't live
+    if (!t.primary) h += launchBox(t);
+    // details
+    h += '<div class="card"><h3>Spot &amp; details</h3><div class="trk-form">' +
+      '<label>Truck name<input id="tkName" maxlength="60" value="' + e(t.name) + '"' + dis + '></label>' +
+      '<label>Web name<input id="tkSlug" maxlength="32" value="' + e(t.slug) + '"' + (t.primary ? ' disabled' : dis) + '><small>rollinshawarma.com/' + e(t.slug) + ' (website pages per truck come with ordering)</small></label>' +
+      '<label class="wide">Spot address<input id="tkAddr" maxlength="160" value="' + e(t.address || '') + '" placeholder="Street, city, state ZIP"' + dis + '></label>' +
+      '<label class="wide">How to find us<input id="tkNote" maxlength="200" value="' + e(t.spot_note || '') + '" placeholder="e.g. In the Marathon lot, next to the car wash"' + dis + '></label>' +
+      '<label>Phone<input id="tkPhone" maxlength="20" value="' + e(t.phone || '') + '" placeholder="Same as main if empty"' + dis + '></label>' +
+      '<label>Square location ID<input id="tkSq" maxlength="40" value="' + e(t.square_location_id || '') + '" placeholder="Square Dashboard → Locations"' + dis + '><small>Needed for ordering at this truck (next phase)</small></label>' +
+      '</div>';
+    h += '<h3 class="trk-sub">Hours</h3>' + (t.primary ? '<p class="hint">Truck #1 uses <b>Store hours</b> (Menu &amp; store → Store hours).</p>' :
+      '<div class="trk-hours-grid">' + DAYS.map(function(n, i){ var d = (t.week || [])[i] || {}, closed = d.open_min == null;
+        return '<div class="trk-day" data-dow="' + i + '"><b>' + n + '</b><label class="trk-closed"><input type="checkbox" class="tkClosed"' + (closed ? ' checked' : '') + dis + '> Closed</label>' +
+          '<input type="time" class="tkOpen" step="900" value="' + toT(d.open_min) + '"' + (closed ? ' disabled' : dis) + ' aria-label="' + n + ' opens">' +
+          '<span>to</span><input type="time" class="tkClose" step="900" value="' + toT(d.close_min) + '"' + (closed ? ' disabled' : dis) + ' aria-label="' + n + ' closes"></div>'; }).join('') + '</div>');
+    if (A) h += '<div class="pb-btns"><button type="button" class="btn-primary" data-save>Save details</button></div>';
+    h += '</div>';
+    // crew
+    if (K.data.mgr) {
+      h += '<div class="card"><h3>Crew</h3><p class="hint">Who works this truck. ' + (t.primary ? '' : 'Before launch, only managers see this truck and its shifts. ') + 'Make shifts on the <b>Schedule</b> page and pick this truck.</p><div class="trk-chips">' +
+        people.map(function(p){ var on = (t.crew || []).indexOf(p.id) >= 0;
+          return '<button type="button" class="trk-chip' + (on ? ' on' : '') + '" data-crew="' + p.id + '" aria-pressed="' + on + '"' + dis + '>' + e(p.name) + (p.role !== 'employee' ? ' <small>' + e(p.role) + '</small>' : '') + '</button>'; }).join('') + '</div>' +
+        '<div class="pb-btns"><button type="button" class="btn-ghost btn-small" data-sched>Open Schedule for this truck</button></div></div>';
+      // jobs
+      h += '<div class="card"><h3>Jobs posted at this truck</h3><p class="hint">Jobs come from <b>Hiring</b>. Tick a job to post it here. ' + (t.primary ? '' : 'While the truck is hidden, its jobs are hidden on the website too.') + '</p>' +
+        (jobs.length ? '<div class="trk-chips">' + jobs.map(function(j){ var on = t.primary ? !j.truck : j.truck === t.id, other = j.truck && j.truck !== t.id && !t.primary ? truck(j.truck) : null;
+          return '<button type="button" class="trk-chip' + (on ? ' on' : '') + '" data-job="' + j.id + '" aria-pressed="' + on + '"' + (t.primary ? ' disabled' : dis) + '>' + e(j.title) + (j.open ? '' : ' <small>closed</small>') + (other ? ' <small>at ' + e(other.name) + '</small>' : '') + '</button>'; }).join('') + '</div>' : '<p class="hint">No jobs yet. Add them on the Hiring page.</p>') + '</div>';
+    }
+    if (A && !t.primary && !t.launched_at) h += '<div class="trk-danger"><button type="button" class="btn-ghost btn-small op-danger" data-del>Delete this truck</button><small>Only trucks that never launched can be deleted.</small></div>';
+    $('trkOne').innerHTML = h;
+  }
+  function launchBox(t){
+    var req = (t.checklist || []).filter(function(c){ return !c.optional; }), ok = req.every(function(c){ return c.done; }), A = admin();
+    if (t.status === 'live') return '<div class="card trk-launch live"><h3>Live</h3><p>Customers see this truck on the website; the crew see its shifts and jobs.</p>' +
+      (A ? '<div class="pb-btns"><button type="button" class="btn-ghost btn-small" data-pause>Pause (hide it again)</button></div>' : '') + '</div>';
+    var h = '<div class="card trk-launch"><h3>' + (t.status === 'paused' ? 'Paused: hidden from customers and crew' : 'Launch') + '</h3>' +
+      '<p class="hint">Launching shows <b>' + e(t.name) + '</b> on the website (spot, hours, open jobs) and shows its shifts to the crew. Until then only managers see it.</p>' +
+      '<ul class="trk-check">' + (t.checklist || []).map(function(c){ return '<li class="' + (c.done ? 'done' : c.optional ? 'opt' : '') + '"><span aria-hidden="true">' + (c.done ? '✓' : '○') + '</span>' + e(c.label) + (c.optional && !c.done ? ' <small>optional</small>' : '') + '</li>'; }).join('') + '</ul>';
+    if (A) {
+      if (!K.confirm) h += '<div class="pb-btns"><button type="button" class="btn-primary trk-go" data-launch' + (ok ? '' : ' disabled') + '>' + (t.status === 'paused' ? 'Relaunch ' : 'Launch ') + e(t.name) + '</button>' + (ok ? '' : '<small class="trk-why">Finish the list above first.</small>') + '</div>';
+      else h += '<div class="trk-confirm"><label>Type <b>' + e(t.name) + '</b> to launch<input id="tkConfirm" autocomplete="off" spellcheck="false"></label>' +
+        '<div class="pb-btns"><button type="button" class="btn-ghost btn-small" data-nolaunch>Cancel</button><button type="button" class="btn-primary" data-golaunch>Launch now</button></div></div>';
+    } else h += '<p class="hint">Only an admin can launch a truck.</p>';
+    return h + '</div>';
+  }
+  function collect(t){
+    var hours = [];
+    document.querySelectorAll('#trkOne .trk-day').forEach(function(r){ var c = r.querySelector('.tkClosed').checked;
+      hours.push({ dow: +r.getAttribute('data-dow'), open_min: c ? null : fromT(r.querySelector('.tkOpen').value), close_min: c ? null : fromT(r.querySelector('.tkClose').value) }); });
+    return { id: t.id, name: $('tkName').value, slug: $('tkSlug').value, address: $('tkAddr').value, spot_note: $('tkNote').value, phone: $('tkPhone').value, square_location_id: $('tkSq').value, hours: hours };
+  }
+  function busy(p){ if (K.busy) return; K.busy = true; return p.then(function(x){ K.busy = false; return x; }, function(er){ K.busy = false; msg(er.message, 'error'); throw er; }); }
+
+  function wire(){
+    $('trkAdd').addEventListener('click', function(){
+      var n = (K.data.trucks || []).length + 1;
+      busy(rpc('truck_save', { p: { name: 'Truck ' + n, slug: 'truck-' + n, hours: [] } })).then(function(t){ msg('Added ' + t.name + '. It stays hidden until you launch it.'); K.open = t.id; return load(true); }, function(){});
+    });
+    $('trkList').addEventListener('click', function(ev){ var b = ev.target.closest('[data-trk]'); if (b) { one(b.getAttribute('data-trk')); window.scrollTo(0, 0); } });
+    $('trkOne').addEventListener('change', function(ev){
+      if (ev.target.classList.contains('tkClosed')) { var r = ev.target.closest('.trk-day'), c = ev.target.checked;
+        r.querySelectorAll('input[type=time]').forEach(function(i){ i.disabled = c; if (!c && !i.value) i.value = i.classList.contains('tkOpen') ? '11:00' : '15:00'; }); }
+    });
+    $('trkOne').addEventListener('click', function(ev){
+      var b = ev.target.closest('button'); if (!b || b.disabled) return;
+      var t = truck(K.open); if (!t) return;
+      if (b.hasAttribute('data-back')) return load(false);
+      if (b.hasAttribute('data-save')) return busy(rpc('truck_save', { p: collect(t) })).then(function(){ msg('Saved.'); return load(true); }, function(){});
+      if (b.hasAttribute('data-crew')) { var on = b.getAttribute('aria-pressed') !== 'true';
+        return busy(rpc('truck_crew_set', { p_truck: t.id, p_emp: b.getAttribute('data-crew'), p_on: on })).then(function(d){ K.data = d; one(t.id); }, function(){}); }
+      if (b.hasAttribute('data-job')) { var jon = b.getAttribute('aria-pressed') !== 'true';
+        return busy(rpc('truck_job_set', { p_truck: t.id, p_job: b.getAttribute('data-job'), p_on: jon })).then(function(d){ K.data = d; one(t.id); }, function(){}); }
+      if (b.hasAttribute('data-sched')) { if (window.scOpenTruck) window.scOpenTruck(t.id); else if (typeof showTab === 'function') showTab('schedule'); return; }
+      if (b.hasAttribute('data-launch')) { K.confirm = true; one(t.id); var i = $('tkConfirm'); if (i) i.focus(); return; }
+      if (b.hasAttribute('data-nolaunch')) { K.confirm = false; return one(t.id); }
+      if (b.hasAttribute('data-golaunch')) return busy(rpc('truck_launch', { p_truck: t.id, p_confirm: $('tkConfirm').value })).then(function(x){ K.confirm = false; msg(x.name + ' is live. It now shows on the website and the crew can see its shifts.'); return load(true); }, function(){});
+      if (b.hasAttribute('data-pause')) return busy(rpc('truck_pause', { p_truck: t.id })).then(function(x){ msg(x.name + ' is paused and hidden again.'); return load(true); }, function(){});
+      if (b.hasAttribute('data-del')) { if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again to delete ' + t.name; return; }
+        return busy(rpc('truck_delete', { p_truck: t.id })).then(function(d){ K.data = d; msg('Deleted.'); list(); }, function(){}); }
+    });
+  }
+
+  window.trkInit = function(isAdmin){
+    if (window.trkInit.done) return; window.trkInit.done = true;
+    $('tabTrucksBtn').classList.remove('hidden');
+    wire();
+    var pn = $('panelTrucks'), was = false;
+    try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(false); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
+    if (location.hash === '#trucks') setTimeout(function(){ showTab('trucks'); }, 0);
   };
 })();
 </script>
