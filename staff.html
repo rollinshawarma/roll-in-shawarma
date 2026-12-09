@@ -4162,6 +4162,45 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
   .trk-day{ grid-template-columns:1fr auto 1fr; } .trk-day b{ grid-column:1 / 3; } .trk-day .trk-closed{ grid-column:3; justify-self:end; }
 }
 </style>
+<style id="spot-css">/* Neighbor spotlight (25-spotlight.js) */
+.sp-wrap{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.15fr); gap:18px; align-items:start; }
+.sp-right{ position:sticky; top:84px; }
+.sp-status{ border:2px solid var(--line); }
+.sp-status.live{ border-color:var(--ds-green-line); background:var(--ds-green-bg); }
+.sp-st-top{ display:flex; gap:12px; align-items:flex-start; }
+.sp-st-top b{ font-size:17px; display:block; }
+.sp-st-top small{ color:var(--ds-text-2); }
+.sp-dot{ width:12px; height:12px; border-radius:50%; margin-top:5px; flex:none; background:var(--ds-text-3); }
+.sp-dot.on{ background:#22a559; box-shadow:0 0 0 4px rgba(34,165,89,.18); }
+.sp-launch{ font-size:16px; padding:12px 22px; }
+.sp-confirm p{ margin:12px 0 0; }
+.sp-form{ display:flex; flex-direction:column; gap:12px; }
+.sp-form h3{ margin:10px 0 0; }
+.sp-form label{ display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:600; color:var(--ds-text-2); }
+.sp-form label small{ font-weight:400; color:var(--ds-text-3); }
+.sp-form input:not([type=radio]):not([type=file]), .sp-form textarea, .sp-form select{ font:inherit; font-size:15px; font-weight:400; color:var(--ds-text); padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); min-height:42px; box-sizing:border-box; width:100%; }
+.sp-form textarea{ resize:vertical; }
+.sp-count{ float:right; font-weight:400; color:var(--ds-text-3); }
+.sp-two{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.sp-photo{ display:flex; gap:14px; align-items:center; }
+.sp-photo img{ width:180px; aspect-ratio:16/9; object-fit:cover; border-radius:10px; background:var(--panel-2); flex:none; }
+.sp-photo > div{ display:flex; flex-direction:column; gap:6px; align-items:flex-start; }
+.sp-photo small{ color:var(--ds-text-3); font-size:12px; }
+.sp-up{ cursor:pointer; flex-direction:row !important; color:var(--ds-text) !important; }
+.sp-colors{ display:flex; gap:10px; flex-wrap:wrap; }
+.sp-colors label{ flex-direction:row !important; align-items:center; gap:8px !important; padding:6px 12px 6px 6px; border:1px solid var(--line); border-radius:999px; cursor:pointer; color:var(--ds-text) !important; }
+.sp-colors input{ position:absolute; opacity:0; pointer-events:none; }
+.sp-colors span{ width:26px; height:26px; border-radius:50%; position:relative; box-shadow:inset 0 0 0 1px rgba(0,0,0,.12); }
+.sp-colors i{ position:absolute; right:-2px; bottom:-2px; width:11px; height:11px; border-radius:50%; border:2px solid var(--panel); }
+.sp-colors label:has(input:checked){ border-color:var(--ds-text); box-shadow:0 0 0 1px var(--ds-text); }
+.sp-colors label:has(input:focus-visible){ outline:2px solid var(--ds-text); outline-offset:2px; }
+.sp-prev-h{ display:flex; justify-content:space-between; align-items:baseline; margin:0 0 8px; }
+.sp-prev-h small{ color:var(--ds-text-3); }
+.sp-frame{ border-radius:16px; overflow:hidden; border:1px solid var(--line); background:#000; aspect-ratio:4/3.4; }
+.sp-frame iframe{ width:100%; height:100%; border:0; display:block; }
+@media (max-width:980px){ .sp-wrap{ grid-template-columns:1fr; } .sp-right{ position:static; order:-1; } .sp-frame{ aspect-ratio:3/4; } }
+@media (max-width:560px){ .sp-two{ grid-template-columns:1fr; } .sp-photo{ flex-direction:column; align-items:flex-start; } .sp-photo img{ width:100%; } }
+</style>
 </head>
 <body>
 <style>/* First-open loading screen (Dec 2). Same cone + logo as the website. It covers the
@@ -4385,6 +4424,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <button class="nav-link hidden" data-tab="promotions" id="tabPromotionsBtn"><svg class="icon"><use href="#ic-tag"/></svg>Promo codes</button>
       <button class="nav-link hidden" data-tab="offers" id="tabOffersBtn"><svg class="icon"><use href="#ic-mail"/></svg>Member offers</button>
       <button class="nav-link hidden" data-tab="ads" id="tabAdsBtn"><svg class="icon"><use href="#ic-target"/></svg>Ads<span class="nav-badge hidden" id="navAdsBadge"></span></button>
+      <button class="nav-link hidden" data-tab="spot" id="tabSpotBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Neighbor spotlight</button>
       <button class="nav-link hidden" data-tab="posts" id="tabPostsBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Posts<span class="nav-badge hidden" id="navPostsBadge"></span></button>
       <button class="nav-link hidden" data-tab="customerInfo" id="tabCustomerInfoBtn"><svg class="icon"><use href="#ic-heart"/></svg>Customers</button>
 
@@ -6205,6 +6245,65 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     <div id="trkOne" class="hidden"></div>
   </div>
 
+  <div class="tab-panel hidden" id="panelSpot">
+    <!-- Neighbor spotlight (neighbor-spotlight.sql): one slide in the website's top section for a friend's business. -->
+    <div class="page-head">
+      <h2>Neighbor spotlight</h2>
+      <p class="hint">A slide at the top of the website for a friend's business next to the truck, like Christmas trees. Write it, check the preview, then launch it. It hides itself after the end date.</p>
+    </div>
+    <div class="pr-msg" id="spMsg" role="status"></div>
+    <div class="sp-wrap">
+      <div class="sp-left">
+        <div class="card sp-status" id="spStatus"><p class="hint">Loading&hellip;</p></div>
+        <form class="card sp-form" id="spForm" autocomplete="off">
+          <h3>Words on the slide</h3>
+          <label>Business<input name="business" maxlength="60" placeholder="e.g. Joe's Christmas Trees"><small>The big word behind the photo is its last word.</small></label>
+          <label>Headline <span class="sp-count" data-for="headline"></span><input name="headline" maxlength="70" required></label>
+          <label>Description <span class="sp-count" data-for="body"></span><textarea name="body" maxlength="180" rows="3"></textarea></label>
+          <div class="sp-two">
+            <label>Price tag<input name="price_text" maxlength="30" placeholder="From $45"></label>
+            <label>Hours<input name="hours_text" maxlength="80" placeholder="Every day, 10 AM – 8 PM"></label>
+          </div>
+          <div class="sp-two">
+            <label>Address<input name="address" maxlength="160" placeholder="Street, city"></label>
+            <label>Phone<input name="phone" maxlength="20" placeholder="330-555-0100"></label>
+          </div>
+          <h3>Button</h3>
+          <div class="sp-two">
+            <label>What it does<select name="button">
+              <option value="directions">Get directions (uses the address)</option>
+              <option value="call">Call (uses the phone)</option>
+              <option value="link">Open their website or page</option>
+              <option value="menu">Open our menu</option></select></label>
+            <label>Button words<input name="button_text" maxlength="28" placeholder="Get directions"></label>
+          </div>
+          <label class="sp-link hidden">Their link<input name="link_url" maxlength="300" placeholder="https://"></label>
+          <h3>Look</h3>
+          <div class="sp-photo"><img id="spImg" alt="Slide photo"><div>
+            <input type="hidden" name="image_url">
+            <label class="btn-ghost btn-small sp-up">Upload their photo<input type="file" id="spFile" accept="image/jpeg,image/png,image/webp" hidden></label>
+            <button type="button" class="btn-ghost btn-small" id="spDefault">Use our tree-lot photo</button>
+            <small>A wide (landscape) photo works best. JPG, PNG or WebP, up to 6 MB.</small></div></div>
+          <div class="sp-colors" role="radiogroup" aria-label="Colors">
+            <label><input type="radio" name="colors" value="pine"><span style="background:#1E3B2C"><i style="background:#C8372D"></i></span>Pine</label>
+            <label><input type="radio" name="colors" value="night"><span style="background:#16213A"><i style="background:#FFD27A"></i></span>Night</label>
+            <label><input type="radio" name="colors" value="cranberry"><span style="background:#7A1F2B"><i style="background:#F3D9A4"></i></span>Cranberry</label>
+            <label><input type="radio" name="colors" value="snow"><span style="background:#E9EEEF"><i style="background:#1E3B2C"></i></span>Snow</label>
+          </div>
+          <div class="sp-two">
+            <label>Where it shows<select name="position"><option value="first">First slide</option><option value="last">After our dishes</option></select></label>
+            <label>Last day on the website<input type="date" name="ends_on"></label>
+          </div>
+          <div class="pb-btns"><button type="button" class="btn-ghost" id="spPreview">Preview</button><button type="submit" class="btn-primary" id="spSave">Save</button></div>
+        </form>
+      </div>
+      <div class="sp-right">
+        <div class="sp-prev-h"><b>Preview</b><small>Only you see this until it's launched.</small></div>
+        <div class="sp-frame"><iframe id="spFrame" title="Website preview"></iframe></div>
+      </div>
+    </div>
+  </div>
+
   <div class="tab-panel hidden" id="panelSalesreport">
     <div class="page-head">
       <h2>Sales report</h2>
@@ -7981,6 +8080,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         if (window.pbInit) window.pbInit(isAdmin);   // public-events.sql
         if (window.tvInit) window.tvInit(isAdmin);   // tax-vault.sql
         if (window.trkInit) window.trkInit(isAdmin); // trucks.sql
+        if (window.spotInit) window.spotInit();      // neighbor-spotlight.sql
         document.querySelector('.nav-link[data-tab="community"]').addEventListener('click', cmLoad);
         if (location.hash === '#community') setTimeout(function(){ showTab('community'); cmLoad(); }, 0);
         if (location.hash === '#nextdoor') setTimeout(function(){ showTab('nextdoor'); loadDoor(); }, 0);
@@ -22263,6 +22363,91 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var pn = $('panelTrucks'), was = false;
     try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(false); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
     if (location.hash === '#trucks') setTimeout(function(){ showTab('trucks'); }, 0);
+  };
+})();
+</script>
+<script id="spot-js">/* Neighbor spotlight (neighbor-spotlight.sql): a launchable slide for a friend's business, with every word editable. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function e(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var S = { data: null, dirty: false, ready: false, confirm: false, busy: false };
+  var DEF_IMG = 'xmas-trees.jpg?v=1';
+  function rpc(fn, args){ return sb.rpc(fn, args || {}).then(function(r){ if (r.error) throw new Error(/does not exist|schema cache/i.test(r.error.message) ? 'Run neighbor-spotlight.sql in Supabase → SQL Editor to turn this on.' : r.error.message); return r.data; }); }
+  function msg(t, k){ if (typeof showMsg === 'function') showMsg('spMsg', t, k || 'ok'); }
+  function f(){ return $('spForm').elements; }
+  function day(d){ return d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ''; }
+  function read(){
+    var x = {}, el = f();
+    ['business', 'headline', 'body', 'price_text', 'hours_text', 'address', 'phone', 'button', 'button_text', 'link_url', 'image_url', 'position', 'ends_on'].forEach(function(k){ x[k] = el[k].value; });
+    x.colors = (document.querySelector('#spForm input[name=colors]:checked') || {}).value || 'pine';
+    return x;
+  }
+  function fill(d){
+    var el = f();
+    ['business', 'headline', 'body', 'price_text', 'hours_text', 'address', 'phone', 'button', 'button_text', 'link_url', 'image_url', 'position', 'ends_on'].forEach(function(k){ el[k].value = d[k] == null ? '' : d[k]; });
+    var r = document.querySelector('#spForm input[name=colors][value="' + (d.colors || 'pine') + '"]'); if (r) r.checked = true;
+    $('spImg').src = d.image_url || DEF_IMG; sync(); S.dirty = false;
+  }
+  function sync(){
+    var el = f();
+    document.querySelector('.sp-link').classList.toggle('hidden', el.button.value !== 'link');
+    el.button_text.placeholder = { directions: 'Get directions', call: 'Call ' + (el.phone.value || ''), link: 'Take a look', menu: 'Order now' }[el.button.value];
+    document.querySelectorAll('.sp-count').forEach(function(c){ var i = el[c.getAttribute('data-for')]; c.textContent = i.value.length + '/' + i.maxLength; });
+  }
+  function status(){
+    var d = S.data, box = $('spStatus'), live = d.on && !d.expired;
+    var h = '<div class="sp-st-top"><span class="sp-dot ' + (live ? 'on' : 'off') + '"></span><div><b>' + (live ? 'Live on the website' : d.on && d.expired ? 'Ended ' + day(d.ends_on) + ' (hidden)' : 'Not launched (hidden)') + '</b>' +
+      '<small>' + (live ? (d.ends_on ? 'Shows until the end of ' + day(d.ends_on) + '. ' : 'No end date. ') + (d.launched_by ? 'Launched by ' + e(d.launched_by) + '.' : '') : 'Customers don\'t see it yet. Save, check the preview, then launch.') + '</small></div></div>';
+    if (live) h += '<div class="pb-btns"><button type="button" class="btn-ghost" data-spdown>Take it down</button></div>';
+    else if (!S.confirm) h += '<div class="pb-btns"><button type="button" class="btn-primary sp-launch" data-splaunch>Launch on the website</button></div>';
+    else h += '<div class="sp-confirm"><p>Put <b>' + e(f().headline.value) + '</b> at the top of rollinshawarma.com' + (f().ends_on.value ? ' until ' + day(f().ends_on.value) : '') + '?</p><div class="pb-btns"><button type="button" class="btn-ghost btn-small" data-spcancel>Cancel</button><button type="button" class="btn-primary" data-spgo>Yes, launch it</button></div></div>';
+    box.innerHTML = h; box.classList.toggle('live', live);
+  }
+  function preview(){
+    var fr = $('spFrame'); if (!S.ready || !fr.contentWindow) return;
+    fr.contentWindow.postMessage({ type: 'spot', spot: read() }, location.origin);
+  }
+  function busy(p){ if (S.busy) return Promise.reject(); S.busy = true; return p.then(function(x){ S.busy = false; return x; }, function(er){ S.busy = false; msg(er.message, 'error'); throw er; }); }
+  function save(){ return busy(rpc('spot_save', { p: read() })).then(function(d){ S.data = d; S.dirty = false; status(); return d; }); }
+  function load(){
+    rpc('spot_get').then(function(d){ S.data = d; fill(d); status(); frame(); }, function(er){ $('spStatus').innerHTML = ''; msg(er.message, 'error'); });
+  }
+  function frame(){ var fr = $('spFrame'); if (fr.getAttribute('src')) return preview(); S.ready = false; fr.setAttribute('src', 'index.html?studio=preview'); }
+  function upload(file){
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return msg('Use a JPG, PNG or WebP photo.', 'error');
+    if (file.size > 6 * 1024 * 1024) return msg('That photo is over 6 MB. Use a smaller one.', 'error');
+    msg('Uploading…');
+    var ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg', path = 'site/spot-' + Date.now() + '.' + ext;
+    sb.storage.from('menu-photos').upload(path, file, { contentType: file.type, upsert: false, cacheControl: '31536000' }).then(function(r){
+      if (r.error) throw r.error;
+      var url = sb.storage.from('menu-photos').getPublicUrl(path).data.publicUrl;
+      f().image_url.value = url; $('spImg').src = url; S.dirty = true; preview(); msg('Photo uploaded. Tap Save to keep it.');
+    }).catch(function(er){ msg('Couldn’t upload the photo: ' + ((er && er.message) || er), 'error'); });
+  }
+  function wire(){
+    var form = $('spForm');
+    form.addEventListener('input', function(){ S.dirty = true; sync(); clearTimeout(S.t); S.t = setTimeout(preview, 300); });
+    form.addEventListener('change', function(){ S.dirty = true; sync(); preview(); });
+    form.addEventListener('submit', function(ev){ ev.preventDefault(); save().then(function(){ msg(S.data.on ? 'Saved. The website shows the new words now.' : 'Saved. Launch it when you\'re ready.'); preview(); }, function(){}); });
+    $('spPreview').addEventListener('click', function(){ preview(); $('spFrame').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
+    $('spFile').addEventListener('change', function(){ upload(this.files[0]); this.value = ''; });
+    $('spDefault').addEventListener('click', function(){ f().image_url.value = ''; $('spImg').src = DEF_IMG; S.dirty = true; preview(); });
+    $('spStatus').addEventListener('click', function(ev){
+      var b = ev.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-splaunch')) { S.confirm = true; return status(); }
+      if (b.hasAttribute('data-spcancel')) { S.confirm = false; return status(); }
+      if (b.hasAttribute('data-spgo')) return save().then(function(){ return busy(rpc('spot_launch', { p_on: true })); }).then(function(d){ S.data = d; S.confirm = false; status(); msg('Launched. It\'s the ' + (d.position === 'last' ? 'last' : 'first') + ' slide on the website now.'); }, function(){});
+      if (b.hasAttribute('data-spdown')) return busy(rpc('spot_launch', { p_on: false })).then(function(d){ S.data = d; status(); msg('Taken down. The website no longer shows it.'); }, function(){});
+    });
+    window.addEventListener('message', function(ev){ if (ev.origin === location.origin && ev.data && ev.data.type === 'studio-ready' && ev.source === $('spFrame').contentWindow) { S.ready = true; preview(); } });
+  }
+  window.spotInit = function(){
+    if (window.spotInit.done) return; window.spotInit.done = true;
+    $('tabSpotBtn').classList.remove('hidden');
+    wire();
+    var pn = $('panelSpot'), was = false;
+    try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
   };
 })();
 </script>
