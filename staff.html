@@ -4240,6 +4240,10 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 .sn-sub{ margin-top:18px; font-size:14px; font-weight:700; }
 .sn-form .sn-wide{ grid-column:1 / -1; }
 .sn-form textarea{ font:inherit; font-size:15px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ds-text); resize:vertical; }
+.sn-dots{ display:flex; gap:3px; margin-top:6px; flex-wrap:wrap; }
+.sn-dots i{ width:14px; height:14px; border-radius:4px; border:2px solid #C8372D; }
+.sn-dots i.u{ background:#2F7D4F; border-color:#2F7D4F; }
+.sn-warn{ color:var(--ds-amber-ink) !important; font-weight:600; margin-top:4px; }
 </style>
 </head>
 <body>
@@ -6346,15 +6350,15 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   </div>
 
   <div class="tab-panel hidden" id="panelSanta">
-    <!-- Santa's Giveaway (santa-giveaway.sql): $50 / $100 gift cards get $10 back every week. -->
+    <!-- Santa's Giveaway (santa-giveaway.sql): $100 card = 10 x $10 off, $50 card = 5 x $10 off, one code, one per order. -->
     <div class="page-head">
       <h2>Santa's Giveaway</h2>
-      <p class="hint">A $100 gift card gets $10 back every week for 10 weeks; a $50 card gets 5 weeks. Codes arrive by email every Monday and end that Sunday.</p>
+      <p class="hint">A $100 gift card gets 10 × $10 off; a $50 card gets 5 × $10. One code per card, $10 off one order at a time ($20 minimum), Jan 4 to Mar 31. A reminder with what's left goes out every Monday.</p>
     </div>
     <div class="pr-msg" id="snMsg" role="status"></div>
     <div class="card sn-find">
       <h3>At the window</h3>
-      <p class="hint">Customer shows their email or says their phone number? Look them up, tap <b>Use this week's $10</b>, then take $10 off in Square.</p>
+      <p class="hint">Customer shows their code or email, or says their phone number? Look them up, tap <b>Use $10 now</b> (one per order), then take $10 off in Square.</p>
       <form class="sn-search" id="snSearch" autocomplete="off"><input id="snQ" placeholder="Code, email or phone" aria-label="Code, email or phone" inputmode="search"><button type="submit" class="btn-primary">Look up</button></form>
       <div id="snFound"></div>
     </div>
@@ -22551,18 +22555,23 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function rpc(fn, args){ return sb.rpc(fn, args || {}).then(function(r){ if (r.error) throw new Error(/does not exist|schema cache/i.test(r.error.message) ? 'Run santa-giveaway.sql in Supabase → SQL Editor to turn this on.' : r.error.message); return r.data; }); }
   function msg(t, k){ if (typeof showMsg === 'function') showMsg('snMsg', t, k || 'ok'); }
   var S = { mgr: false, data: null, busy: false };
-  var HERO_TEXT = 'Santa\u2019s Giveaway: buy a $100 gift card and get $10 back every week for 10 weeks from Jan 4. $50 gets $50 back. First 100 cards only.';
+  var HERO_TEXT = 'Santa\u2019s Giveaway: buy a $100 gift card, get 10 \u00d7 $10 off your orders, Jan 4 to Mar 31. $50 gets 5 \u00d7 $10. First 100 cards only.';
 
   function paintFound(list){
     var box = $('snFound');
     if (!list.length) { box.innerHTML = '<p class="hint">No Santa’s Giveaway card found for that. Check the spelling, or try their email.</p>'; return; }
     box.innerHTML = list.map(function(p){
-      var w = p.this_week, st;
-      if (!w) st = p.next ? '<span class="sn-pill wait">Starts ' + e(day(p.next)) + '</span>' : '<span class="sn-pill done">All weeks finished</span>';
-      else if (w.used_at) st = '<span class="sn-pill done">This week’s $10 already used (' + e(w.used_where === 'window' ? 'at the window' : 'online / kiosk') + ')</span>';
-      else st = '<button type="button" class="btn-primary sn-use" data-code="' + e(w.id) + '">Use this week’s $10</button>';
-      return '<div class="sn-hit"><div><b>' + e(p.holder || 'Customer') + '</b><small>' + e(p.email || '') + '</small>' +
-        '<small>' + money(p.value) + ' card · ' + p.weeks + ' weeks · ' + p.used + ' used so far' + (w ? ' · week ' + w.week_no + ', ends ' + e(day(w.ends_on)) + ' · code ' + e(w.code) : '') + '</small></div>' + st + '</div>';
+      var left = Math.max(0, p.credits - p.used), st, dots = '';
+      for (var k = 0; k < p.credits; k++) dots += '<i class="' + (k < p.used ? 'u' : '') + '"></i>';
+      if (p.status === 'soon') st = '<span class="sn-pill wait">Starts ' + e(day(p.starts)) + '</span>';
+      else if (p.status === 'ended') st = '<span class="sn-pill done">Ended ' + e(day(p.use_until)) + '</span>';
+      else if (p.status === 'done') st = '<span class="sn-pill done">All ' + p.credits + ' used</span>';
+      else st = '<button type="button" class="btn-primary sn-use" data-pass="' + e(p.pass) + '">Use $10 now</button>';
+      var last = p.last_use ? 'Last used ' + new Date(p.last_use.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' (' + (p.last_use.where === 'window' ? 'window' : 'online / kiosk') + ')' : 'Not used yet';
+      return '<div class="sn-hit"><div><b>' + e(p.holder || 'Customer') + '</b><small>' + e(p.email || '') + ' · code ' + e(p.code) + '</small>' +
+        '<small>' + money(p.value) + ' card · <b>' + left + ' of ' + p.credits + ' left</b> · ' + e(last) + ' · until ' + e(day(p.use_until)) + '</small>' +
+        '<span class="sn-dots" aria-label="' + p.used + ' used, ' + left + ' left">' + dots + '</span>' +
+        (p.used_today && p.status === 'ok' ? '<small class="sn-warn">Already used once today. One per order is fine; check it’s a new order.</small>' : '') + '</div>' + st + '</div>';
     }).join('');
   }
   function find(){
@@ -22578,15 +22587,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     $('snKpis').innerHTML = [
       ['Cards sold', (sold.cards || 0) + ' of ' + s.cap, (sold.c100 || 0) + ' × $100, ' + (sold.c50 || 0) + ' × $50'],
       ['Gift card money in', money(sold.cash), 'paid in full'],
-      ['Weekly credit promised', money(sold.promised), 'only used weeks cost you'],
+      ['$10 credits used', String((d.used || {}).n || 0) + ' of ' + (sold.credits || 0), money((d.used || {}).value) + ' off so far · ' + ((d.used || {}).window || 0) + ' at the window'],
       ['Left to sell', d.selling ? String(d.left) : 'Not selling', d.selling ? 'until ' + day(new Date(Date.parse(s.sell_until) - 1000).toISOString()) : (s.on ? 'outside the dates' : 'turned off')]
     ].map(function(k){ return '<div class="card sn-kpi"><small>' + k[0] + '</small><b>' + e(k[1]) + '</b><span>' + e(k[2]) + '</span></div>'; }).join('');
     var wk = d.weeks || [];
-    $('snWeeks').innerHTML = wk.length ? '<div class="sn-table-wrap"><table class="sn-table"><thead><tr><th>Week</th><th>Dates</th><th>Codes</th><th>Emailed</th><th>Used</th><th>Use rate</th></tr></thead><tbody>' + wk.map(function(w){
-      var rate = w.codes ? Math.round(100 * w.used / w.codes) : 0;
-      return '<tr class="' + w.status + '"><td>' + w.week_no + (w.status === 'now' ? ' <span class="sn-pill now">This week</span>' : '') + '</td><td>' + e(day(w.starts_on)) + ' – ' + e(day(w.ends_on)) + '</td><td>' + w.codes + '</td><td>' + w.sent + '</td><td>' + w.used + (w.used ? ' <small>(' + w.online + ' online, ' + w.window + ' window)</small>' : '') + '</td><td>' + (w.status === 'later' ? '–' : rate + '%') + '</td></tr>';
-    }).join('') + '</tbody></table></div>' : '<p class="hint">No cards sold yet. The weeks show up here after the first one.</p>';
-    $('snRecent').innerHTML = (d.recent || []).length ? '<ul class="sn-recent">' + d.recent.map(function(r){ return '<li><b>' + money(r.value) + '</b> card · ' + r.weeks + ' weeks → ' + e(r.holder || r.email || '') + ' <small>' + e(r.email || '') + ' · ' + e(r.order || '') + ' · ' + new Date(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</small></li>'; }).join('') + '</ul>' : '<p class="hint">None yet.</p>';
+    $('snWeeks').innerHTML = wk.length ? '<div class="sn-table-wrap"><table class="sn-table"><thead><tr><th>Week</th><th>Dates</th><th>$10 used</th><th>Online / kiosk</th><th>Window</th></tr></thead><tbody>' + wk.map(function(w){
+      return '<tr class="' + w.status + '"><td>' + (wk.indexOf(w) + 1) + (w.status === 'now' ? ' <span class="sn-pill now">This week</span>' : '') + '</td><td>' + e(day(w.starts_on)) + ' – ' + e(day(w.ends_on)) + '</td><td>' + (w.status === 'later' ? '–' : w.used) + '</td><td>' + (w.status === 'later' ? '–' : w.online) + '</td><td>' + (w.status === 'later' ? '–' : w.window) + '</td></tr>';
+    }).join('') + '</tbody></table></div>' : '<p class="hint">The weeks show up here.</p>';
+    $('snRecent').innerHTML = (d.recent || []).length ? '<ul class="sn-recent">' + d.recent.map(function(r){ return '<li><b>' + money(r.value) + '</b> card · ' + r.used + ' of ' + r.credits + ' used → ' + e(r.holder || r.email || '') + ' <small>' + e(r.email || '') + ' · ' + e(r.order || '') + ' · ' + new Date(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</small></li>'; }).join('') + '</ul>' : '<p class="hint">None yet.</p>';
     var dis = d.admin ? '' : ' disabled', h = s.hero || {};
     var until = new Date(Date.parse(s.sell_until) - 1000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
     $('snSetBody').innerHTML = '<div class="sn-form">' +
@@ -22594,8 +22602,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       '<label>Cards available<input type="number" id="snCap" min="1" max="5000" value="' + s.cap + '"' + dis + '></label>' +
       '<label>Minimum order to use $10<input type="number" id="snMin" min="0" max="200" step="1" value="' + Number(s.min_order) + '"' + dis + '></label>' +
       '<label>Last day to buy<input type="date" id="snUntil" value="' + until + '"' + dis + '></label>' +
-      '<label>First week starts (a Monday)<input type="date" id="snFirst" value="' + s.first_week + '"' + dis + '></label>' +
-      '<label>Monday email time<select id="snHour"' + dis + '>' + [6, 7, 8, 9, 10, 11].map(function(h){ return '<option value="' + h + '"' + (h === s.send_hour ? ' selected' : '') + '>' + (h > 12 ? h - 12 : h) + ' AM</option>'; }).join('') + '</select></label>' +
+      '<label>Credits work from<input type="date" id="snFirst" value="' + s.starts + '"' + dis + '></label>' +
+      '<label>Credits work until<input type="date" id="snUse" value="' + s.use_until + '"' + dis + '></label>' +
+      '<label>Monday reminder time<select id="snHour"' + dis + '>' + [6, 7, 8, 9, 10, 11].map(function(h){ return '<option value="' + h + '"' + (h === s.send_hour ? ' selected' : '') + '>' + (h > 12 ? h - 12 : h) + ' AM</option>'; }).join('') + '</select></label>' +
       '</div>' +
       '<div class="sn-sub">Website slide</div><p class="hint">The Santa slide at the top of the website. Leave a box empty to keep the wording shown in grey. To move it or hide it: Site Studio → Top slides → Slide order.</p>' +
       '<div class="sn-form sn-hero">' +
@@ -22603,10 +22612,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       '<label class="sn-wide">Text under it<textarea id="snHText" rows="3" maxlength="240" placeholder="' + e(HERO_TEXT) + '"' + dis + '>' + e(h.text || '') + '</textarea></label>' +
       '<label>Button<input id="snHCta" maxlength="28" placeholder="Get the giveaway" value="' + e(h.cta || '') + '"' + dis + '></label>' +
       '<label>Big word behind the video<input id="snHWord" maxlength="12" placeholder="Santa" value="' + e(h.word || '') + '"' + dis + '></label>' +
-      '</div><p class="hint">$' + Number(s.weekly) + ' a week · $100 card = 10 weeks, $50 card = 5 weeks. Changes apply to cards sold after you save.</p>' +
+      '</div><p class="hint">$' + Number(s.amount) + ' off per order · $100 card = 10 credits, $50 card = 5. Minimum order and the dates also update codes already given out.</p>' +
       (d.admin ? '<div class="pb-btns"><button type="button" class="btn-primary" id="snSave">Save settings</button></div>' : '<p class="hint">Only an admin can change these.</p>');
     if (d.admin) $('snSave').addEventListener('click', function(){
-      var p = { on: $('snOn').checked, cap: +$('snCap').value, min_order: +$('snMin').value, first_week: $('snFirst').value, send_hour: +$('snHour').value,
+      var p = { on: $('snOn').checked, cap: +$('snCap').value, min_order: +$('snMin').value, starts: $('snFirst').value, use_until: $('snUse').value, send_hour: +$('snHour').value,
         hero: { title: $('snHTitle').value, text: $('snHText').value, cta: $('snHCta').value, word: $('snHWord').value },
         sell_until: new Date(Date.parse($('snUntil').value + 'T00:00:00-05:00') + 86400000).toISOString() };
       rpc('santa_settings_save', { p: p }).then(function(x){ S.data = x; paintMgr(); msg('Saved.'); }, function(er){ msg(er.message, 'error'); });
@@ -22618,8 +22627,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       var b = ev.target.closest('.sn-use'); if (!b || S.busy) return;
       if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again to confirm'; return; }
       S.busy = true; b.disabled = true;
-      rpc('santa_use_window', { p_code_id: b.getAttribute('data-code') }).then(function(r){
-        S.busy = false; msg('Done. Now take ' + money(r.amount) + ' off in Square (Discount → "Santa $10"). Code ' + r.code + ' can’t be used again.');
+      rpc('santa_use_window', { p_pass: b.getAttribute('data-pass') }).then(function(r){
+        S.busy = false; msg('Done. Now take ' + money(r.amount) + ' off in Square (Discount → "Santa $10"). ' + (r.left ? r.left + ' left on this card.' : 'That was the last one on this card.'));
         find(); if (S.mgr) overview();
       }, function(er){ S.busy = false; b.disabled = false; msg(er.message, 'error'); });
     });
