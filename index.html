@@ -1713,7 +1713,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <div class="rh-show" aria-roledescription="carousel" aria-label="Our dishes">
         <div class="rh-dishwrap" id="rhDishes">
           <div class="rh-word" id="rhWord" aria-hidden="true">Shawarma</div>
-          <figure class="rh-dish rh-clip" data-lead data-key="santa" data-from="2026-12-01T00:00:00-05:00" data-until="2027-01-01T00:00:00-05:00" data-name="Spend $100, get $100 back." data-word="Santa" data-price="" data-desc="Santa's Giveaway: buy a $100 gift card and get $10 back every week for 10 weeks from Jan 4. $50 gets $50 back. First 100 cards only." data-bg="#16213A" data-ink="#F6EEDF" data-btn="#FFD27A" data-btn-ink="#241A12" data-href="#gift-cards" data-cta="Get the giveaway"><video muted playsinline loop preload="none" poster="santa-giveaway.jpg?v=1" aria-label="Santa at the Roll-In truck window handing out a gift card, with ten wrapped gifts on the counter" data-src="santa-giveaway.mp4?v=1"></video></figure>
+          <figure class="rh-dish rh-clip" data-lead data-key="santa" data-from="2026-12-01T00:00:00-05:00" data-until="2027-01-01T00:00:00-05:00" data-name="Spend $100, get $100 back." data-word="Santa" data-price="" data-desc="Santa's Giveaway: buy a $100 gift card, get 10 × $10 off your orders, Jan 4 to Mar 31. $50 gets 5 × $10. First 100 cards only." data-bg="#16213A" data-ink="#F6EEDF" data-btn="#FFD27A" data-btn-ink="#241A12" data-href="#gift-cards" data-cta="Get the giveaway"><video muted playsinline loop preload="none" poster="santa-giveaway.jpg?v=1" aria-label="Santa at the Roll-In truck window handing out a gift card, with ten wrapped gifts on the counter" data-src="santa-giveaway.mp4?v=1"></video></figure>
           <figure class="rh-dish rh-clip" data-from="2026-12-01T00:00:00-05:00" data-until="2026-12-27T00:00:00-05:00" data-name="Santa's at the window." data-word="Merry" data-price="" data-desc="Holiday shawarma, served with a ho-ho-ho. Open through the season, snow or shine." data-bg="#1F2B45" data-ink="#F6EEDF" data-btn="#C8372D" data-btn-ink="#FFF6EA"><video muted playsinline loop preload="none" poster="santa-truck.jpg?v=2" aria-label="Santa handing out food from the Roll-In truck window, with reindeer by the truck" data-src="santa-truck.mp4?v=2"></video></figure>
           <figure class="rh-dish on" data-name="Chicken Shawarma" data-word="Shawarma" data-cat="Shawarma" data-price="$11.99" data-desc="Carved fresh. Rolled with white sauce, fries and pickled cucumber." data-bg="#E7A322" data-ink="#2A1F16" data-btn="#2A1F16" data-btn-ink="#FBF6EC"><img src="hero-shawarma.png" alt="Chicken shawarma wrap" draggable="false" fetchpriority="high"></figure>
           <figure class="rh-dish" data-name="Loaded Fries" data-word="Fries" data-cat="Loaded Fries" data-price="$11.99" data-desc="Golden fries, marinated chicken, melted cheese and two sauces." data-bg="#B2402A" data-ink="#FBF1DE" data-btn="#FBF1DE" data-btn-ink="#7A2618"><img src="hero-fries.png" alt="Loaded fries with chicken and cheese" draggable="false" loading="lazy"></figure>
@@ -3836,6 +3836,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       'Burritos': 'Cali Burrito: chicken, crispy fries, cheese, pico & white sauce, rolled tight'
     };
 
+// Promo code from an email link (?promo=CODE): kept for this visit and applied at checkout.
+try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20})/) || [])[1]; if (mp) { sessionStorage.setItem('rlUrlPromo', mp.toUpperCase()); history.replaceState(null, '', location.pathname + location.search.replace(/([?&])promo=[^&#]*&?/, '$1').replace(/[?&]$/, '') + location.hash); } })(); } catch (e) {}
     // ================= ONLINE MENU (same layout and photos as the kiosk and QR page) =================
     var WS_HIDDEN = { 'Catering': 1, 'Combo Add-ons': 1, 'Deals': 1, 'Deal Selections': 1 };
     var WS_DRINKS = ['Coke', 'Diet Coke', 'Coke Zero', 'Sprite', 'Root Beer', 'Water'];
@@ -5019,6 +5021,12 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 
       refreshCheckoutBreakdown();
       prepareWallets();
+      // A code from an email link (?promo=SANTAXXXXXX, Santa's Giveaway reminders): fill it in and apply it at checkout.
+      var urlPromo = ''; try { urlPromo = sessionStorage.getItem('rlUrlPromo') || ''; } catch (e) {}
+      if (urlPromo && !onLocPickup && !hasCatering && cart.length && !appliedPromo) {
+        document.getElementById('promoCodeInput').value = urlPromo;
+        document.getElementById('promoApplyBtn').click();
+      } else
       if (!onLocPickup && !window.wsOnEventLink() && window.rollinWelcome && window.rollinWelcome.saved() && !hasCatering && cart.length && !appliedPromo) {
         var wMin = window.rollinWelcome.min || 0, wSub = cartTotal();
         document.getElementById('promoCodeInput').value = window.rollinWelcome.CODE;
@@ -5882,14 +5890,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     function gxSanta(){ var sa = gx.offer && gx.offer.santa; return sa && Array.isArray(sa.tiers) && Number(sa.left) > 0 ? sa : null; }
     function gxSantaWeeks(v){ var sa = gxSanta(), w = 0; if (!sa) return 0; sa.tiers.map(function(t){ return [Number(t[0]), Number(t[1])]; }).sort(function(a, c){ return a[0] - c[0]; }).forEach(function(t){ if (v >= t[0]) w = t[1]; }); return w; }
     function gxSantaProgress(p){
-      var sa = gxSanta(), wk = Number(sa.weekly), cards = giftCardCart.filter(function(g){ return !g.pack; });
+      var sa = gxSanta(), wk = Number(sa.amount), cards = giftCardCart.filter(function(g){ return !g.pack; });
       var back = cards.reduce(function(t, g){ return t + gxSantaWeeks(Number(g.amount)) * wk; }, 0);
       var tiers = sa.tiers.map(function(t){ return [Number(t[0]), Number(t[1])]; }).sort(function(a, c){ return a[0] - c[0]; });
       var small = cards.filter(function(g){ return gxSantaWeeks(Number(g.amount)) === 0; }).length;
       p.hidden = false;
       p.innerHTML = back
-        ? '🎅 Santa gives back <b>' + gxMoney(back) + '</b>: ' + gxMoney(wk) + ' a week from ' + gxNiceDate(sa.first_week) + '.' + (small ? ' Cards under ' + gxMoney(tiers[0][0]) + ' don’t count.' : '')
-        : '🎅 Make a card ' + gxMoney(tiers[0][0]) + ' or ' + gxMoney(tiers[tiers.length - 1][0]) + ' to get the same back, ' + gxMoney(wk) + ' a week.';
+        ? '🎅 Santa gives back <b>' + gxMoney(back) + '</b>: ' + gxMoney(wk) + ' off an order, ' + (back / wk) + ' times, ' + gxNiceDate(sa.starts) + ' to ' + gxNiceDate(sa.use_until) + '.' + (small ? ' Cards under ' + gxMoney(tiers[0][0]) + ' don’t count.' : '')
+        : '🎅 Make a card ' + gxMoney(tiers[0][0]) + ' or ' + gxMoney(tiers[tiers.length - 1][0]) + ' to get the same back, ' + gxMoney(wk) + ' off at a time.';
     }
     function gxProgress(){
       var p = gxEl('gxProgress'); if (!p) return;
@@ -5939,12 +5947,12 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       // Santa's Giveaway banner (replaces the bonus banner while it runs)
       var sa = o.santa;
       if (sa && Array.isArray(sa.tiers)) {
-        var st = sa.tiers.map(function(t){ return [Number(t[0]), Number(t[1])]; }).sort(function(a, c){ return c[0] - a[0]; }), wk = Number(sa.weekly), left = Number(sa.left);
+        var st = sa.tiers.map(function(t){ return [Number(t[0]), Number(t[1])]; }).sort(function(a, c){ return c[0] - a[0]; }), wk = Number(sa.amount), left = Number(sa.left);
         var box = gxEl('gxBonus'); box.classList.add('gx-santa');
         gxEl('gxBonusTitle').textContent = left > 0 ? 'Santa’s Giveaway: spend ' + gxMoney(st[0][0]) + ', get ' + gxMoney(st[0][1] * wk) + ' back.' : 'Santa’s Giveaway is all gone. Thank you!';
-        gxEl('gxTiers').innerHTML = left > 0 ? st.map(function(t){ return '<span><b>' + gxMoney(t[0]) + ' card</b> gets <b>' + gxMoney(t[1] * wk) + ' back</b>: ' + gxMoney(wk) + ' a week for ' + t[1] + ' weeks</span>'; }).join('') +
+        gxEl('gxTiers').innerHTML = left > 0 ? st.map(function(t){ return '<span><b>' + gxMoney(t[0]) + ' card</b> gets <b>' + gxMoney(t[1] * wk) + ' back</b>: ' + t[1] + ' × ' + gxMoney(wk) + ' off</span>'; }).join('') +
           '<span class="gx-left">' + (left <= 25 ? 'Only ' + left + ' left' : 'Limited to the first ' + sa.cap + ' cards') + '</span>' : '';
-        gxEl('gxBonusFine').textContent = left > 0 ? 'Buy by ' + gxNiceIso(sa.sell_until, 1000).replace(/, \d{4}$/, '') + '. From ' + gxNiceDate(sa.first_week) + ', whoever gets the card receives a ' + gxMoney(wk) + ' code by email every Monday, for any order of ' + gxMoney(sa.min_order) + ' or more online, at the kiosk or at the window. Each week’s code ends that Sunday; unused weeks don’t carry over. Bonus codes are promotional, no cash value. Office pack cards don’t count.' : 'Gift cards are still available below.';
+        gxEl('gxBonusFine').textContent = left > 0 ? 'Buy by ' + gxNiceIso(sa.sell_until, 1000).replace(/, \d{4}$/, '') + '. Whoever gets the card receives one code by email: ' + gxMoney(wk) + ' off any order of ' + gxMoney(sa.min_order) + ' or more, one per order, from ' + gxNiceDate(sa.starts) + ' to ' + gxNiceDate(sa.use_until) + '. Online, at the kiosk or at the window. Credits are promotional, no cash value. Office pack cards don’t count.' : 'Gift cards are still available below.';
         box.hidden = false;
         gxProgress();
       }
@@ -9071,7 +9079,9 @@ body{ background:var(--bg); color:var(--ink); }
 
   // Only dishes people can order today (same list the menu uses).
   function menuCats(){
-    var out = {}, rows = document.querySelectorAll('#wsIndex .mn-row');
+    // Real menu rows only: the locked "Secret Menu" row can be drawn before the menu has loaded
+    // (Dec 10: on a slow connection that made every dish slide drop out).
+    var out = {}, rows = document.querySelectorAll('#wsIndex .mn-row:not(.mn-locked):not(.mn-secret)');
     rows.forEach(function(r){ var n = r.querySelector('.mn-name'), t = n && n.firstChild && n.firstChild.nodeType === 3 ? n.firstChild.nodeValue.trim() : ''; if (t) out[t] = !r.querySelector('.is-soon'); });
     return rows.length ? out : null;
   }
