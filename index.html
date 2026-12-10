@@ -6510,10 +6510,11 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
     (function(){
       var token = '';
       try { token = new URLSearchParams(location.search).get('unsub') || ''; } catch (e) {}
-      if (!/^[0-9a-f-]{36}\.[A-Za-z0-9_-]{10,40}$/i.test(token)) return;
+      if (!/^([0-9a-f-]{36}|e[A-Za-z0-9_-]{4,400})\.[A-Za-z0-9_-]{10,40}$/i.test(token)) return;
+      var member = /^[0-9a-f-]{36}\./i.test(token);
       var sec = document.getElementById('deals'); if (!sec) return;
       var box = document.createElement('div'); box.className = 'unsub-box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-live', 'polite');
-      box.innerHTML = '<b>Stop member offer emails?</b><span>You won’t get our offer emails anymore. Your rewards and points stay the same.</span>' +
+      box.innerHTML = '<b>Stop our offer emails?</b><span>You won’t get our offer emails anymore.' + (member ? ' Your rewards and points stay the same.' : ' Order emails (receipts) still come.') + '</span>' +
         '<div class="unsub-btns"><button type="button" class="btn btn-dark" id="unsubYes">Yes, stop them</button><button type="button" class="btn btn-outline" id="unsubNo">Keep them</button></div>';
       var wrap = sec.querySelector('.wrap') || sec; wrap.insertBefore(box, wrap.firstChild);
       setTimeout(function(){ sec.scrollIntoView({ block: 'start' }); }, 300);
@@ -6523,7 +6524,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
         this.disabled = true;
         fetch('https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/member-offers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'unsubscribe', token: token }) })
           .then(function(r){ return r.json().catch(function(){ return {}; }); })
-          .then(function(d){ done(d && d.ok ? 'You’re unsubscribed. You can turn emails back on in your Roll-In Rewards account.' : 'That link didn’t work. Sign in and switch off “Email me member offers”.'); },
+          .then(function(d){ done(d && d.ok ? 'You’re unsubscribed.' + (member ? ' You can turn emails back on in your Roll-In Rewards account.' : '') : (member ? 'That link didn’t work. Sign in and switch off “Email me member offers”.' : 'That link didn’t work. Reply to the email and we’ll take you off the list.')); },
                 function(){ document.getElementById('unsubYes').disabled = false; });
       };
     })();
