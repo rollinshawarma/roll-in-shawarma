@@ -5,9 +5,9 @@
 set -euo pipefail
 
 KEY="${1:-}"
-APP=/opt/rollin-sign
-ENV=/etc/rollin-sign.env
-SRC=https://rollinshawarma.com/sign/rollin_sign.py
+APP=/opt/truck-sign
+ENV=/etc/truck-sign.env
+SRC=https://rollinshawarma.com/sign/truck_sign.py
 DRIVER_COMMIT=abf781b671b7a89571711127be0094b308e7f722   # coolledx, pinned (newer versions are mid-rewrite)
 UX_COMMIT=9289b00c1f6f81cbe2dd4e1364e8c99a8fb02a5d       # coolledux-tools (CoolLEDUX panels), pinned, MIT
 SUPABASE_URL=https://njcmcaoyzujijiyfardx.supabase.co
@@ -51,11 +51,22 @@ rm -rf "$TMP"
   || { echo "CoolLEDUX driver did not load."; exit 1; }
 
 echo "== Downloading the gateway"
-curl -fsSL "$SRC" -o "$APP/rollin_sign.py.new"
-"$APP/venv/bin/python" -m py_compile "$APP/rollin_sign.py.new"
-mv "$APP/rollin_sign.py.new" "$APP/rollin_sign.py"
+curl -fsSL "$SRC" -o "$APP/truck_sign.py.new"
+"$APP/venv/bin/python" -m py_compile "$APP/truck_sign.py.new"
+mv "$APP/truck_sign.py.new" "$APP/truck_sign.py"
 
 echo "== Settings ($ENV)"
+# Older Pis ran the same program under its first name (rollin_sign.py, service rollin-sign,
+# /etc/rollin-sign.env). Move them over once: keep the key, sign addresses and passwords.
+OLD_ENV=/etc/rollin-sign.env
+if [ ! -f "$ENV" ] && [ -f "$OLD_ENV" ]; then
+  echo "   Found the older rollin-sign setup: moving its settings over"
+  install -m 600 "$OLD_ENV" "$ENV"
+fi
+if systemctl list-unit-files rollin-sign.service >/dev/null 2>&1 && systemctl cat rollin-sign >/dev/null 2>&1; then
+  echo "   Stopping the older rollin-sign service (truck-sign replaces it)"
+  systemctl disable --now rollin-sign >/dev/null 2>&1 || true
+fi
 if [ ! -f "$ENV" ]; then
   [ -n "$KEY" ] || { echo "First install needs the sign key: ... | sudo bash -s -- <SIGN_KEY>"; exit 1; }
   # The publishable (anon) key is public - it is already in the website's pages.
@@ -82,7 +93,7 @@ fi
 chmod 600 "$ENV"
 
 echo "== Service"
-cat > /etc/systemd/system/rollin-sign.service <<EOF
+cat > /etc/systemd/system/truck-sign.service <<EOF
 [Unit]
 Description=Roll-In Shawarma LED sign
 After=network-online.target bluetooth.service
@@ -90,27 +101,47 @@ Wants=network-online.target bluetooth.service
 
 [Service]
 EnvironmentFile=$ENV
-ExecStart=$APP/venv/bin/python $APP/rollin_sign.py
+ExecStart=$APP/venv/bin/python $APP/truck_sign.py
 Restart=always
 RestartSec=5
+# Hardening: the sign program can read its settings and talk to the internet and
+# Bluetooth, and nothing else (no writing to the system, no new privileges).
 NoNewPrivileges=true
 ProtectHome=true
+ProtectSystem=full
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_BLUETOOTH AF_NETLINK
+UMask=0077
 
 [Install]
 WantedBy=multi-user.target
 EOF
 systemctl daemon-reload
-systemctl enable --now rollin-sign >/dev/null
-systemctl restart rollin-sign
+systemctl enable --now truck-sign >/dev/null
+systemctl restart truck-sign
 
 cat <<EOF
 
 Done. The sign service is running.
-  Watch it:      journalctl -u rollin-sign -f
-  Find signs:    sudo systemctl stop rollin-sign; set -a; . $ENV; $APP/venv/bin/python $APP/rollin_sign.py --scan; sudo systemctl start rollin-sign
-  Test the feed: set -a; . $ENV; $APP/venv/bin/python $APP/rollin_sign.py --once
+  Watch it:      journalctl -u truck-sign -f
+  Find signs:    sudo systemctl stop truck-sign; set -a; . $ENV; $APP/venv/bin/python $APP/truck_sign.py --scan; sudo systemctl start truck-sign
+  Test the feed: set -a; . $ENV; $APP/venv/bin/python $APP/truck_sign.py --once
 
 Close the CoolLED1248 app on your phone - the sign talks to one device at a time.
+Lock the Pi down (firewall, automatic security updates, SSH keys):
+  curl -fsSL https://rollinshawarma.com/sign/harden-pi.sh | sudo bash
 Optional, after everything works: sudo raspi-config nonint enable_overlayfs && sudo reboot
 (protects the SD card from sudden power-offs; turn it off again before updating).
 EOF
