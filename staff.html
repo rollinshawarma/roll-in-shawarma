@@ -6777,6 +6777,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
               <div class="ls-line"><span>Use first names<small class="ls-sub">When the cashier types the customer's first name in Square (ticket name, or add the customer), the sign calls them by name instead of the number. Only the first name shows.</small></span><button type="button" class="switch" role="switch" data-ls="orders_sign.names" aria-label="Use first names on the Order Display"></button></div>
               <div class="ls-row"><input type="text" maxlength="160" data-ls="orders_sign.name_template" aria-label="Ready message with a name"></div>
               <div class="ls-tags"><code>{name}</code> first name, <code>{n}</code> number</div>
+              <div class="ls-line"><span>Scroll ready messages<small class="ls-sub">On: a message longer than the sign slides across. Off: it shows in pages of whole words. With 3 or more ready at once, some show as pages so the sign can hold them all.</small></span><button type="button" class="switch" role="switch" data-ls="orders_sign.ready_scroll" aria-label="Scroll ready messages"></button></div>
               <div class="ls-line"><span>Digits in the number</span><select data-ls="orders_sign.digits" style="width:auto" aria-label="Digits in the order number"><option value="2">2 (01)</option><option value="3">3 (001)</option><option value="4">4 (0001)</option></select></div>
               <div class="ls-field">Seconds per ready order</div><div class="ls-range"><input type="range" min="2" max="15" data-ls="orders_sign.seconds" aria-label="Seconds per ready order"><output></output></div>
             </div>
@@ -6784,9 +6785,11 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           <details open>
             <summary><span>Open and closed<small>When nothing is ready</small></span></summary>
             <div class="ls-body">
-              <div class="ls-field">While serving</div>
+              <div class="ls-field">While serving <small class="ls-sub">stays still</small></div>
               <div class="ls-row"><input type="text" maxlength="160" data-ls="orders_sign.idle_text" aria-label="Open message"><input type="color" class="ls-col" data-ls="orders_sign.idle_color" aria-label="Open color"></div>
-              <div class="ls-tags">When scrolling is off, a dash with spaces ( - ) starts a new page on the sign.</div>
+              <div class="ls-field">Then <small class="ls-sub">scrolls; leave empty to skip</small></div>
+              <div class="ls-row"><input type="text" maxlength="160" data-ls="orders_sign.track_text" aria-label="Second open message"><input type="color" class="ls-col" data-ls="orders_sign.track_color" aria-label="Second open message color"></div>
+              <div class="ls-tags">Also shows between ready orders while you're serving.</div>
               <p class="hint" style="margin:4px 0 8px">Counts as serving during store hours, a confirmed event, a company event or an On Location stop, while the kitchen board has orders, and for 30 minutes after the last pickup.</p>
               <div class="ls-field">When closed</div>
               <div class="ls-row"><input type="text" maxlength="160" data-ls="orders_sign.closed_text" aria-label="Closed message"><input type="color" class="ls-col" data-ls="orders_sign.closed_color" aria-label="Closed color"></div>
@@ -19141,7 +19144,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       var minS = b.key() === 'orders' ? (+get(cfg, 'orders_sign.seconds') || 4) : (+cfg.min_seconds || 6);
       items.forEach(function(it, qi){
         var t = String(it.text || '').toUpperCase();
-        var bm = textBitmap(t, sz.h), scroll = b.key() === 'orders' ? get(cfg, 'orders_sign.scroll') !== false && it.kind !== 'ready' : cfg.scroll !== false || !sg.pages;
+        var bm = textBitmap(t, sz.h), scroll = b.key() === 'orders' ? get(cfg, 'orders_sign.scroll') !== false && (it.scroll === true || (it.scroll == null && it.kind !== 'ready')) : cfg.scroll !== false || !sg.pages;
         if (bm.w > sz.w && !scroll) { var pg = pagesOf(t, sz); pg.forEach(function(p){ list.push({ text: p, color: it.color, q: qi, bm: textBitmap(p, sz.h), dur: pg.length > 1 ? pageS : minS }); }); }
         else if (bm.w > sz.w) {   // full-colour signs: start left-aligned, hold, slide to the end, hold
           var slide = bm.w + 2 - sz.w;
