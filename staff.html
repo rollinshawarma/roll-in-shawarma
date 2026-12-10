@@ -3946,6 +3946,8 @@ button.ms-badge:hover{ border-color:var(--ds-border-strong); }
   .hq-code span{ min-width:0; }
   .hq-code{ flex-wrap:wrap; }
 }
+/* Slide order (hero-slide-order.sql) */
+.ss-order .ss-kind{ font-size:11.5px; color:var(--ds-text-3); margin-left:4px; font-weight:500; text-decoration:none; display:inline-block; }
 </style>
 <style id="tv-css">/* Tax vault (23-tax-vault.js) */
 .msg.warn{ background:var(--ds-amber-bg); color:var(--ds-amber-ink); border:1px solid var(--ds-border); }
@@ -4235,6 +4237,9 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 .sn-form .sn-switch{ flex-direction:row; align-items:center; gap:8px; grid-column:1 / -1; color:var(--ds-text); }
 @media (max-width:860px){ .sn-kpis{ grid-template-columns:repeat(2, minmax(0, 1fr)); } .sn-form{ grid-template-columns:1fr 1fr; } }
 @media (max-width:520px){ .sn-form{ grid-template-columns:1fr; } .sn-search{ flex-direction:column; } }
+.sn-sub{ margin-top:18px; font-size:14px; font-weight:700; }
+.sn-form .sn-wide{ grid-column:1 / -1; }
+.sn-form textarea{ font:inherit; font-size:15px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ds-text); resize:vertical; }
 </style>
 </head>
 <body>
@@ -20826,7 +20831,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function lum(hex){ var n = parseInt(String(hex).slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(function(v){ v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
   function contrast(a, b){ var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
   function theme(){ var t = ST.cfg.theme || {}, base = (PRESETS.filter(function(p){ return p[0] === (t.preset || 'cream'); })[0] || PRESETS[0])[2]; var o = {}; Object.keys(base).forEach(function(k){ o[k] = t[k] || base[k]; }); return o; }
-  function blank(){ return { theme: {}, fonts: {}, slides: [], hide_slides: [], sections: [] }; }
+  function blank(){ return { theme: {}, fonts: {}, slides: [], hide_slides: [], sections: [], slide_order: [] }; }
   function norm(c){ c = JSON.parse(JSON.stringify(c || {})); var b = blank(); Object.keys(b).forEach(function(k){ if (c[k] == null) c[k] = b[k]; }); return c; }
 
   function stLoad(){
@@ -20866,6 +20871,22 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (e.origin !== location.origin || !e.data || e.data.type !== 'studio-ready') return;
     ST.ready = true; ST.names = (e.data.names || []).filter(Boolean); stSend(); if (ST.open === 'slides') stPaint();
   });
+  // The preview tells us every top slide in the order it shows them (hero-slide-order.sql).
+  window.addEventListener('message', function(e){
+    if (e.origin !== location.origin || !e.data || e.data.type !== 'studio-slides') return;
+    var was = JSON.stringify(ST.all || []); ST.all = (e.data.slides || []).filter(function(x){ return x && x.key; });
+    if (was !== JSON.stringify(ST.all) && ST.open === 'slides' && ST.editSlide == null) stPaint();
+  });
+  var SO_KIND = { builtin: 'Built-in', yours: 'Yours', spot: 'Neighbor spotlight', santa: 'Giveaway' };
+  function soList(){ return (ST.all || []).filter(function(x){ return x.kind !== 'yours' || ST.cfg.slides.some(function(s){ return 'studio:' + (s.id || s.title) === x.key; }); }); }
+  function soMove(i, j){
+    var l = soList().map(function(x){ return x.key; }); if (j < 0 || j >= l.length) return;
+    var t = l[i]; l[i] = l[j]; l[j] = t;
+    ST.cfg.slide_order = l.concat((ST.cfg.slide_order || []).filter(function(k){ return l.indexOf(k) < 0; }));
+    ST.all = soList(); var m = ST.all[i]; ST.all[i] = ST.all[j]; ST.all[j] = m;
+    stPaint(); stSave();
+    var again = $('stSide').querySelector('[data-so-' + (j < i ? 'up' : 'down') + '="' + j + '"]'); if (again && !again.disabled) again.focus();
+  }
 
   function swatch(hex){ return '<span class="ss-sw" style="background:' + hex + '"></span>'; }
   function stPaint(){
@@ -20898,6 +20919,12 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var slides = mine + (ST.editSlide != null ? slideForm(ST.editSlide === 'new' ? null : c.slides[ST.editSlide]) : (c.slides.length < 6 ? '<button type="button" class="btn-ghost btn-small" data-sl-new>+ Add a slide</button>' : ''));
     if (ST.names.length) slides += '<div class="ss-sub">Built-in slides</div><div class="ss-builtin">' + ST.names.map(function(n){
       var on = c.hide_slides.indexOf(n) < 0; return '<label class="iv-chk"><input type="checkbox" data-builtin="' + esc(n) + '"' + (on ? ' checked' : '') + '> ' + esc(n) + '</label>'; }).join('') + '</div>';
+    var so = soList();
+    if (so.length > 1) slides += '<div class="ss-sub">Slide order</div><p class="hint">The top slide shows first when the website opens. Use the arrows; this order wins over &ldquo;Show it first&rdquo;.</p><ol class="ss-order">' + so.map(function(x, i){
+      var off = x.kind === 'builtin' && c.hide_slides.indexOf(x.name) >= 0;
+      return '<li class="' + (off ? 'off' : '') + '"><span>' + esc(x.name) + ' <small class="ss-kind">' + (SO_KIND[x.kind] || '') + (off ? ' · hidden' : '') + '</small></span>' +
+        '<button type="button" class="ss-arrow" data-so-up="' + i + '"' + (i ? '' : ' disabled') + ' aria-label="Move ' + esc(x.name) + ' up">↑</button><button type="button" class="ss-arrow" data-so-down="' + i + '"' + (i < so.length - 1 ? '' : ' disabled') + ' aria-label="Move ' + esc(x.name) + ' down">↓</button></li>'; }).join('') + '</ol>' +
+      ((c.slide_order || []).length ? '<button type="button" class="btn-ghost btn-small" data-so-reset>Back to the original order</button>' : '');
     h += sec('slides', 'Top slides', c.slides.filter(function(s){ return s.on !== false; }).length + ' of your own' + (c.hide_slides.length ? ', ' + c.hide_slides.length + ' built-in hidden' : ''), slides);
     // sections
     var order = c.sections.length ? c.sections.slice() : [];
@@ -20969,6 +20996,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         if (j < 0 || j >= o2.length) return; var tmp = o2[i]; o2[i] = o2[j]; o2[j] = tmp; ST.cfg.sections = o2; stPaint(); stSave(); setTimeout(function(){ stSend({ scrollTo: tmp.id }); }, 50);
         var again = side.querySelector('[data-sec-' + (j < i ? 'up' : 'down') + '="' + j + '"]'); if (again && !again.disabled) again.focus(); return;
       }
+      if ((b = e.target.closest('[data-so-up]'))) { var u = +b.getAttribute('data-so-up'); soMove(u, u - 1); return; }
+      if ((b = e.target.closest('[data-so-down]'))) { var dn = +b.getAttribute('data-so-down'); soMove(dn, dn + 1); return; }
+      if (e.target.closest('[data-so-reset]')) { ST.cfg.slide_order = []; ST.all = null; stPaint(); stSave(); setTimeout(function(){ var f0 = $('stFrame'); if (f0) { ST.ready = false; f0.contentWindow.location.reload(); } }, 800); return; }
       if ((b = e.target.closest('[data-sec-jump]'))) { stSend({ scrollTo: b.getAttribute('data-sec-jump') }); return; }
       if ((b = e.target.closest('[data-older]'))) { rpc('studio_revert', { p_which: 'older', p_index: +b.getAttribute('data-older') }).then(function(d){ ST.d = d; ST.cfg = norm(d.draft); stPaint(); stSend(); stState(); say('stMsg', 'That older look is back in your draft. Publish to put it live.', 'ok'); }, fail('stMsg')); return; }
       if (e.target.closest('[data-original]')) { rpc('studio_revert', { p_which: 'original', p_index: 0 }).then(function(d){ ST.d = d; ST.cfg = norm(d.draft); stPaint(); stSend(); stState(); say('stMsg', 'Your draft is back to the original look. Publish to put it live.', 'ok'); }, fail('stMsg')); }
@@ -22521,6 +22551,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function rpc(fn, args){ return sb.rpc(fn, args || {}).then(function(r){ if (r.error) throw new Error(/does not exist|schema cache/i.test(r.error.message) ? 'Run santa-giveaway.sql in Supabase → SQL Editor to turn this on.' : r.error.message); return r.data; }); }
   function msg(t, k){ if (typeof showMsg === 'function') showMsg('snMsg', t, k || 'ok'); }
   var S = { mgr: false, data: null, busy: false };
+  var HERO_TEXT = 'Santa\u2019s Giveaway: buy a $100 gift card and get $10 back every week for 10 weeks from Jan 4. $50 gets $50 back. First 100 cards only.';
 
   function paintFound(list){
     var box = $('snFound');
@@ -22556,7 +22587,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       return '<tr class="' + w.status + '"><td>' + w.week_no + (w.status === 'now' ? ' <span class="sn-pill now">This week</span>' : '') + '</td><td>' + e(day(w.starts_on)) + ' – ' + e(day(w.ends_on)) + '</td><td>' + w.codes + '</td><td>' + w.sent + '</td><td>' + w.used + (w.used ? ' <small>(' + w.online + ' online, ' + w.window + ' window)</small>' : '') + '</td><td>' + (w.status === 'later' ? '–' : rate + '%') + '</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="hint">No cards sold yet. The weeks show up here after the first one.</p>';
     $('snRecent').innerHTML = (d.recent || []).length ? '<ul class="sn-recent">' + d.recent.map(function(r){ return '<li><b>' + money(r.value) + '</b> card · ' + r.weeks + ' weeks → ' + e(r.holder || r.email || '') + ' <small>' + e(r.email || '') + ' · ' + e(r.order || '') + ' · ' + new Date(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</small></li>'; }).join('') + '</ul>' : '<p class="hint">None yet.</p>';
-    var dis = d.admin ? '' : ' disabled';
+    var dis = d.admin ? '' : ' disabled', h = s.hero || {};
     var until = new Date(Date.parse(s.sell_until) - 1000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
     $('snSetBody').innerHTML = '<div class="sn-form">' +
       '<label class="sn-switch"><input type="checkbox" id="snOn"' + (s.on ? ' checked' : '') + dis + '> Giveaway is on</label>' +
@@ -22565,10 +22596,18 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       '<label>Last day to buy<input type="date" id="snUntil" value="' + until + '"' + dis + '></label>' +
       '<label>First week starts (a Monday)<input type="date" id="snFirst" value="' + s.first_week + '"' + dis + '></label>' +
       '<label>Monday email time<select id="snHour"' + dis + '>' + [6, 7, 8, 9, 10, 11].map(function(h){ return '<option value="' + h + '"' + (h === s.send_hour ? ' selected' : '') + '>' + (h > 12 ? h - 12 : h) + ' AM</option>'; }).join('') + '</select></label>' +
+      '</div>' +
+      '<div class="sn-sub">Website slide</div><p class="hint">The Santa slide at the top of the website. Leave a box empty to keep the wording shown in grey. To move it or hide it: Site Studio → Top slides → Slide order.</p>' +
+      '<div class="sn-form sn-hero">' +
+      '<label class="sn-wide">Headline<input id="snHTitle" maxlength="60" placeholder="Spend $100, get $100 back." value="' + e(h.title || '') + '"' + dis + '></label>' +
+      '<label class="sn-wide">Text under it<textarea id="snHText" rows="3" maxlength="240" placeholder="' + e(HERO_TEXT) + '"' + dis + '>' + e(h.text || '') + '</textarea></label>' +
+      '<label>Button<input id="snHCta" maxlength="28" placeholder="Get the giveaway" value="' + e(h.cta || '') + '"' + dis + '></label>' +
+      '<label>Big word behind the video<input id="snHWord" maxlength="12" placeholder="Santa" value="' + e(h.word || '') + '"' + dis + '></label>' +
       '</div><p class="hint">$' + Number(s.weekly) + ' a week · $100 card = 10 weeks, $50 card = 5 weeks. Changes apply to cards sold after you save.</p>' +
       (d.admin ? '<div class="pb-btns"><button type="button" class="btn-primary" id="snSave">Save settings</button></div>' : '<p class="hint">Only an admin can change these.</p>');
     if (d.admin) $('snSave').addEventListener('click', function(){
       var p = { on: $('snOn').checked, cap: +$('snCap').value, min_order: +$('snMin').value, first_week: $('snFirst').value, send_hour: +$('snHour').value,
+        hero: { title: $('snHTitle').value, text: $('snHText').value, cta: $('snHCta').value, word: $('snHWord').value },
         sell_until: new Date(Date.parse($('snUntil').value + 'T00:00:00-05:00') + 86400000).toISOString() };
       rpc('santa_settings_save', { p: p }).then(function(x){ S.data = x; paintMgr(); msg('Saved.'); }, function(er){ msg(er.message, 'error'); });
     });
