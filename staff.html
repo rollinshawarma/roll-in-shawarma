@@ -4244,6 +4244,20 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 .sn-dots i{ width:14px; height:14px; border-radius:4px; border:2px solid #C8372D; }
 .sn-dots i.u{ background:#2F7D4F; border-color:#2F7D4F; }
 .sn-warn{ color:var(--ds-amber-ink) !important; font-weight:600; margin-top:4px; }
+/* Spread the word (santa-email-blast.sql) */
+.sn-promo-btns{ display:flex; gap:10px; flex-wrap:wrap; margin:10px 0; align-items:center; }
+.sn-promo-btns button{ width:auto; }
+.sn-aud{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin:10px 0; }
+.sn-aud > div{ background:var(--panel-2); border-radius:12px; padding:12px; }
+.sn-aud b{ display:block; font-size:22px; }
+.sn-aud small{ color:var(--ds-text-2); font-size:12.5px; }
+.sn-prog{ margin:8px 0; }
+.sn-bar{ height:10px; border-radius:999px; background:var(--panel-2); overflow:hidden; }
+.sn-bar i{ display:block; height:100%; background:#2F7D4F; border-radius:999px; }
+.sn-prog p{ margin:6px 0 0; font-size:14px; }
+#snBCap{ width:80px; font:inherit; padding:4px 8px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ds-text); }
+.sn-prev-frame{ width:100%; height:70vh; border:0; border-radius:12px; background:#F4EDE2; }
+@media (max-width:520px){ .sn-aud{ grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -6363,6 +6377,16 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <div id="snFound"></div>
     </div>
     <div id="snMgr" class="hidden">
+      <div class="card sn-promo" id="snPromo">
+        <h3>Spread the word</h3>
+        <p class="hint">Tell people about the giveaway: post it on Instagram and Facebook, and email everyone who's ordered from you or joined Roll-In Rewards.</p>
+        <div class="sn-promo-btns">
+          <button type="button" class="btn-ghost" id="snPost">📸 Post to Instagram &amp; Facebook</button>
+          <button type="button" class="btn-ghost" id="snAd">🎯 Make an ad in Ad Studio</button>
+        </div>
+        <div class="sn-sub">Email everyone</div>
+        <div id="snBlast"><p class="hint">Loading…</p></div>
+      </div>
       <div class="sn-kpis" id="snKpis"></div>
       <div class="card"><h3>Week by week</h3><div id="snWeeks"></div></div>
       <div class="card"><h3>Latest cards</h3><div id="snRecent"></div></div>
@@ -7015,6 +7039,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     </div>
 
     <div class="ps-ideas" id="psIdeas" aria-label="Post ideas">
+      <button type="button" data-idea="santa">🎅 Santa's Giveaway</button>
       <button type="button" data-idea="stop">📍 Today's stop</button>
       <button type="button" data-idea="dish">🌯 Dish of the week</button>
       <button type="button" data-idea="freeroll">🎁 Free roll for members</button>
@@ -13818,6 +13843,13 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     document.getElementById(id).addEventListener('change', adPreview);
   });
   document.getElementById('adNewBtn').addEventListener('click', function(){ openAdEditor(null); });
+  // Santa giveaway page → "Make an ad in Ad Studio": a new Near-home ad, Studio open on the Santa design.
+  window.adsNewSanta = function(){
+    openAdEditor(null);
+    var k = document.querySelector('#adKind [data-kind="home"]'); if (k) k.click();
+    adsState.design = { design: { template: 'santa' }, fresh: false };
+    setTimeout(function(){ document.getElementById('adStudioBtn').click(); }, 150);
+  };
   document.getElementById('adCloseBtn').addEventListener('click', function(){ document.getElementById('adEditor').classList.add('hidden'); });
   document.getElementById('adStopAddr').addEventListener('change', function(){ adSetLoc(null, null); });
 
@@ -17954,17 +17986,20 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     ['dish', 'Dish close-up', 'One dish, named, few words'],
     ['direct', 'Order direct', 'For people who visited the site'],
     ['members', 'Free roll for members', 'Join and get a Frankie Roll'],
+    ['santa', 'Santa’s Giveaway', 'Spend $100 on a gift card, get $100 back'],
     ['carousel', 'Menu carousel', '3–5 dishes people swipe through']
   ];
   var FIELDS = {
     stop: [['badge1', 'Top-left tag'], ['badge2', 'Top-right tag'], ['kicker', 'Small line'], ['head', 'Headline'], ['accent', 'Headline, second part (italic)'], ['v1', 'When'], ['v2', 'Where'], ['cta', 'Bottom line']],
     dish: [['badge1', 'Tag'], ['head', 'Dish name'], ['accent', 'Second part (italic)'], ['body', 'One line about it'], ['cta', 'Button']],
     direct: [['badge1', 'Tag'], ['kicker', 'Small line'], ['head', 'Headline'], ['accent', 'Second part (italic)'], ['body', 'Text'], ['cta', 'Button']],
+    santa: [['badge1', 'Top-left tag'], ['badge2', 'Top-right tag'], ['kicker', 'Small line'], ['head', 'Headline'], ['accent', 'Second part (italic)'], ['body', 'Text'], ['cta', 'Bottom line']],
     members: [['badge1', 'Top-left tag'], ['badge2', 'Top-right tag'], ['kicker', 'Small line'], ['head', 'Headline'], ['accent', 'Second part (italic)'], ['body', 'Text'], ['cta', 'Bottom line']],
     carousel: [['head', 'Last card headline'], ['accent', 'Last card, italic part']]
   };
   var SITE_PHOTOS = [['Chicken Shawarma', 'item-chicken-shawarma.jpg'], ['Chicken Frankie', 'item-signature-chicken-frankie.jpg'], ['Chicken Tacos', 'menu-tacos.jpg'], ['Loaded Fries', 'loaded-fries.webp'],
-    ['Shawarma Bowl', 'menu-bowl.jpg'], ['Samosas', 'menu-samosas.jpg'], ['Tikka Wrap', 'tikka-wrap.webp'], ['Falooda', 'menu-falooda.jpg'], ['Kulfi', 'menu-kulfi.jpg'], ['The truck at night', 'truck-night.webp']];
+    ['Shawarma Bowl', 'menu-bowl.jpg'], ['Samosas', 'menu-samosas.jpg'], ['Tikka Wrap', 'tikka-wrap.webp'], ['Falooda', 'menu-falooda.jpg'], ['Kulfi', 'menu-kulfi.jpg'], ['The truck at night', 'truck-night.webp'], ['Santa’s Giveaway', 'email-santa-hero.jpg'], ['Santa at the truck', 'santa-giveaway.jpg']];
+  var SANTA_CLIP = 'santa-giveaway-tall.mp4';   // Higgsfield animation, 9:16
   var S = { tpl: 'stop', photo: null, img: null, d: {}, touched: {}, cards: [], photos: null, logo: null, ctx: null, onApply: null, t: null, safe: true };
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -18125,7 +18160,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     x.clearRect(0, 0, W, H); x.textAlign = 'left';
     if (size === 'card') return drawCard(x, W, H, card, end, d);
     if (S.tpl === 'stop') drawPanel(x, W, H, size, d, false);
-    else if (S.tpl === 'members') drawPanel(x, W, H, size, d, true);
+    else if (S.tpl === 'members' || S.tpl === 'santa') drawPanel(x, W, H, size, d, true);
     else if (S.tpl === 'dish') drawDish(x, W, H, size, d);
     else if (S.tpl === 'direct') drawDirect(x, W, H, size, d);
   }
@@ -18141,6 +18176,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       head: 'Shawarma at', accent: (ctx.stopName || 'your spot') + '.', v1: st ? st.toLocaleDateString('en-US', { weekday: 'short' }) + ' · ' + hrs : '', v2: short(ctx.address) || ctx.stopName || '', cta: 'Order ahead, skip the line →' };
     if (tpl === 'dish') return { badge1: 'Made on the truck', head: dish + ',', accent: 'made fresh.', body: (S.photo && S.photo.desc) || 'Order ahead on our site and skip the line.', cta: 'Order direct, no app fees' };
     if (tpl === 'direct') return { badge1: 'Roll-In Shawarma', kicker: 'Still thinking about it?', head: dish, accent: 'is calling.', body: 'Order on our site for pickup. Same food, no delivery-app markup.', cta: 'Order now →' };
+    if (tpl === 'santa') return { badge1: 'Santa’s Giveaway', badge2: 'First 100', kicker: 'Gift cards', head: 'Spend $100,', accent: 'get $100 back.', body: '10 × $10 off your orders, Jan 4 to Mar 31. $50 gets 5 × $10. Buy by Dec 31.', cta: 'rollinshawarma.com' };
     if (tpl === 'members') return { badge1: 'Members only', badge2: 'On us', kicker: 'Roll-In Rewards', head: 'A free roll', accent: 'when you join.', body: 'Join free on our website. Your first order of $15 or more comes with a Frankie Roll on us.', cta: 'rollinshawarma.com' };
     return { head: 'Order ahead,', accent: 'skip the line.' };
   }
@@ -18271,6 +18307,17 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       reelNote(); draw();
     });
   }
+  // A clip already on the website (Santa's Giveaway animation)
+  function reelUrl(u){
+    if (REEL.url && /^blob:/.test(REEL.url)) URL.revokeObjectURL(REEL.url);
+    REEL.file = null; REEL.url = u; REEL.video = null; REEL.start = 0; reelPick('clip');
+    clipVideo().then(function(v){
+      if (!v) { REEL.url = null; reelPick('anim'); return; }
+      REEL.dur = v.duration || 0; REEL.w = v.videoWidth; REEL.h = v.videoHeight;
+      var r = $('stClipStart'); r.max = Math.max(0, REEL.dur - 3).toFixed(1); r.value = 0; r.disabled = REEL.dur <= 3.2;
+      reelNote(); draw();
+    });
+  }
   function reelNote(){
     var n = $('stClipNote'); if (!REEL.url) { n.textContent = ''; return; }
     var use = Math.min(12, Math.max(0, REEL.dur - REEL.start));
@@ -18332,6 +18379,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (t === 'carousel' && user && !S.cards.length && S.photos) S.photos.filter(function(p){ return p.price || p.desc; }).concat(S.photos).filter(function(p, i, a){ return a.indexOf(p) === i; }).slice(0, 3).forEach(function(p){ pickPhoto(p); });
     $('stFields').innerHTML = FIELDS[t].map(function(f){ return '<label>' + esc(f[1]) + '<input type="text" maxlength="60" data-f="' + f[0] + '" value="' + esc(S.d[f[0]] || '') + '"></label>'; }).join('');
     photosPaint(); draw();
+    if (t === 'santa' && user && S.photos) {
+      var sp = S.photos.find(function(p){ return /email-santa-hero/.test(p.url); }); if (sp) pickPhoto(sp);
+      reelUrl(SANTA_CLIP);
+    }
   }
   function pickPhoto(p){
     if (S.tpl === 'carousel') {
@@ -18462,7 +18513,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         if (d.template) { Object.keys(d).forEach(function(k){ if (['template', 'photo', 'cards', 'reel'].indexOf(k) < 0) S.d[k] = d[k]; }); S.d._tpl = tpl; S.touched = { head: 1, body: 1 }; setTpl(tpl, false); }
         var first = d.photo && d.photo.url ? (S.photos.find(function(p){ return p.url === d.photo.url; }) || d.photo) : S.photos[0];
         if (tpl === 'carousel') { (d.cards && d.cards.length ? d.cards : S.photos.slice(0, 3)).forEach(function(c){ pickPhoto(c); }); }
-        else if (first) pickPhoto(first);
+        else if (first && !(tpl === 'santa' && !(d.photo && d.photo.url))) pickPhoto(first);
         var on = $('stTpls').querySelector('.on'); if (on) on.focus();
       });
     },
@@ -18823,6 +18874,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (k === 'dish') return open(null, { title: 'Dish of the week', idea: 'Dish of the week', caption: '', pick: 'menu' });
     if (k === 'freeroll') return open(null, { title: 'Free roll for members', idea: 'Free roll', media: [{ type: 'image', url: SITE + 'email/free-roll-waiting.jpg' }],
       caption: 'New here? Join Roll-In Rewards free and your first order of $15 or more comes with a Frankie Roll on us 🎁🌯\nSign up at rollinshawarma.com, then order ahead and skip the line.' + tail() });
+    if (k === 'santa') return open(null, { title: 'Santa’s Giveaway', idea: 'Santa’s Giveaway', targets: { fb_feed: true, ig_feed: true, ig_story: true },
+      media: [{ type: 'video', url: SITE + 'santa-reel.mp4', w: 720, h: 1280, dur: 8.5 }],
+      caption: '🎅 Santa’s Giveaway: spend $100, get $100 back!\nBuy a $100 gift card and get 10 × $10 off your orders from Jan 4 to Mar 31. A $50 card gets 5 × $10. 🎁\nGive it to someone, or keep it for yourself. First 100 cards only, buy by Dec 31.\nGet yours: rollinshawarma.com/#gift-cards' + tail() });
     if (k === 'bts') return open(null, { title: 'Behind the scenes', idea: 'Behind the scenes', targets: { fb_feed: true, ig_feed: true, ig_story: true },
       caption: 'Behind the scenes on the truck 🔥 Fresh chicken on the grill, rolled to order.' + tail() });
     if (k === 'hours') return open(null, { title: 'Hours change', idea: 'Hours change', targets: { fb_feed: true },
@@ -19050,6 +19104,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     $('psList').addEventListener('click', act);
     $('psNewBtn').addEventListener('click', function(){ open(null); });
     $('psIdeas').addEventListener('click', function(e){ var b = e.target.closest('[data-idea]'); if (b) idea(b.getAttribute('data-idea')); });
+    window.psIdea = idea;   // Santa giveaway page → "Post to Instagram & Facebook"
     $('psCancel').addEventListener('click', close);
     $('psSave').addEventListener('click', saveClick);
     $('psGo').addEventListener('click', goClick);
@@ -22621,8 +22676,74 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       rpc('santa_settings_save', { p: p }).then(function(x){ S.data = x; paintMgr(); msg('Saved.'); }, function(er){ msg(er.message, 'error'); });
     });
   }
+  // ---------- Spread the word: post, ad, email everyone (santa-email-blast.sql) ----------
+  function invoke(body){ return sb.functions.invoke('member-offers', { body: body }).then(function(res){
+    var d = res && res.data, er = res && res.error;
+    if (!er && d && !d.error) return d;
+    var p = er && er.context && typeof er.context.json === 'function' ? er.context.json().catch(function(){ return {}; }) : Promise.resolve(d || {});
+    return p.then(function(j){ var m = (j && j.error) || (er && er.message) || 'Something went wrong';
+      if (/Failed to send|FunctionsFetchError|not found|404/i.test(String((er && (er.message || er.name)) || '')) && !(j && j.error)) m = 'Redeploy the member-offers edge function first.';
+      throw new Error(m); }); }); }
+  function blastLoad(){
+    rpc('santa_blast_info').then(function(d){ S.blast = d; blastPaint(); }, function(er){
+      $('snBlast').innerHTML = '<p class="hint">' + e(/santa_blast_info|does not exist|Run santa-giveaway/.test(er.message) ? 'Run santa-email-blast.sql in Supabase → SQL Editor to turn this on.' : er.message) + '</p>'; });
+  }
+  function blastPaint(){
+    var d = S.blast, a = d.audience || {}, b = d.blast, h = '';
+    h += '<div class="sn-aud"><div><b>' + num(a.members) + '</b><small>members who get emails</small></div><div><b>' + num(a.customers) + '</b><small>past customers (not members)</small></div><div><b>' + num(a.total) + '</b><small>in all, each address once</small></div></div>';
+    if (b && b.status === 'sending') {
+      var pc = b.total ? Math.round(100 * b.sent / b.total) : 0;
+      h += '<div class="sn-prog"><div class="sn-bar"><i style="width:' + pc + '%"></i></div><p><b>Sending: ' + num(b.sent) + ' of ' + num(b.total) + '</b> · ' + num(d.today) + ' today' +
+        (b.left ? ' · about ' + b.days_left + (b.days_left === 1 ? ' day' : ' days') + ' to go (' + d.cap + ' a day, 9 AM–8 PM)' : '') + (b.failed ? ' · ' + b.failed + ' couldn’t be sent' : '') + '</p></div>';
+    } else if (b) {
+      h += '<p class="hint">Last send ' + (b.status === 'stopped' ? 'stopped' : 'finished') + ' ' + e(new Date(b.finished_at || b.started_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })) + ': ' + num(b.sent) + ' sent' + (b.failed ? ', ' + b.failed + ' couldn’t be sent' : '') + '.' + (a.new ? ' ' + num(a.new) + ' new people can still get it.' : '') + '</p>';
+    }
+    h += '<div class="sn-promo-btns"><button type="button" class="btn-ghost" id="snBPrev">Preview email</button><button type="button" class="btn-ghost" id="snBTest">Send me a test</button>';
+    if (d.admin) {
+      if (b && b.status === 'sending') h += '<button type="button" class="btn-ghost" id="snBStop">Stop sending</button>';
+      else h += '<button type="button" class="btn-primary" id="snBGo"' + (a.new ? '' : ' disabled') + '>Email everyone (' + num(a.new || 0) + ')</button>';
+    }
+    h += '</div>';
+    h += '<p class="hint">Sends ' + (d.admin ? '<input type="number" id="snBCap" min="1" max="5000" value="' + d.cap + '" aria-label="Emails a day"> ' : d.cap + ' ') + 'a day between 9 AM and 8 PM. Resend’s free plan allows 100 emails a day in all, order emails included, so keep it near 60; on a paid Resend plan you can raise it. Everyone gets a “Stop these emails” link' + (d.optouts ? ' (' + num(d.optouts) + ' have stopped them)' : '') + '.</p>';
+    $('snBlast').innerHTML = h;
+  }
+  function num(n){ return Number(n || 0).toLocaleString('en-US'); }
+  function blastPreview(){
+    var x = document.getElementById('snPrevDlg');
+    if (!x) { x = document.createElement('div'); x.className = 'tb-dlg tx-dlg'; x.id = 'snPrevDlg'; x.setAttribute('role', 'dialog'); x.setAttribute('aria-modal', 'true'); document.body.appendChild(x);
+      x.addEventListener('click', function(ev){ if (ev.target === x) x.classList.add('hidden'); }); x.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') x.classList.add('hidden'); }); }
+    x.innerHTML = '<form onsubmit="return false" style="max-width:660px"><h3 id="snPrevSubj">Preview</h3><p class="hint">What people see (their own first name goes in).</p><iframe class="mb-dlg-prev sn-prev-frame" id="snPrevFrame" title="Email preview"></iframe><div class="acts"><button type="button" class="btn-ghost" id="snPrevX">Close</button></div></form>';
+    x.classList.remove('hidden'); $('snPrevX').onclick = function(){ x.classList.add('hidden'); }; $('snPrevX').focus();
+    invoke({ action: 'santa_preview' }).then(function(d){ $('snPrevSubj').textContent = 'Subject: ' + d.subject; $('snPrevFrame').srcdoc = d.html; }, function(er){ $('snPrevSubj').textContent = er.message; });
+  }
+  function promoWire(){
+    $('snPost').onclick = function(){ if (typeof showTab === 'function') showTab('posts'); setTimeout(function(){ if (window.psIdea) window.psIdea('santa'); }, 400); };
+    $('snAd').onclick = function(){
+      if (typeof showTab === 'function') showTab('ads');
+      setTimeout(function(){ if (window.adsNewSanta) window.adsNewSanta(); else msg('Open Ads → New ad → Ad Studio → Santa’s Giveaway.', 'error'); }, 500);
+    };
+    $('snBlast').addEventListener('click', function(ev){
+      var b = ev.target.closest('button'); if (!b || S.busy) return;
+      if (b.id === 'snBPrev') return blastPreview();
+      if (b.id === 'snBTest') { S.busy = true; b.disabled = true; return invoke({ action: 'santa_test' }).then(function(d){ msg('Test sent to ' + d.sent_to + '.'); }, function(er){ msg(er.message, 'error'); }).then(function(){ S.busy = false; b.disabled = false; }); }
+      if (b.id === 'snBGo') {
+        if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again: email ' + num(S.blast.audience.new) + ' people'; return; }
+        S.busy = true; b.disabled = true;
+        return rpc('santa_blast_start').then(function(d){ S.blast = d; blastPaint(); msg('Queued. The first ' + d.cap + ' go out within 10 minutes (9 AM–8 PM), the rest over the next days.'); }, function(er){ msg(er.message, 'error'); blastPaint(); }).then(function(){ S.busy = false; });
+      }
+      if (b.id === 'snBStop') {
+        if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again to stop'; return; }
+        return rpc('santa_blast_stop').then(function(d){ S.blast = d; blastPaint(); msg('Stopped. Nobody else gets it unless you start again.'); }, function(er){ msg(er.message, 'error'); });
+      }
+    });
+    $('snBlast').addEventListener('change', function(ev){
+      if (ev.target.id !== 'snBCap') return;
+      rpc('santa_blast_cap', { p_cap: +ev.target.value }).then(function(d){ S.blast = d; blastPaint(); msg('Saved: ' + d.cap + ' a day.'); }, function(er){ msg(er.message, 'error'); });
+    });
+  }
   function wire(){
     $('snSearch').addEventListener('submit', function(ev){ ev.preventDefault(); find(); });
+    promoWire();
     $('snFound').addEventListener('click', function(ev){
       var b = ev.target.closest('.sn-use'); if (!b || S.busy) return;
       if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again to confirm'; return; }
@@ -22637,7 +22758,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (window.santaInit.done) return; window.santaInit.done = true;
     S.mgr = !!isMgr; wire();
     var pn = $('panelSanta'), was = false;
-    try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was && S.mgr) overview(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
+    try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was && S.mgr) { overview(); blastLoad(); } was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
   };
 })();
 </script>
