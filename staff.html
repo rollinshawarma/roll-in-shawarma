@@ -4201,6 +4201,41 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 @media (max-width:980px){ .sp-wrap{ grid-template-columns:1fr; } .sp-right{ position:static; order:-1; } .sp-frame{ aspect-ratio:3/4; } }
 @media (max-width:560px){ .sp-two{ grid-template-columns:1fr; } .sp-photo{ flex-direction:column; align-items:flex-start; } .sp-photo img{ width:100%; } }
 </style>
+<style id="santa-css">/* Santa's Giveaway (26-santa.js) */
+.sn-find{ border:2px solid #16213A; }
+.sn-search{ display:flex; gap:10px; margin:10px 0; }
+.sn-search input{ flex:1; min-width:0; font:inherit; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ds-text); }
+.sn-search button{ width:auto; }
+.sn-hit{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 0; border-top:1px solid var(--line); }
+.sn-hit small{ display:block; color:var(--ds-text-2); font-size:13px; }
+.sn-use{ width:auto; }
+.sn-pill{ display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; }
+.sn-pill.done{ background:var(--panel-2); color:var(--ds-text-2); }
+.sn-pill.wait{ background:var(--ds-amber-bg); color:var(--ds-amber-ink); }
+.sn-pill.now{ background:#16213A; color:#FFD27A; }
+.sn-kpis{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; margin:14px 0; }
+.sn-kpi{ margin:0 !important; }
+.sn-kpi small{ display:block; color:var(--ds-text-3); font-size:12.5px; font-weight:600; }
+.sn-kpi b{ display:block; font-size:24px; margin:4px 0 2px; }
+.sn-kpi span{ font-size:12.5px; color:var(--ds-text-2); }
+.sn-table-wrap{ overflow-x:auto; }
+.sn-table{ width:100%; border-collapse:collapse; font-size:14px; }
+.sn-table th{ text-align:left; color:var(--ds-text-3); font-size:12px; font-weight:600; padding:6px 8px; }
+.sn-table td{ padding:8px; border-top:1px solid var(--line); white-space:nowrap; }
+.sn-table tr.later td{ color:var(--ds-text-3); }
+.sn-table small{ color:var(--ds-text-3); }
+.sn-recent{ list-style:none; margin:0; padding:0; }
+.sn-recent li{ padding:8px 0; border-top:1px solid var(--line); font-size:14px; }
+.sn-recent small{ color:var(--ds-text-3); }
+.sn-set summary{ cursor:pointer; list-style:none; }
+.sn-set summary h3{ display:inline; }
+.sn-form{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; margin-top:12px; }
+.sn-form label{ display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:600; color:var(--ds-text-2); }
+.sn-form input:not([type=checkbox]), .sn-form select{ font:inherit; font-size:15px; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--ds-text); }
+.sn-form .sn-switch{ flex-direction:row; align-items:center; gap:8px; grid-column:1 / -1; color:var(--ds-text); }
+@media (max-width:860px){ .sn-kpis{ grid-template-columns:repeat(2, minmax(0, 1fr)); } .sn-form{ grid-template-columns:1fr 1fr; } }
+@media (max-width:520px){ .sn-form{ grid-template-columns:1fr; } .sn-search{ flex-direction:column; } }
+</style>
 </head>
 <body>
 <style>/* First-open loading screen (Dec 2). Same cone + logo as the website. It covers the
@@ -4391,6 +4426,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <div class="nav-section-label">On shift</div>
       <button class="nav-link hidden" data-tab="kitchen" id="tabKitchenBtn"><svg class="icon"><use href="#ic-flame"/></svg>Kitchen</button>
       <button class="nav-link hidden" data-tab="soldout" id="tabSoldoutBtn"><svg class="icon"><use href="#ic-ban"/></svg>Sold out<span class="nav-badge nav-badge-soft hidden" id="navSoldBadge"></span></button>
+      <button class="nav-link" data-tab="santa" id="tabSantaBtn"><svg class="icon"><use href="#ic-gift"/></svg>Santa giveaway</button>
       <button class="nav-link" data-tab="storecredit" id="tabStorecreditBtn"><svg class="icon"><use href="#ic-dollar"/></svg>Store credit</button>
       <button class="nav-link hidden" data-tab="perks" id="tabPerksBtn"><svg class="icon"><use href="#ic-gift"/></svg>Redeem rewards</button>
       <button class="nav-link" data-tab="checklists" id="tabChecklistsBtn"><svg class="icon"><use href="#ic-check"/></svg>Checklists</button>
@@ -6304,6 +6340,27 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     </div>
   </div>
 
+  <div class="tab-panel hidden" id="panelSanta">
+    <!-- Santa's Giveaway (santa-giveaway.sql): $50 / $100 gift cards get $10 back every week. -->
+    <div class="page-head">
+      <h2>Santa's Giveaway</h2>
+      <p class="hint">A $100 gift card gets $10 back every week for 10 weeks; a $50 card gets 5 weeks. Codes arrive by email every Monday and end that Sunday.</p>
+    </div>
+    <div class="pr-msg" id="snMsg" role="status"></div>
+    <div class="card sn-find">
+      <h3>At the window</h3>
+      <p class="hint">Customer shows their email or says their phone number? Look them up, tap <b>Use this week's $10</b>, then take $10 off in Square.</p>
+      <form class="sn-search" id="snSearch" autocomplete="off"><input id="snQ" placeholder="Code, email or phone" aria-label="Code, email or phone" inputmode="search"><button type="submit" class="btn-primary">Look up</button></form>
+      <div id="snFound"></div>
+    </div>
+    <div id="snMgr" class="hidden">
+      <div class="sn-kpis" id="snKpis"></div>
+      <div class="card"><h3>Week by week</h3><div id="snWeeks"></div></div>
+      <div class="card"><h3>Latest cards</h3><div id="snRecent"></div></div>
+      <details class="card sn-set" id="snSet"><summary><h3>Settings</h3></summary><div id="snSetBody"></div></details>
+    </div>
+  </div>
+
   <div class="tab-panel hidden" id="panelSalesreport">
     <div class="page-head">
       <h2>Sales report</h2>
@@ -8017,6 +8074,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 
       var isManager = currentEmployee.role === 'manager' || currentEmployee.role === 'admin';
       var isAdmin = currentEmployee.role === 'admin';
+      if (window.santaInit) window.santaInit(isManager);   // santa-giveaway.sql (window lookup for everyone)
       // People / My pay / pay periods (hr-payroll.sql): pp-js loads after this script.
       if (window.ppInit) window.ppInit(currentEmployee.role); else window.__ppPending = currentEmployee.role;
       // HQ (hq-franchise.sql): only HQ members (or the first admin, to set it up) see it. hq-js loads after this script.
@@ -22451,6 +22509,87 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     wire();
     var pn = $('panelSpot'), was = false;
     try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
+  };
+})();
+</script>
+<script id="santa-js">/* Santa's Giveaway (santa-giveaway.sql): window lookup for all staff; numbers and settings for managers / admins. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function e(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function money(n){ n = Number(n) || 0; return '$' + (n % 1 ? n.toFixed(2) : n.toLocaleString('en-US')); }
+  function day(d){ return d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : ''; }
+  function rpc(fn, args){ return sb.rpc(fn, args || {}).then(function(r){ if (r.error) throw new Error(/does not exist|schema cache/i.test(r.error.message) ? 'Run santa-giveaway.sql in Supabase → SQL Editor to turn this on.' : r.error.message); return r.data; }); }
+  function msg(t, k){ if (typeof showMsg === 'function') showMsg('snMsg', t, k || 'ok'); }
+  var S = { mgr: false, data: null, busy: false };
+
+  function paintFound(list){
+    var box = $('snFound');
+    if (!list.length) { box.innerHTML = '<p class="hint">No Santa’s Giveaway card found for that. Check the spelling, or try their email.</p>'; return; }
+    box.innerHTML = list.map(function(p){
+      var w = p.this_week, st;
+      if (!w) st = p.next ? '<span class="sn-pill wait">Starts ' + e(day(p.next)) + '</span>' : '<span class="sn-pill done">All weeks finished</span>';
+      else if (w.used_at) st = '<span class="sn-pill done">This week’s $10 already used (' + e(w.used_where === 'window' ? 'at the window' : 'online / kiosk') + ')</span>';
+      else st = '<button type="button" class="btn-primary sn-use" data-code="' + e(w.id) + '">Use this week’s $10</button>';
+      return '<div class="sn-hit"><div><b>' + e(p.holder || 'Customer') + '</b><small>' + e(p.email || '') + '</small>' +
+        '<small>' + money(p.value) + ' card · ' + p.weeks + ' weeks · ' + p.used + ' used so far' + (w ? ' · week ' + w.week_no + ', ends ' + e(day(w.ends_on)) + ' · code ' + e(w.code) : '') + '</small></div>' + st + '</div>';
+    }).join('');
+  }
+  function find(){
+    var q = $('snQ').value.trim(); if (q.length < 4) return msg('Type a code, an email or a phone number.', 'error');
+    rpc('santa_find', { p_q: q }).then(paintFound, function(er){ msg(er.message, 'error'); });
+  }
+  function overview(){
+    rpc('santa_overview').then(function(d){ S.data = d; paintMgr(); }, function(er){ if (!/Managers/.test(er.message)) msg(er.message, 'error'); });
+  }
+  function paintMgr(){
+    var d = S.data, s = d.settings, sold = d.sold || {};
+    $('snMgr').classList.remove('hidden');
+    $('snKpis').innerHTML = [
+      ['Cards sold', (sold.cards || 0) + ' of ' + s.cap, (sold.c100 || 0) + ' × $100, ' + (sold.c50 || 0) + ' × $50'],
+      ['Gift card money in', money(sold.cash), 'paid in full'],
+      ['Weekly credit promised', money(sold.promised), 'only used weeks cost you'],
+      ['Left to sell', d.selling ? String(d.left) : 'Not selling', d.selling ? 'until ' + day(new Date(Date.parse(s.sell_until) - 1000).toISOString()) : (s.on ? 'outside the dates' : 'turned off')]
+    ].map(function(k){ return '<div class="card sn-kpi"><small>' + k[0] + '</small><b>' + e(k[1]) + '</b><span>' + e(k[2]) + '</span></div>'; }).join('');
+    var wk = d.weeks || [];
+    $('snWeeks').innerHTML = wk.length ? '<div class="sn-table-wrap"><table class="sn-table"><thead><tr><th>Week</th><th>Dates</th><th>Codes</th><th>Emailed</th><th>Used</th><th>Use rate</th></tr></thead><tbody>' + wk.map(function(w){
+      var rate = w.codes ? Math.round(100 * w.used / w.codes) : 0;
+      return '<tr class="' + w.status + '"><td>' + w.week_no + (w.status === 'now' ? ' <span class="sn-pill now">This week</span>' : '') + '</td><td>' + e(day(w.starts_on)) + ' – ' + e(day(w.ends_on)) + '</td><td>' + w.codes + '</td><td>' + w.sent + '</td><td>' + w.used + (w.used ? ' <small>(' + w.online + ' online, ' + w.window + ' window)</small>' : '') + '</td><td>' + (w.status === 'later' ? '–' : rate + '%') + '</td></tr>';
+    }).join('') + '</tbody></table></div>' : '<p class="hint">No cards sold yet. The weeks show up here after the first one.</p>';
+    $('snRecent').innerHTML = (d.recent || []).length ? '<ul class="sn-recent">' + d.recent.map(function(r){ return '<li><b>' + money(r.value) + '</b> card · ' + r.weeks + ' weeks → ' + e(r.holder || r.email || '') + ' <small>' + e(r.email || '') + ' · ' + e(r.order || '') + ' · ' + new Date(r.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</small></li>'; }).join('') + '</ul>' : '<p class="hint">None yet.</p>';
+    var dis = d.admin ? '' : ' disabled';
+    var until = new Date(Date.parse(s.sell_until) - 1000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+    $('snSetBody').innerHTML = '<div class="sn-form">' +
+      '<label class="sn-switch"><input type="checkbox" id="snOn"' + (s.on ? ' checked' : '') + dis + '> Giveaway is on</label>' +
+      '<label>Cards available<input type="number" id="snCap" min="1" max="5000" value="' + s.cap + '"' + dis + '></label>' +
+      '<label>Minimum order to use $10<input type="number" id="snMin" min="0" max="200" step="1" value="' + Number(s.min_order) + '"' + dis + '></label>' +
+      '<label>Last day to buy<input type="date" id="snUntil" value="' + until + '"' + dis + '></label>' +
+      '<label>First week starts (a Monday)<input type="date" id="snFirst" value="' + s.first_week + '"' + dis + '></label>' +
+      '<label>Monday email time<select id="snHour"' + dis + '>' + [6, 7, 8, 9, 10, 11].map(function(h){ return '<option value="' + h + '"' + (h === s.send_hour ? ' selected' : '') + '>' + (h > 12 ? h - 12 : h) + ' AM</option>'; }).join('') + '</select></label>' +
+      '</div><p class="hint">$' + Number(s.weekly) + ' a week · $100 card = 10 weeks, $50 card = 5 weeks. Changes apply to cards sold after you save.</p>' +
+      (d.admin ? '<div class="pb-btns"><button type="button" class="btn-primary" id="snSave">Save settings</button></div>' : '<p class="hint">Only an admin can change these.</p>');
+    if (d.admin) $('snSave').addEventListener('click', function(){
+      var p = { on: $('snOn').checked, cap: +$('snCap').value, min_order: +$('snMin').value, first_week: $('snFirst').value, send_hour: +$('snHour').value,
+        sell_until: new Date(Date.parse($('snUntil').value + 'T00:00:00-05:00') + 86400000).toISOString() };
+      rpc('santa_settings_save', { p: p }).then(function(x){ S.data = x; paintMgr(); msg('Saved.'); }, function(er){ msg(er.message, 'error'); });
+    });
+  }
+  function wire(){
+    $('snSearch').addEventListener('submit', function(ev){ ev.preventDefault(); find(); });
+    $('snFound').addEventListener('click', function(ev){
+      var b = ev.target.closest('.sn-use'); if (!b || S.busy) return;
+      if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again to confirm'; return; }
+      S.busy = true; b.disabled = true;
+      rpc('santa_use_window', { p_code_id: b.getAttribute('data-code') }).then(function(r){
+        S.busy = false; msg('Done. Now take ' + money(r.amount) + ' off in Square (Discount → "Santa $10"). Code ' + r.code + ' can’t be used again.');
+        find(); if (S.mgr) overview();
+      }, function(er){ S.busy = false; b.disabled = false; msg(er.message, 'error'); });
+    });
+  }
+  window.santaInit = function(isMgr){
+    if (window.santaInit.done) return; window.santaInit.done = true;
+    S.mgr = !!isMgr; wire();
+    var pn = $('panelSanta'), was = false;
+    try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was && S.mgr) overview(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
   };
 })();
 </script>
