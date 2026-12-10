@@ -1713,8 +1713,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <div class="rh-show" aria-roledescription="carousel" aria-label="Our dishes">
         <div class="rh-dishwrap" id="rhDishes">
           <div class="rh-word" id="rhWord" aria-hidden="true">Shawarma</div>
+          <figure class="rh-dish rh-clip" data-lead data-key="santa" data-from="2026-12-01T00:00:00-05:00" data-until="2027-01-01T00:00:00-05:00" data-name="Spend $100, get $100 back." data-word="Santa" data-price="" data-desc="Santa's Giveaway: buy a $100 gift card and get $10 back every week for 10 weeks from Jan 4. $50 gets $50 back. First 100 cards only." data-bg="#16213A" data-ink="#F6EEDF" data-btn="#FFD27A" data-btn-ink="#241A12" data-href="#gift-cards" data-cta="Get the giveaway"><video muted playsinline loop preload="none" poster="santa-giveaway.jpg?v=1" aria-label="Santa at the Roll-In truck window handing out a gift card, with ten wrapped gifts on the counter" data-src="santa-giveaway.mp4?v=1"></video></figure>
           <figure class="rh-dish rh-clip" data-from="2026-12-01T00:00:00-05:00" data-until="2026-12-27T00:00:00-05:00" data-name="Santa's at the window." data-word="Merry" data-price="" data-desc="Holiday shawarma, served with a ho-ho-ho. Open through the season, snow or shine." data-bg="#1F2B45" data-ink="#F6EEDF" data-btn="#C8372D" data-btn-ink="#FFF6EA"><video muted playsinline loop preload="none" poster="santa-truck.jpg?v=2" aria-label="Santa handing out food from the Roll-In truck window, with reindeer by the truck" data-src="santa-truck.mp4?v=2"></video></figure>
-          <figure class="rh-dish rh-clip" data-from="2026-12-01T00:00:00-05:00" data-until="2027-01-01T00:00:00-05:00" data-name="Spend $100, get $100 back." data-word="Santa" data-price="" data-desc="Santa's Giveaway: buy a $100 gift card and get $10 back every week for 10 weeks from Jan 4. $50 gets $50 back. First 100 cards only." data-bg="#16213A" data-ink="#F6EEDF" data-btn="#FFD27A" data-btn-ink="#241A12" data-href="#gift-cards" data-cta="Get the giveaway"><video muted playsinline loop preload="none" poster="santa-giveaway.jpg?v=1" aria-label="Santa at the Roll-In truck window handing out a gift card, with ten wrapped gifts on the counter" data-src="santa-giveaway.mp4?v=1"></video></figure>
           <figure class="rh-dish on" data-name="Chicken Shawarma" data-word="Shawarma" data-cat="Shawarma" data-price="$11.99" data-desc="Carved fresh. Rolled with white sauce, fries and pickled cucumber." data-bg="#E7A322" data-ink="#2A1F16" data-btn="#2A1F16" data-btn-ink="#FBF6EC"><img src="hero-shawarma.png" alt="Chicken shawarma wrap" draggable="false" fetchpriority="high"></figure>
           <figure class="rh-dish" data-name="Loaded Fries" data-word="Fries" data-cat="Loaded Fries" data-price="$11.99" data-desc="Golden fries, marinated chicken, melted cheese and two sauces." data-bg="#B2402A" data-ink="#FBF1DE" data-btn="#FBF1DE" data-btn-ink="#7A2618"><img src="hero-fries.png" alt="Loaded fries with chicken and cheese" draggable="false" loading="lazy"></figure>
           <figure class="rh-dish" data-name="Cali Burrito" data-word="Burrito" data-cat="Burritos" data-price="$13.99" data-desc="Chicken, crispy fries, melted cheese, pico and white sauce, rolled up tight." data-bg="#2F5D62" data-ink="#F4EBD6" data-btn="#E39B17" data-btn-ink="#2A1F16"><img src="hero-cali-burrito.png" alt="Cali burrito cut in half" draggable="false" loading="lazy"></figure>
@@ -5973,7 +5973,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     }
     var addGiftCardBtn = document.getElementById('addGiftCardBtn');
     if (addGiftCardBtn) {
-      try { sbShared.rpc('gift_offer_info').then(function(r){ if (r && !r.error && r.data) gxSetup(r.data); }, function(){}); } catch (e) {}
+      try { sbShared.rpc('gift_offer_info').then(function(r){ if (r && !r.error && r.data) { gxSetup(r.data); var sa = r.data.santa; if (window.__rhSanta) window.__rhSanta(sa && Number(sa.left) > 0 ? (sa.hero || {}) : null); } }, function(){}); } catch (e) {}
       addGiftCardBtn.addEventListener('click', function(){
         var giftMsgEl = document.getElementById('giftCardMsg');
         giftMsgEl.textContent = '';
@@ -9083,6 +9083,14 @@ body{ background:var(--bg); color:var(--ink); }
 
   // Site Studio (customize-pack.sql): the owner's own photo slides, and built-in
   // slides switched off. Called again with each change while previewing.
+  function rhKey(el){ return el.getAttribute('data-key') || d(el, 'name'); }
+  // Santa's Giveaway (santa-giveaway.sql): the owner's wording for its slide, or drop it when the giveaway stops / sells out.
+  window.__rhSanta = function(h){
+    var el = all.filter(function(x){ return rhKey(x) === 'santa'; })[0]; if (!el) return;
+    if (!h) { all = all.filter(function(x){ return x !== el; }); el.remove(); if (list.indexOf(el) >= 0) setList(list.filter(function(x){ return x !== el; })); return; }
+    [['title', 'name'], ['text', 'desc'], ['cta', 'cta'], ['word', 'word']].forEach(function(m){ if (h[m[0]]) el.setAttribute('data-' + m[1], h[m[0]]); });
+    if (list[i] === el) paint(); dotsPaint();
+  };
   window.__rhNames = function(){ return all.filter(function(el){ return !el.classList.contains('rh-studio'); }).map(function(el){ return d(el, 'name'); }); };
   window.__rhStudio = function(cfg){
     cfg = cfg || {};
@@ -9093,20 +9101,31 @@ body{ background:var(--bg); color:var(--ink); }
       var a = sl.from ? Date.parse(sl.from + 'T00:00:00') : 0, b = sl.until ? Date.parse(sl.until + 'T23:59:59') : Infinity;
       if (!(now >= a && now <= b) && !cfg.preview) return;
       var f = document.createElement('figure'); f.className = 'rh-dish rh-photo rh-studio' + (sl.spot ? ' rh-spot' : '');
+      f.setAttribute('data-key', sl.spot ? 'spot' : 'studio:' + (sl.id || sl.title));
       var attrs = { name: sl.title, word: sl.word || String(sl.title).split(/\s+/)[0], desc: sl.text || '', price: sl.price || '', bg: sl.bg || '#2A1F16', ink: sl.ink || '#FBF6EC', btn: sl.btn || '#E39B17', 'btn-ink': sl.btn_ink || '#2A1F16', href: sl.href || '#menu', cta: sl.cta || 'Take a look' };
       Object.keys(attrs).forEach(function(k){ f.setAttribute('data-' + k, attrs[k]); });
       var fr = document.createElement('span'); fr.className = 'rh-frame'; var im = new Image(); im.src = sl.img; im.alt = sl.title; im.draggable = false; fr.appendChild(im); f.appendChild(fr);
       im.addEventListener('error', function(){ if (out.indexOf(f) < 0) out.push(f); if (list.indexOf(f) >= 0) setList(list.filter(function(x){ return x !== f; })); });
       (sl.first ? firsts : lasts).push(f);
     });
-    firsts.forEach(function(f){ box.insertBefore(f, box.querySelector('.rh-dish')); });
+    // a built-in slide marked data-lead (Santa's Giveaway, Dec 10) stays ahead of the studio's "show first" slides
+    firsts.forEach(function(f){ box.insertBefore(f, box.querySelector('.rh-dish:not([data-lead])')); });
     lasts.forEach(function(f){ box.appendChild(f); });
-    all = firsts.concat(all, lasts);
+    var leads = all.filter(function(el){ return el.hasAttribute('data-lead'); });
+    all = leads.concat(firsts, all.filter(function(el){ return leads.indexOf(el) < 0; }), lasts);
+    // Slide order from Site Studio (hero-slide-order.sql): the owner's order wins over "show first".
+    var ord = cfg.order || [];
+    if (ord.length) {
+      var base = all.slice(), rank = function(el){ var k = ord.indexOf(rhKey(el)); return k < 0 ? 1000 + base.indexOf(el) : k; };
+      all.sort(function(a, b){ return rank(a) - rank(b); });
+      all.forEach(function(el){ box.appendChild(el); });
+    }
+    if (cfg.preview && window.parent !== window) try { window.parent.postMessage({ type: 'studio-slides', slides: all.map(function(el){ return { key: rhKey(el), name: d(el, 'name'), kind: el.classList.contains('rh-spot') ? 'spot' : el.classList.contains('rh-studio') ? 'yours' : rhKey(el) === 'santa' ? 'santa' : 'builtin' }; }) }, location.origin); } catch (er) {}
     var keep = all.filter(function(el){ return out.indexOf(el) < 0 && hide.indexOf(d(el, 'name')) < 0; });
     all.forEach(function(el){ if (keep.indexOf(el) >= 0) el.hidden = false; });
     if (cfg.preview && cfg.show != null) { var t = keep.filter(function(el){ return el.classList.contains('rh-studio'); })[cfg.show]; if (t) { list.forEach(function(el){ el.classList.remove('on'); }); list = keep; i = keep.indexOf(t); keep.forEach(function(el){ el.classList.toggle('on', el === t); }); dotsPaint(); paint(); hold(); return; } }
     // the owner's "show first" slide leads when the page opens
-    setList(keep, firsts.length > 0 && !cfg.preview);
+    setList(keep, (firsts.length > 0 || ord.length > 0) && !cfg.preview);
   };
   setList(list);
   if (window.__rhStudioWaiting) window.__rhStudio(window.__rhStudioWaiting);
@@ -10007,7 +10026,7 @@ html, body{ max-width:100%; overscroll-behavior-x:none; }
     var mine = spotSlide(spot), list = (cfg.slides || []).slice();
     if (mine) { if (mine.first) list.unshift(mine); else list.push(mine); }
     if (show === 'spot') show = mine ? list.indexOf(mine) : null;
-    var c = { slides: list, hide: cfg.hide_slides || [], preview: preview, show: show };
+    var c = { slides: list, hide: cfg.hide_slides || [], order: cfg.slide_order || [], preview: preview, show: show };
     if (window.__rhStudio) window.__rhStudio(c); else window.__rhStudioWaiting = c;
   }
   function apply(cfg, preview, show){
