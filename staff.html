@@ -8086,7 +8086,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     sb.rpc('claim_employee_record').then(function(res){
       if (res.error && !/permission|not authorized|jwt|denied/i.test(res.error.message || '')) {
         // Couldn't check (network or server): don't turn a real staff member away.
-        showMsg('loginMsg', 'Couldn’t check your account. Check the connection and try again.', 'error');
+        var why = [res.error.code, res.error.message].filter(Boolean).join(': ').slice(0, 160);
+        showMsg('loginMsg', 'Couldn’t check your account. Check the connection and try again.' + (why ? ' (' + why + ')' : ''), 'error');
         window.__slNoSession = true;
         sb.auth.signOut();
         return;
