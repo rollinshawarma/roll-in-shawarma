@@ -4301,6 +4301,7 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 .gg-add{ font:inherit; font-size:13px; padding:5px 10px; border-radius:999px; border:1px dashed var(--ds-border-strong); background:none; color:var(--ds-text-2); cursor:pointer; }
 .gg-pick{ font:inherit; font-size:13px; padding:5px 8px; border-radius:10px; border:1px solid var(--line); background:var(--panel); color:var(--ds-text); max-width:240px; }
 @media (max-width:760px){ .gg-kpis{ grid-template-columns:repeat(2, minmax(0, 1fr)); } .gg-form{ grid-template-columns:1fr 1fr; } }
+.al-try{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
 </style>
 </head>
 <body>
@@ -4530,6 +4531,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <button class="nav-link hidden" data-tab="posts" id="tabPostsBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Posts<span class="nav-badge hidden" id="navPostsBadge"></span></button>
       <button class="nav-link hidden" data-tab="referrals" id="tabReferralsBtn"><svg class="icon"><use href="#ic-heart"/></svg>Refer a friend</button>
       <button class="nav-link hidden" data-tab="upsell" id="tabUpsellBtn"><svg class="icon"><use href="#ic-tag"/></svg>Add-on suggestions</button>
+      <button class="nav-link hidden" data-tab="alerts" id="tabAlertsBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Order alerts</button>
       <button class="nav-link hidden" data-tab="groups" id="tabGroupsBtn"><svg class="icon"><use href="#ic-users"/></svg>Group orders</button>
       <button class="nav-link hidden" data-tab="customerInfo" id="tabCustomerInfoBtn"><svg class="icon"><use href="#ic-heart"/></svg>Customers</button>
 
@@ -6481,6 +6483,20 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     <div class="card"><h3>Last 7 days</h3><div id="grList"></div></div>
   </div>
 
+  <div class="tab-panel hidden" id="panelAlerts">
+    <!-- Order alerts (order-alerts.sql) -->
+    <div class="page-head">
+      <h2>Order alerts</h2>
+      <p class="hint">On the order tracking page, customers can ask for a phone notification (free) or a text (Twilio, about 1&ndash;2&cent; each) when their food is ready, so they don&rsquo;t have to keep the page open.</p>
+    </div>
+    <div class="pr-msg" id="alMsg" role="status"></div>
+    <div class="gg-kpis" id="alKpis"></div>
+    <div class="card"><h3>Ways to tell them</h3><div id="alWays"><p class="hint">Loading…</p></div></div>
+    <div class="card"><h3>What it says</h3><div id="alWords"></div></div>
+    <div class="card"><h3>Send a push to everyone who said yes to news</h3><div id="alNews"></div></div>
+    <div class="card"><h3>Latest</h3><div id="alRecent"></div></div>
+  </div>
+
   <div class="tab-panel hidden" id="panelSalesreport">
     <div class="page-head">
       <h2>Sales report</h2>
@@ -8264,7 +8280,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         if (window.tvInit) window.tvInit(isAdmin);   // tax-vault.sql
         if (window.trkInit) window.trkInit(isAdmin); // trucks.sql
         if (window.spotInit) window.spotInit();      // neighbor-spotlight.sql
-        if (window.ggInit) window.ggInit(isAdmin);   // guest-growth.sql (refer a friend, add-ons, group orders)
+        if (window.ggInit) window.ggInit(isAdmin);
+        if (window.alInit) window.alInit();          // order-alerts.sql (push + text when ready)   // guest-growth.sql (refer a friend, add-ons, group orders)
         document.querySelector('.nav-link[data-tab="community"]').addEventListener('click', cmLoad);
         if (location.hash === '#community') setTimeout(function(){ showTab('community'); cmLoad(); }, 0);
         if (location.hash === '#nextdoor') setTimeout(function(){ showTab('nextdoor'); loadDoor(); }, 0);
@@ -23005,6 +23022,88 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     ['tabReferralsBtn', 'tabUpsellBtn', 'tabGroupsBtn'].forEach(function(id){ var b = $(id); if (b) b.classList.remove('hidden'); });
     rfWire(); upWire(); grWire();
     onShow('panelReferrals', rfLoad); onShow('panelUpsell', upLoad); onShow('panelGroups', grLoad);
+  };
+})();
+</script>
+<script id="al-js">/* Order alerts (order-alerts.sql): push + text when an order is ready. Managers and admins. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function e(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function when(d){ return d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; }
+  function rpc(fn, args){ return sb.rpc(fn, args || {}).then(function(r){ if (r.error) throw new Error(/does not exist|schema cache/i.test(r.error.message) ? 'Run order-alerts.sql in Supabase → SQL Editor to turn this on.' : r.error.message); return r.data; }); }
+  function fn(body){
+    return sb.auth.getSession().then(function(s){
+      var tok = s && s.data && s.data.session ? s.data.session.access_token : '';
+      return fetch('https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/order-alerts', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(body) })
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ if (!r.ok) throw new Error(d.error || (r.status === 404 ? 'Deploy the order-alerts function first.' : 'Something went wrong')); return d; }); });
+    });
+  }
+  function msg(t, k){ if (typeof showMsg === 'function') showMsg('alMsg', t, k || 'ok'); }
+  function sw(on, attr, label, dis){ return '<button type="button" class="switch" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" ' + attr + ' aria-label="' + e(label) + '"' + (dis ? ' disabled' : '') + '></button>'; }
+  function kpi(label, big, sub){ return '<div class="card gg-kpi"><small>' + e(label) + '</small><b>' + big + '</b><span>' + (sub || '') + '</span></div>'; }
+  var A = null, ST = null;
+  function load(){
+    rpc('alerts_admin').then(function(d){ A = d; paint(); }, function(er){ $('alWays').innerHTML = '<p class="hint">' + e(er.message) + '</p>'; });
+    fn({ action: 'status' }).then(function(s){ ST = s; if (A) paint(); }, function(er){ ST = { error: er.message }; if (A) paint(); });
+  }
+  function paint(){
+    var s = A.settings, w = A.week, tw = ST && ST.twilio;
+    $('alKpis').innerHTML = kpi('Asked for an alert', w.asked, 'last 7 days') + kpi('Notifications sent', w.push, 'free') + kpi('Texts sent', w.sms, '≈ $' + (w.sms * 0.015).toFixed(2) + ' at Twilio') + kpi('Said yes to news', A.news_people, 'phones');
+    $('alWays').innerHTML =
+      '<div class="gg-row"><div><b>Phone notification</b><small>Free. Works on Android and computers; on iPhone once they add the site to their Home Screen.</small></div>' + sw(s.push_on, 'data-al="push_on"', 'Phone notifications') + '</div>' +
+      '<div class="gg-row"><div><b>Text message</b><small>' + (ST && ST.error ? e(ST.error) : tw ? 'Twilio is set up' + (ST.from ? ' (' + e(ST.from) + ')' : '') + '. Up to ' + s.sms_daily_cap + ' texts a day.' : 'Twilio isn’t set up yet. Add the secrets TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM in Supabase, then turn this on.') + '</small></div>' + sw(s.sms_on, 'data-al="sms_on"', 'Text messages', !tw && !s.sms_on) + '</div>' +
+      '<div class="gg-row"><div><b>Try it</b><small>Sends a test to this device, or to a phone number.</small></div><div class="al-try"><button type="button" class="btn-ghost btn-small" id="alTestPush">Test notification here</button>' +
+      (tw ? '<input id="alTestPhone" class="gg-search" style="width:150px;margin:0" placeholder="Phone" inputmode="tel"><button type="button" class="btn-ghost btn-small" id="alTestSms">Test text</button>' : '') + '</div></div>';
+    $('alWords').innerHTML = '<div class="gg-form" style="grid-template-columns:1fr 1fr;">' +
+      '<label>Notification title<input id="alPT" maxlength="60" value="' + e(s.push_title) + '"></label>' +
+      '<label>Notification text<input id="alPB" maxlength="160" value="' + e(s.push_body) + '"></label>' +
+      '<label style="grid-column:1/-1">Text message<textarea id="alST" rows="3" maxlength="300" style="font:inherit;font-size:15px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ds-text);">' + e(s.sms_text) + '</textarea></label>' +
+      '<label>Most texts a day<input id="alCap" type="number" min="0" max="5000" value="' + s.sms_daily_cap + '"></label></div>' +
+      '<p class="hint" style="margin-top:8px;">{ref} becomes the order number, {brand} the truck name, {name} their first name. Texts must keep &ldquo;Reply STOP to opt out&rdquo;.</p>' +
+      '<button type="button" class="btn-primary gg-save" id="alSaveWords">Save</button>';
+    var last = (A.broadcasts || [])[0];
+    $('alNews').innerHTML = '<p class="hint">' + A.news_people + (A.news_people === 1 ? ' phone has' : ' phones have') + ' said yes to news. Keep it to things they&rsquo;d want: the truck nearby, a new special, a closing.</p>' +
+      '<div class="gg-form" style="grid-template-columns:1fr 1fr;"><label>Title<input id="alNT" maxlength="60" placeholder="We’re at Green Library today"></label><label>Message<input id="alNB" maxlength="160" placeholder="4–8 PM. Order ahead and skip the line."></label></div>' +
+      '<button type="button" class="btn-primary gg-save" id="alNGo"' + (A.news_people ? '' : ' disabled') + '>Send to ' + A.news_people + '</button>' +
+      (last ? '<p class="hint" style="margin-top:10px;">Last sent ' + e(when(last.created_at)) + ': &ldquo;' + e(last.title) + '&rdquo; to ' + last.sent + (last.failed ? ' (' + last.failed + ' failed)' : '') + '.</p>' : '');
+    var lab = { sent: ['Sent', 'ok'], waiting: ['Waiting', 'warn'], failed: ['Failed', 'bad'], gone: ['Turned off', ''] };
+    $('alRecent').innerHTML = A.recent.length ? '<div class="gg-table-wrap"><table class="gg-table"><thead><tr><th>When</th><th>Order</th><th>How</th><th>Status</th></tr></thead><tbody>' +
+      A.recent.map(function(r){ var l = lab[r.status] || [r.status, '']; return '<tr><td>' + e(when(r.created_at)) + '</td><td>' + e(r.reference_code) + '</td><td>' + (r.kind === 'sms' ? 'Text ' + e(r.phone || '') : 'Notification') + '</td><td><span class="gg-pill ' + l[1] + '"' + (r.error ? ' title="' + e(r.error) + '"' : '') + '>' + l[0] + '</span>' + (r.error && r.status !== 'sent' ? '<br><small>' + e(r.error) + '</small>' : '') + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' : '<p class="gg-empty">No alerts yet. Customers turn them on from the order tracking page.</p>';
+  }
+  function save(p, note){ return rpc('alerts_settings_save', { p: p }).then(function(d){ A = d; paint(); if (note) msg(note); }, function(er){ msg(er.message, 'error'); }); }
+  function key64(s){ var p = s.replace(/-/g, '+').replace(/_/g, '/'); p += '==='.slice((p.length + 3) % 4); var r = atob(p), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+  function wire(){
+    $('panelAlerts').addEventListener('click', function(ev){
+      var t = ev.target, b;
+      if ((b = t.closest('[data-al]'))) { var k = b.getAttribute('data-al'), p = {}; p[k] = !A.settings[k]; save(p, 'Saved.'); return; }
+      if (t.id === 'alSaveWords') { save({ push_title: $('alPT').value, push_body: $('alPB').value, sms_text: $('alST').value, sms_daily_cap: +$('alCap').value }, 'Saved.'); return; }
+      if (t.id === 'alTestSms') { fn({ action: 'test', kind: 'sms', phone: $('alTestPhone').value }).then(function(){ msg('Test text sent.'); }, function(er){ msg(er.message, 'error'); }); return; }
+      if (t.id === 'alTestPush') {
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) { msg('This browser can’t get notifications. Try Chrome, or on iPhone add the site to the Home Screen.', 'error'); return; }
+        Notification.requestPermission().then(function(pm){
+          if (pm !== 'granted') throw new Error('Notifications are blocked for this site in this browser.');
+          return navigator.serviceWorker.register('/sw.js').then(function(){ return navigator.serviceWorker.ready; });
+        }).then(function(reg){ return reg.pushManager.getSubscription().then(function(s){ return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key64(ST.push_key) }); }); })
+          .then(function(sub){ return fn({ action: 'test', kind: 'push', sub: sub.toJSON() }); })
+          .then(function(){ msg('Test notification sent to this device.'); }, function(er){ msg(er.message || String(er), 'error'); });
+        return;
+      }
+      if (t.id === 'alNGo') {
+        var title = $('alNT').value.trim(), body = $('alNB').value.trim();
+        if (!title || !body) { msg('Add a title and a message.', 'error'); return; }
+        if (t.getAttribute('data-sure') !== '1') { t.setAttribute('data-sure', '1'); t.textContent = 'Tap again to send to ' + A.news_people; return; }
+        t.disabled = true;
+        fn({ action: 'broadcast', title: title, body: body }).then(function(r){ msg('Sent to ' + r.sent + (r.failed ? ' (' + r.failed + ' couldn’t be reached)' : '') + '.'); load(); }, function(er){ t.disabled = false; msg(er.message, 'error'); });
+      }
+    });
+  }
+  window.alInit = function(){
+    if (window.alInit.done) return; window.alInit.done = true;
+    var btn = $('tabAlertsBtn'); if (btn) btn.classList.remove('hidden');
+    wire();
+    var pn = $('panelAlerts'), was = false;
+    try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
   };
 })();
 </script>
