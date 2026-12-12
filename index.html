@@ -1266,6 +1266,29 @@ body:has(.cart-drawer:not(.hidden)) .wp, body:has(.ws-sheet:not([hidden])) .wp, 
 .unsub-btns .btn{ width:auto; padding:0 20px; height:44px; border-radius:999px; }
 .unsub-btns .btn-outline{ background:#fff; color:#1d1d1f; border:1px solid #d2d2d7; }
 
+/* ---- email preferences (?prefs=) ---- */
+.ep-list{ display:grid; gap:8px; margin-top:14px; }
+.ep-opt{ display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border:1px solid #e6e6eb; border-radius:14px; cursor:pointer; }
+.ep-opt input{ width:20px; height:20px; margin:2px 0 0; flex:none; accent-color:#1d1d1f; }
+.ep-opt b{ font-size:15px; }
+.ep-opt small{ display:block; color:var(--muted); font-size:13px; margin-top:2px; }
+.unsub-box .ep-fine{ font-size:12.5px; margin-top:10px; }
+.unsub-box .ep-note{ color:#146c3a; font-weight:600; margin-top:10px; }
+
+/* ---- "How was it?" (?fb=) ---- */
+.fb-shade{ position:fixed; inset:0; z-index:200; background:rgba(20,16,12,.45); display:grid; place-items:center; padding:16px; }
+.fb-modal{ position:relative; background:#fff; border-radius:22px; padding:26px 22px 22px; width:100%; max-width:420px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.25); line-height:1.45; }
+.fb-modal h3{ font-size:22px; margin:0 0 6px; }
+.fb-modal p{ color:var(--muted); font-size:15px; margin:12px 0 0; }
+.fb-modal .fb-small{ font-size:13.5px; margin-top:16px; }
+.fb-x{ position:absolute; top:8px; right:10px; width:40px; height:40px; border:0; background:none; font-size:26px; color:#86868b; cursor:pointer; }
+.fb-stars{ display:flex; justify-content:center; gap:6px; margin:10px 0 2px; }
+.fb-star{ width:46px; height:46px; border:0; background:none; font-size:36px; line-height:1; color:#d9d4cc; cursor:pointer; padding:0; }
+.fb-star.on{ color:#E8A317; }
+.fb-modal .btn{ width:100%; height:48px; border-radius:999px; margin-top:12px; display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+.fb-modal .btn-outline{ background:#fff; color:#1d1d1f; border:1px solid #d2d2d7; }
+.fb-text{ width:100%; box-sizing:border-box; margin-top:10px; border:1px solid #d2d2d7; border-radius:14px; padding:12px; font:inherit; font-size:15px; resize:vertical; }
+
 /* ---- catering requests ---- */
 .cat-hp{ position:absolute !important; left:-9999px !important; width:1px !important; height:1px !important; opacity:0; }
 .cform .cat-check{ display:flex; align-items:flex-start; gap:10px; font-weight:500; line-height:1.4; }
@@ -3848,6 +3871,35 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
     // "Coming soon" items (new-menu-launch.sql) show greyed out and can't be ordered yet.
     function wsAvail(i){ return !!i && i.is_available !== false && i.coming_soon !== true; }
     function wsSoon(g){ return g.items.every(function(i){ return i.coming_soon === true; }); }
+    // "Order again" link from an email (?reorder=...): that order's dishes go in the cart once the menu is loaded.
+    var wsReorder = null;
+    try { (function(){
+      var t = new URLSearchParams(location.search).get('reorder') || '';
+      if (!/^o[0-9a-f-]{36}\.[A-Za-z0-9_-]{10,40}$/i.test(t)) return;
+      wsReorder = fetch('https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/guest-mail', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'reorder', token: t }) })
+        .then(function(r){ return r.json(); }).catch(function(){ return null; });
+      history.replaceState(null, '', location.pathname + location.search.replace(/([?&])reorder=[^&#]*&?/, '$1').replace(/[?&]$/, '') + location.hash);
+    })(); } catch (e) {}
+    function wsApplyReorder(){
+      if (!wsReorder) return;
+      var p = wsReorder; wsReorder = null;
+      p.then(function(d){
+        if (!d || !d.items) { wsToast('That link has expired. Pick your favorites below.', 3500); return; }
+        var added = 0, gone = [];
+        d.items.forEach(function(x){
+          var it = itemsById[x.menu_item_id];
+          if (!wsAvail(it) || WS_HIDDEN[it.category]) { if (x.name && gone.indexOf(x.name) < 0) gone.push(x.name); return; }
+          var q = Math.max(1, Math.min(WS_MAX_QTY, Number(x.quantity) || 1)), line = findLine(it.id);
+          if (line) line.quantity = Math.min(WS_MAX_QTY, line.quantity + q);
+          else cart.push({ menu_item_id: it.id, name: it.name + (it.variant_name ? ' — ' + it.variant_name : ''), unitPrice: Number(it.price), quantity: q });
+          added += q;
+        });
+        if (!added) { wsToast('Your last order isn’t available today' + (gone.length ? ' (' + gone.join(', ') + ')' : '') + '. Pick something below.', 5000); return; }
+        wsSyncCombos(); saveCart(); renderCartUI();
+        wsToast('Added your last order (' + added + (added === 1 ? ' item' : ' items') + ')' + (gone.length ? '. Not available today: ' + gone.join(', ') : '') + '. Check your options before paying.', 5500);
+        setTimeout(function(){ if (typeof openCartDrawer === 'function') { openCartDrawer(); if (typeof showItemsView === 'function') showItemsView(); } }, 700);
+      });
+    }
     // "On hold" items (a placeholder) are coming_soon too, shown with a lock and "Coming later".
     function wsHold(g){ return g.items.every(function(i){ return i.on_hold === true; }); }
     var WS_LOCK = '<svg class="ws-lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 7V5a3.5 3.5 0 0 1 7 0v2h.5A1 1 0 0 1 13 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm1.6 0h3.8V5a1.9 1.9 0 0 0-3.8 0z" fill="currentColor"/></svg>';
@@ -4048,6 +4100,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       cart.forEach(function(c){ c.unitPrice = Math.round((Number(itemsById[c.menu_item_id].price) + addOnPrice(c)) * 100) / 100; });
       wsSyncCombos();
       saveCart();
+      wsApplyReorder();
       wsHalalPaint();
       renderCatering();
 
@@ -6506,27 +6559,110 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       document.getElementById('memberNudge').textContent = nudge;
     }
 
-    // ---- Email unsubscribe confirm (link in member offer emails) ----
+    // ---- Email preferences (?prefs=... in every marketing email; old ?unsub=... links open it too) ----
     (function(){
-      var token = '';
-      try { token = new URLSearchParams(location.search).get('unsub') || ''; } catch (e) {}
+      var q = new URLSearchParams(location.search), token = q.get('prefs') || q.get('unsub') || '', fromStop = !q.get('prefs');
+      var escHtml = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
       if (!/^([0-9a-f-]{36}|e[A-Za-z0-9_-]{4,400})\.[A-Za-z0-9_-]{10,40}$/i.test(token)) return;
-      var member = /^[0-9a-f-]{36}\./i.test(token);
+      var member = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(token);
+      var GM = 'https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/guest-mail';
       var sec = document.getElementById('deals'); if (!sec) return;
-      var box = document.createElement('div'); box.className = 'unsub-box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-live', 'polite');
-      box.innerHTML = '<b>Stop our offer emails?</b><span>You won’t get our offer emails anymore.' + (member ? ' Your rewards and points stay the same.' : ' Order emails (receipts) still come.') + '</span>' +
-        '<div class="unsub-btns"><button type="button" class="btn btn-dark" id="unsubYes">Yes, stop them</button><button type="button" class="btn btn-outline" id="unsubNo">Keep them</button></div>';
+      var box = document.createElement('div'); box.className = 'unsub-box ep-box'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-live', 'polite');
+      box.innerHTML = '<b>Email preferences</b><span>Loading…</span>';
       var wrap = sec.querySelector('.wrap') || sec; wrap.insertBefore(box, wrap.firstChild);
       setTimeout(function(){ sec.scrollIntoView({ block: 'start' }); }, 300);
-      function done(msg){ box.innerHTML = '<b>' + msg + '</b>'; try { history.replaceState(null, '', location.pathname + '#deals'); } catch (e) {} }
-      document.getElementById('unsubNo').onclick = function(){ done('Got it, you’ll keep getting them.'); };
-      document.getElementById('unsubYes').onclick = function(){
-        this.disabled = true;
-        fetch('https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/member-offers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'unsubscribe', token: token }) })
-          .then(function(r){ return r.json().catch(function(){ return {}; }); })
-          .then(function(d){ done(d && d.ok ? 'You’re unsubscribed.' + (member ? ' You can turn emails back on in your Roll-In Rewards account.' : '') : (member ? 'That link didn’t work. Sign in and switch off “Email me member offers”.' : 'That link didn’t work. Reply to the email and we’ll take you off the list.')); },
-                function(){ document.getElementById('unsubYes').disabled = false; });
-      };
+      function clean(){ try { history.replaceState(null, '', location.pathname + '#deals'); } catch (e) {} }
+      function post(body){ return fetch(GM, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function(r){ return r.json().catch(function(){ return {}; }); }); }
+      // If the preferences service isn't there, the old one-tap stop still works.
+      function oldStop(){
+        box.innerHTML = '<b>Stop our offer emails?</b><span>You won’t get our offer emails anymore. Order emails (receipts) still come.</span>' +
+          '<div class="unsub-btns"><button type="button" class="btn btn-dark" id="unsubYes">Yes, stop them</button><button type="button" class="btn btn-outline" id="unsubNo">Keep them</button></div>';
+        document.getElementById('unsubNo').onclick = function(){ box.innerHTML = '<b>Got it, you’ll keep getting them.</b>'; clean(); };
+        document.getElementById('unsubYes').onclick = function(){
+          this.disabled = true;
+          fetch('https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/member-offers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'unsubscribe', token: token }) })
+            .then(function(r){ return r.json().catch(function(){ return {}; }); })
+            .then(function(d){ box.innerHTML = '<b>' + (d && d.ok ? 'You’re unsubscribed.' : 'That link didn’t work. Reply to the email and we’ll take you off the list.') + '</b>'; clean(); });
+        };
+      }
+      var OPTS = [
+        ['deals', 'Deals & offers', 'Specials, giveaways and members’ offers'],
+        ['truck', 'Where the truck is', 'This week’s stops, on Mondays'],
+        ['thanks', 'After your order', 'A thank-you and a quick “how was it?”']
+      ];
+      function render(p, note){
+        box.innerHTML = '<b>Email preferences</b><span>For ' + escHtml(p.email || 'your email') + '. Choose what we send you.</span>' +
+          '<div class="ep-list">' + OPTS.map(function(o){
+            return '<label class="ep-opt"><input type="checkbox" data-ep="' + o[0] + '"' + (p[o[0]] ? ' checked' : '') + '><span><b>' + o[1] + '</b><small>' + o[2] + '</small></span></label>';
+          }).join('') + '</div>' +
+          '<span class="ep-fine">Order emails (receipts, “your order is ready”) always come.</span>' +
+          (note ? '<span class="ep-note">' + note + '</span>' : '') +
+          '<div class="unsub-btns"><button type="button" class="btn btn-dark" id="epSave">Save</button><button type="button" class="btn btn-outline" id="epStop">Stop all emails</button></div>';
+        document.getElementById('epSave').onclick = function(){ save(false); };
+        document.getElementById('epStop').onclick = function(){ save(true); };
+      }
+      function save(all){
+        var b = { action: 'prefs_save', token: token };
+        OPTS.forEach(function(o){ var c = box.querySelector('[data-ep="' + o[0] + '"]'); b[o[0]] = all ? false : !!(c && c.checked); });
+        box.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
+        post(b).then(function(d){
+          if (!d || !d.ok) { box.querySelectorAll('button').forEach(function(x){ x.disabled = false; }); return; }
+          var p = d.prefs, none = !p.deals && !p.truck && !p.thanks;
+          render(p, none ? 'You’re unsubscribed from everything but order emails.' + (member ? ' Your rewards and points stay the same.' : '') : 'Saved.');
+          clean();
+        }, function(){ box.querySelectorAll('button').forEach(function(x){ x.disabled = false; }); });
+      }
+      post({ action: 'prefs_get', token: token }).then(function(d){
+        if (!d || !d.ok) { oldStop(); return; }
+        render(d.prefs, fromStop ? 'Want fewer emails? Untick what you don’t want, or stop them all.' : '');
+      }, oldStop);
+    })();
+
+    // ---- "How was it?" (the stars in the thank-you email: ?fb=...&r=1..5) ----
+    (function(){
+      var q = new URLSearchParams(location.search), token = q.get('fb') || '', first = Math.round(Number(q.get('r')));
+      var escHtml = function(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+      if (!/^o[0-9a-f-]{36}\.[A-Za-z0-9_-]{10,40}$/i.test(token) || !(first >= 1 && first <= 5)) return;
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      var GM = 'https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/guest-mail';
+      var shade = document.createElement('div'); shade.className = 'fb-shade';
+      var box = document.createElement('div'); box.className = 'fb-modal'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'How was your order?');
+      shade.appendChild(box); document.body.appendChild(shade);
+      function close(){ shade.remove(); }
+      shade.addEventListener('click', function(e){ if (e.target === shade) close(); });
+      function send(rating, comment){
+        return fetch(GM, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'feedback', token: token, rating: rating, comment: comment || undefined }) })
+          .then(function(r){ return r.json().catch(function(){ return {}; }); });
+      }
+      function stars(r){
+        return '<div class="fb-stars" role="radiogroup" aria-label="Your rating">' + [1, 2, 3, 4, 5].map(function(n){
+          return '<button type="button" class="fb-star' + (n <= r ? ' on' : '') + '" data-fb-r="' + n + '" role="radio" aria-checked="' + (n === r) + '" aria-label="' + n + ' star' + (n > 1 ? 's' : '') + '">★</button>';
+        }).join('') + '</div>';
+      }
+      function show(r, d){
+        var good = r >= 4, name = d && d.first ? ', ' + escHtml(d.first) : '';
+        box.innerHTML = '<button type="button" class="fb-x" aria-label="Close">×</button>' +
+          '<h3>' + (good ? 'Thank you' + name + '!' : 'Sorry it wasn’t great' + name + '.') + '</h3>' + stars(r) +
+          (good && d && d.review_url
+            ? '<p>Would you say it on Google too? It’s the biggest help a small truck can get.</p><a class="btn btn-dark fb-google" href="' + escHtml(d.review_url) + '" target="_blank" rel="noopener">Leave a Google review</a>' +
+              '<p class="fb-small">Anything else to tell us?</p>'
+            : '<p>' + (good ? 'Anything to tell us?' : 'What went wrong? This goes straight to the owner, not online.') + '</p>') +
+          '<textarea class="fb-text" rows="3" maxlength="1000" placeholder="' + (good ? 'Optional' : 'The order, the wait, the taste…') + '"></textarea>' +
+          '<button type="button" class="btn ' + (good ? 'btn-outline' : 'btn-dark') + ' fb-send">' + (good ? 'Send' : 'Send to the owner') + '</button>';
+        box.querySelector('.fb-x').onclick = close;
+        box.querySelectorAll('[data-fb-r]').forEach(function(b){ b.onclick = function(){ var n = Number(b.getAttribute('data-fb-r')); send(n).then(function(d2){ show(n, d2 && d2.ok ? d2 : d); }); }; });
+        box.querySelector('.fb-send').onclick = function(){
+          var t = box.querySelector('.fb-text').value.trim(); if (!t) { box.querySelector('.fb-text').focus(); return; }
+          this.disabled = true;
+          send(r, t).then(function(){ box.innerHTML = '<button type="button" class="fb-x" aria-label="Close">×</button><h3>Thank you.</h3><p>' + (good ? 'We’ll pass it on to the crew.' : 'The owner reads every note. We’ll make it right next time.') + '</p><button type="button" class="btn btn-dark fb-done">Back to the menu</button>';
+            box.querySelector('.fb-x').onclick = close; box.querySelector('.fb-done').onclick = close; });
+        };
+      }
+      box.innerHTML = '<h3>Saving your rating…</h3>';
+      send(first).then(function(d){
+        if (!d || !d.ok) { box.innerHTML = '<button type="button" class="fb-x" aria-label="Close">×</button><h3>That link didn’t work.</h3><p>Reply to the email and tell us how it was. We read every one.</p>'; box.querySelector('.fb-x').onclick = close; return; }
+        show(first, d);
+      }, function(){ box.innerHTML = '<h3>No connection.</h3><p>Try the link again in a minute.</p>'; });
     })();
   // ---- Catering requests: saved for the team + emailed to both sides ----
   (function(){
