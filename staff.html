@@ -23219,9 +23219,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     $('grSet').innerHTML = '<div class="gg-row"><div><b>Group orders are ' + (s.is_on ? 'on' : 'off') + '</b><small>Shows &ldquo;Ordering for a team? Start a group order&rdquo; on the menu and in the cart.</small></div>' + sw(s.is_on, 'data-gr-on', 'Group orders on or off') + '</div>' +
       '<div class="gg-form"><label>Most people per group<input id="grMax" type="number" min="2" max="200" value="' + s.max_people + '"></label><label>A group stays open for (hours)<input id="grHours" type="number" min="1" max="72" value="' + s.open_hours + '"></label></div>' +
       '<button type="button" class="btn-ghost btn-small gg-save" id="grSave">Save</button>';
-    var lab = { open: ['Open', 'warn'], locked: ['Checking out', 'warn'], ordered: ['Placed', 'ok'], canceled: ['Closed', ''] };
+    var lab = { open: ['Open', 'warn'], locked: ['Checking out', 'warn'], ordered: ['Placed · paid', 'ok'], canceled: ['Closed', ''] };
     $('grList').innerHTML = g.length ? '<div class="gg-table-wrap"><table class="gg-table"><thead><tr><th>Started</th><th>Host</th><th>Group</th><th class="n">People</th><th class="n">Items</th><th class="n">Food</th><th>Status</th></tr></thead><tbody>' +
-      g.map(function(x){ var l = lab[x.status] || [x.status, '']; return '<tr><td>' + e(when(x.created_at)) + '</td><td>' + e(x.host_name) + '</td><td>' + e(x.title || '—') + (x.order_ref ? '<br><small>' + e(x.order_ref) + '</small>' : '') +
+      g.map(function(x){ var l = x.waiting_payment ? ['Waiting for payment', 'warn'] : (lab[x.status] || [x.status, '']); return '<tr><td>' + e(when(x.created_at)) + '</td><td>' + e(x.host_name) + '</td><td>' + e(x.title || '—') + (x.order_ref ? '<br><small>' + e(x.order_ref) + '</small>' : '') +
         '</td><td class="n">' + x.people + '</td><td class="n">' + x.items + '</td><td class="n">' + money(x.subtotal) + '</td><td><span class="gg-pill ' + l[1] + '">' + l[0] + '</span>' + (x.order_by && x.status === 'open' ? '<br><small>by ' + e(when(x.order_by)) + '</small>' : '') + '</td></tr>'; }).join('') +
       '</tbody></table></div>' : '<p class="gg-empty">No group orders in the last 7 days.</p>';
   }
