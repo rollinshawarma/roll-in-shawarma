@@ -84,6 +84,18 @@
   .btn svg{ width:20px; height:20px; }
   .link-btn{ margin-top:10px; font-size:13.5px; color:var(--muted); text-decoration:underline; }
   .note{ color:var(--muted); font-size:13.5px; margin-top:8px; }
+  .al-more{ margin-top:16px; }
+  .al-or{ display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12.5px; margin:0 0 12px; }
+  .al-or::before, .al-or::after{ content:""; flex:1; height:1px; background:var(--panel-2); }
+  .al-btn{ background:var(--panel-2) !important; color:var(--white) !important; margin-top:8px; }
+  .al-news{ display:flex; gap:8px; align-items:flex-start; font-size:13px; color:var(--muted); margin:10px 2px 0; }
+  .al-news input, .al-consent input{ margin-top:2px; width:18px; height:18px; flex:none; }
+  .al-sms{ margin-top:12px; display:grid; gap:8px; }
+  .al-sms label{ font-size:13px; font-weight:600; color:var(--white); }
+  .al-sms input[type=tel]{ font:inherit; font-size:17px; padding:12px; border-radius:12px; border:1px solid var(--panel-2); background:var(--panel); color:var(--white); }
+  .al-consent{ display:flex; gap:8px; align-items:flex-start; font-weight:400 !important; color:var(--muted) !important; font-size:12.5px !important; line-height:1.4; }
+  .al-msg{ font-size:14px; margin-top:10px; color:var(--white); font-weight:600; min-height:0; }
+  .al-msg.err{ color:#c4271b; }
   /* ---- Drive-up check-in ---- */
   .arrive h2{ margin-bottom:4px; }
   .arrive p.lead{ color:var(--cream); font-size:15px; line-height:1.45; margin-bottom:14px; }
@@ -236,6 +248,27 @@
           Buzz me when it&rsquo;s ready
         </button>
         <p class="note">Tap once so your phone is allowed to alert you, then keep this page open.</p>
+      </div>
+      <!-- Alerts that work with the page closed (order-alerts.sql) -->
+      <div class="al-more hidden" id="alMore">
+        <div class="al-or"><span>or get told even with this page closed</span></div>
+        <button type="button" class="btn al-btn hidden" id="pushBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>
+          Send a notification to this phone
+        </button>
+        <label class="al-news hidden" id="pushNewsRow"><input type="checkbox" id="pushNews"> Also tell me when the truck is nearby or has a special (you can turn it off any time)</label>
+        <p class="note hidden" id="pushIosNote">On iPhone: tap Share, then <b>Add to Home Screen</b>, and open Roll-In Shawarma from there to get notifications.</p>
+        <button type="button" class="btn al-btn hidden" id="smsOpen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Text me when it&rsquo;s ready
+        </button>
+        <form class="al-sms hidden" id="smsForm" novalidate>
+          <label for="smsPhone">Mobile number</label>
+          <input type="tel" id="smsPhone" inputmode="tel" autocomplete="tel-national" placeholder="(330) 555-0123" maxlength="20">
+          <label class="al-consent"><input type="checkbox" id="smsOk"> Text me once when this order is ready. Msg &amp; data rates may apply. Reply STOP to opt out.</label>
+          <button type="submit" class="btn" id="smsGo">Text me</button>
+        </form>
+        <p class="al-msg" id="alMsg" role="status"></p>
       </div>
       <div id="alertOnBox" class="hidden">
         <div class="alert-on">
@@ -392,6 +425,53 @@
       $('alertOnBox').classList.remove('hidden');
     });
     $('alertTestBtn').addEventListener('click', buzzTwice);
+
+    // ---------- alerts with the page closed: phone notification or a text (order-alerts.sql) ----------
+    (function(){
+      var FN = 'https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/order-alerts';
+      function call(body){ return fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return { ok: r.ok, d: d }; }); }); }
+      function say(t, bad){ var m = $('alMsg'); m.textContent = t; m.className = 'al-msg' + (bad ? ' err' : ''); }
+      function key64(s){ var p = s.replace(/-/g, '+').replace(/_/g, '/'); p += '==='.slice((p.length + 3) % 4); var r = atob(p), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+      var isIos = /iP(hone|ad|od)/.test(navigator.userAgent), standalone = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+      var pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+      call({ action: 'key' }).then(function(r){
+        var k = r.d || {};
+        if (!k.push && !k.sms) return;
+        $('alMore').classList.remove('hidden');
+        if (k.push && pushOk) { $('pushBtn').classList.remove('hidden'); $('pushNewsRow').classList.remove('hidden'); }
+        else if (k.push && isIos && !standalone) $('pushIosNote').classList.remove('hidden');
+        if (k.sms) $('smsOpen').classList.remove('hidden');
+        $('pushBtn').onclick = function(){
+          var b = this; b.disabled = true; say('');
+          Notification.requestPermission().then(function(p){
+            if (p !== 'granted') throw new Error('Notifications are blocked for this site. Allow them in your browser settings, or use a text.');
+            return navigator.serviceWorker.register('/sw.js').then(function(){ return navigator.serviceWorker.ready; });
+          }).then(function(reg){
+            return reg.pushManager.getSubscription().then(function(s){ return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key64(k.push) }); });
+          }).then(function(sub){
+            return call({ action: 'subscribe', order_id: orderId, kind: 'push', sub: sub.toJSON(), news: $('pushNews').checked });
+          }).then(function(r2){
+            if (!r2.ok) throw new Error(r2.d.error || 'Couldn’t turn it on. Try a text instead.');
+            b.classList.add('hidden'); $('pushNewsRow').classList.add('hidden');
+            say(r2.d.already_ready ? '✓ It’s ready! We just sent the notification.' : '✓ This phone will get a notification when your food is ready, even with this page closed.');
+          }).catch(function(er){ b.disabled = false; say(er.message || String(er), true); });
+        };
+        $('smsOpen').onclick = function(){ this.classList.add('hidden'); $('smsForm').classList.remove('hidden'); $('smsPhone').focus(); };
+        $('smsForm').addEventListener('submit', function(ev){
+          ev.preventDefault(); say('');
+          var digits = $('smsPhone').value.replace(/\D/g, '');
+          if (!(digits.length === 10 || (digits.length === 11 && digits[0] === '1'))) { say('Enter a 10-digit mobile number.', true); return; }
+          if (!$('smsOk').checked) { say('Tick the box so we’re allowed to text you.', true); return; }
+          var b = $('smsGo'); b.disabled = true;
+          call({ action: 'subscribe', order_id: orderId, kind: 'sms', phone: digits, consent: true }).then(function(r2){
+            b.disabled = false;
+            if (!r2.ok) { say(r2.d.error || 'Couldn’t set that up.', true); return; }
+            $('smsForm').classList.add('hidden');
+            say(r2.d.already_ready ? '✓ It’s ready! We just texted you.' : '✓ We’ll text ' + '•••-' + digits.slice(-4) + ' when your food is ready.');
+          }, function(){ b.disabled = false; say('No connection. Try again.', true); });
+        });
+      }, function(){});
+    })();
 
     // ---------- confetti (once per order) ----------
     var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
