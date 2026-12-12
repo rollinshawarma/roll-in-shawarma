@@ -72,3 +72,22 @@ self.addEventListener('fetch', function(event){
       })
   );
 });
+
+
+// ---------- "Your order is ready" notifications (order-alerts.sql) ----------
+self.addEventListener('push', function(event){
+  var d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: 'Roll-In Shawarma', body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'Roll-In Shawarma', {
+    body: d.body || '', icon: '/favicon-192.png', badge: '/favicon-192.png', tag: d.tag || 'rollin', renotify: true,
+    vibrate: [400, 200, 400], data: { url: d.url || '/' }
+  }));
+});
+self.addEventListener('notificationclick', function(event){
+  event.notification.close();
+  var url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function(list){
+    for (var i = 0; i < list.length; i++) { if (list[i].url === url && 'focus' in list[i]) return list[i].focus(); }
+    return clients.openWindow(url);
+  }));
+});
