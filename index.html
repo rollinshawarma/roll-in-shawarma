@@ -3575,6 +3575,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     //   group  : 3+ entrées and no deal yet -> group deals (members) / join free (everyone else)
     //   meal   : an entrée without a combo  -> add fries + a drink for the combo price
     //   sweet  : no dessert yet             -> a kulfi
+    //   pair   : "Goes great with…" from what people order together (guest-growth.sql;
+    //            each kind can be switched off in Staff portal → Add-on suggestions)
     var UPS_ENTREE_CATS = { 'Shawarma': 1, 'Frankie Rolls': 1, 'Bowls': 1, 'Tacos': 1, 'Loaded Fries': 1, 'Platters': 1, 'Wings': 1, 'Burritos': 1 };
     var upsDismissed = {};
     try { upsDismissed = JSON.parse(sessionStorage.getItem('rollinUpsellOff') || '{}') || {}; } catch (e) {}
@@ -3585,9 +3587,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       var entrees = upsEntrees();
       var nEntrees = entrees.reduce(function(s, l){ return s + l.quantity; }, 0);
       var hasDeal = cart.some(function(l){ return l.deal; });
-      if (!upsDismissed.group && !hasDeal && nEntrees >= 3) return { kind: 'group' };
+      var cfg = UPS_CFG || {};
+      if (cfg.group !== false && !upsDismissed.group && !hasDeal && nEntrees >= 3) return { kind: 'group' };
       var fries = wsComboAddons['Combo Fries'];
-      if (!upsDismissed.meal && fries && wsAvail(fries)) {
+      if (cfg.meal !== false && !upsDismissed.meal && fries && wsAvail(fries)) {
         var comboable = entrees.filter(function(l){ return itemsById[l.menu_item_id].combo_upcharge; });
         var need = comboable.reduce(function(s, l){ return s + l.quantity; }, 0);
         var fl = findLine(fries.id), have = fl ? fl.quantity : 0;
@@ -3597,8 +3600,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           return { kind: 'meal', item: first, price: Number(first.combo_upcharge), drinks: drinks, fries: fries };
         }
       }
+      var pair = cfg.pairs_on !== false && !upsDismissed.pair ? upsPairs() : null;
+      if (pair) return pair;
       var hasSweet = cart.some(function(l){ var it = itemsById[l.menu_item_id]; return it && (it.category === 'Kulfi Ice Cream' || it.category === 'Desserts'); });
-      if (!upsDismissed.sweet && !hasSweet && cartTotal() >= 8) {
+      if (cfg.sweet !== false && !upsDismissed.sweet && !hasSweet && cartTotal() >= 8) {
         // Gulab jamun first (when it's on the menu and orderable), then the kulfis.
         var all = Object.keys(itemsById).map(function(k){ return itemsById[k]; });
         var gulab = all.filter(function(it){ return /gulab jamun/i.test(it.name) && wsAvail(it); });
@@ -3639,6 +3644,13 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
             var gj = /gulab jamun/i.test(it.name);
             return '<button type="button" class="ups-chip' + (gj ? ' ups-chip-new' : '') + '" data-ups-add="' + escHtml(String(it.id)) + '">' +
               escHtml(gj ? 'Gulab Jamun + Ice Cream \u00b7 $' + Number(it.price).toFixed(2) : it.name.replace(/\s*Kulfi$/i, '')) + '</button>';
+          }).join('') + '</div>';
+      } else if (p.kind === 'pair') {
+        html = '<span class="ups-meal-tag">Goes great with</span>' +
+          '<div class="ups-meal-head"><b>Goes great with your ' + escHtml(p.base.name) + '</b></div>' +
+          '<span class="ups-meal-sub">' + (p.why === 'pin' ? 'Our pick to go with it.' : 'What people often add to it.') + '</span>' +
+          '<div class="ups-chips">' + p.items.map(function(it){
+            return '<button type="button" class="ups-chip" data-ups-add="' + escHtml(String(it.id)) + '">+ ' + escHtml(it.name + (it.variant_name ? ' (' + it.variant_name + ')' : '')) + ' \u00b7 $' + Number(it.price).toFixed(2) + '</button>';
           }).join('') + '</div>';
       } else {
         var member = document.body.classList.contains('member-mode');
@@ -5481,6 +5493,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
           if (result.ok && (d.url || d.paid)) {
             if (d.orderId && memberToken && window.__czRemember) window.__czRemember(d.orderId, body.items);
             if (body.promoCode && window.rollinWelcome && String(body.promoCode).toUpperCase() === window.rollinWelcome.CODE) window.rollinWelcome.used();
+            if (window.__grpOrdered) window.__grpOrdered(d.referenceCode || d.reference_code || d.orderId || '');
             return d;
           }
           if ((d.code === 'CLOSED' || d.code === 'BAD_PICKUP_TIME' || d.code === 'OTHER_DAY') && window.rollinPickup) { window.rollinPickup.forceSchedule(); showCoStep('details'); }
@@ -6120,6 +6133,320 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
         selectedGiftAmount = null;
       });
     }
+    // ================= GUEST GROWTH (guest-growth.sql) =================
+    // 1. Smart add-ons: settings + "goes great with" pairs for the cart suggestion.
+    // 2. Refer a friend: ?ref=CODE links, and the member's own code card.
+    // 3. Group ordering: start / join a group, everyone adds their food, the host pays.
+    var UPS_CFG = null;
+    function ggRpc(fn, args){
+      return sbShared.rpc(fn, args || {}).then(function(r){ if (r.error) throw new Error(r.error.message || 'Something went wrong'); return r.data; });
+    }
+    function ggErr(er){ var m = String((er && er.message) || er || ''); return /does not exist|schema cache|function/i.test(m) && !/group|name|full|closed/i.test(m) ? 'This isn’t switched on yet.' : m; }
+
+    // ---------- 1. smart add-ons ----------
+    function upsPairs(){
+      if (!UPS_CFG || !cart.length) return null;
+      var inCart = {}; cart.forEach(function(l){ inCart[l.menu_item_id] = 1; });
+      var hidden = {}; (UPS_CFG.hidden || []).forEach(function(id){ hidden[id] = 1; });
+      var bases = cart.filter(function(l){ return !l.dealOf && !l.deal && itemsById[l.menu_item_id]; })
+        .sort(function(a, b){ return b.unitPrice * b.quantity - a.unitPrice * a.quantity; });
+      for (var i = 0; i < bases.length; i++) {
+        var id = bases[i].menu_item_id, pins = (UPS_CFG.pins || {})[id] || [], seen = (UPS_CFG.pairs || {})[id] || [];
+        var picks = [], why = pins.length ? 'pin' : 'pair';
+        pins.concat(seen.map(function(p){ return p.id; })).forEach(function(pid){
+          var it = itemsById[pid];
+          if (picks.length >= 3 || !it || inCart[pid] || hidden[pid] || !wsAvail(it) || WS_HIDDEN[it.category] || picks.indexOf(it) >= 0) return;
+          picks.push(it);
+        });
+        if (picks.length) return { kind: 'pair', base: itemsById[id], items: picks, why: why };
+      }
+      return null;
+    }
+    ggRpc('upsell_public').then(function(d){ UPS_CFG = d || null; if (typeof upsRender === 'function') upsRender(); }, function(){});
+
+    // ---------- 2. refer a friend ----------
+    function ggOffer(o){ return o.friend_type === 'percentage' ? Number(o.friend_value) + '% off' : '$' + Number(o.friend_value).toFixed(Number(o.friend_value) % 1 ? 2 : 0) + ' off'; }
+    (function(){
+      var m = location.search.match(/[?&]ref=([A-Za-z0-9]{3,20})/);
+      if (!m) return;
+      var code = m[1].toUpperCase();
+      try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])ref=[^&#]*&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) {}
+      ggRpc('referral_offer', { p_code: code }).then(function(o){
+        if (!o) return;
+        try { sessionStorage.setItem('rlUrlPromo', o.code); } catch (e) {}
+        var b = document.createElement('div'); b.className = 'gg-ref-note'; b.setAttribute('role', 'status');
+        b.innerHTML = '<span class="gg-ref-ico" aria-hidden="true">🎁</span><span><b>' + escHtml(o.from ? o.from + ' sent you ' : 'You got ') + escHtml(ggOffer(o)) + '</b> your first order' +
+          (Number(o.friend_min) > 0 ? ' of $' + Number(o.friend_min).toFixed(0) + ' or more' : '') + '. It’s added at checkout.</span><button type="button" aria-label="Close">×</button>';
+        b.querySelector('button').onclick = function(){ b.remove(); };
+        document.body.appendChild(b);
+        setTimeout(function(){ b.classList.add('on'); }, 30);
+        setTimeout(function(){ b.classList.remove('on'); setTimeout(function(){ b.remove(); }, 400); }, 12000);
+      }, function(){});
+    })();
+    // The member's own card (inside the member area, once signed in)
+    function ggRefCard(){
+      var host = document.getElementById('memberQuote');
+      if (!host || document.getElementById('ggRefCard')) return;
+      ggRpc('my_referral').then(function(r){
+        if (!r || !r.on || document.getElementById('ggRefCard')) return;
+        var reward = '$' + (r.reward_cents / 100).toFixed(r.reward_cents % 100 ? 2 : 0);
+        var c = document.createElement('div'); c.className = 'gg-ref'; c.id = 'ggRefCard';
+        c.innerHTML = '<div class="gg-ref-top"><b>Give ' + escHtml(ggOffer(r)) + ', get ' + reward + '</b><span>Friends get ' + escHtml(ggOffer(r)) + ' their first order' +
+          (Number(r.friend_min) > 0 ? ' of $' + Number(r.friend_min).toFixed(0) + '+' : '') + '. When they order, you get ' + reward + ' in store credit.</span></div>' +
+          '<div class="gg-ref-code"><span>Your code</span><b>' + escHtml(r.code) + '</b></div>' +
+          '<div class="gg-ref-btns"><button type="button" class="btn btn-dark" id="ggRefShare">Share my link</button><button type="button" class="btn btn-outline" id="ggRefCopy">Copy link</button></div>' +
+          '<div class="gg-ref-stat">' + (r.friends ? r.friends + (r.friends === 1 ? ' friend has' : ' friends have') + ' ordered · ' + '$' + (r.earned_cents / 100).toFixed(2) + ' earned' : 'No friends yet. Your first ' + reward + ' is one share away.') + '</div>';
+        host.parentNode.insertBefore(c, host);
+        var text = 'Try Roll-In Shawarma! Here’s ' + ggOffer(r) + ' your first order: ' + r.link;
+        document.getElementById('ggRefCopy').onclick = function(){
+          var b = this;
+          (navigator.clipboard ? navigator.clipboard.writeText(r.link) : Promise.reject()).then(function(){ b.textContent = 'Copied!'; setTimeout(function(){ b.textContent = 'Copy link'; }, 1600); }, function(){ window.prompt('Copy your link:', r.link); });
+        };
+        document.getElementById('ggRefShare').onclick = function(){
+          if (navigator.share) navigator.share({ title: 'Roll-In Shawarma', text: text, url: r.link }).catch(function(){});
+          else document.getElementById('ggRefCopy').click();
+        };
+      }, function(){});
+    }
+    try { new MutationObserver(function(){ if (document.body.classList.contains('member-mode')) ggRefCard(); }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    if (document.body.classList.contains('member-mode')) ggRefCard();
+
+    // ---------- 3. group ordering ----------
+    var GRP = null, GRP_VIEW = null, GRP_SET = null;
+    function grpDevice(){
+      var d = ''; try { d = localStorage.getItem('rlDevice') || ''; } catch (e) {}
+      if (d.length < 8) { d = (window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2)); try { localStorage.setItem('rlDevice', d); } catch (e) {} }
+      return d;
+    }
+    function grpLoad(){ try { GRP = JSON.parse(localStorage.getItem('rlGroup') || 'null'); } catch (e) { GRP = null; } }
+    function grpSave(){ try { if (GRP) localStorage.setItem('rlGroup', JSON.stringify(GRP)); else localStorage.removeItem('rlGroup'); } catch (e) {} }
+    function grpHostToken(code){ try { return (JSON.parse(localStorage.getItem('rlGroupHost') || '{}') || {})[code] || null; } catch (e) { return null; } }
+    function grpSetHostToken(code, tok){ try { var m = JSON.parse(localStorage.getItem('rlGroupHost') || '{}') || {}; m[code] = tok; localStorage.setItem('rlGroupHost', JSON.stringify(m)); } catch (e) {} }
+    function grpLink(code){ return location.origin + location.pathname + '?group=' + code + '#menu'; }
+    function grpTime(iso){ return iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : ''; }
+    function grpMoney(n){ return '$' + Number(n || 0).toFixed(2); }
+    function grpLeft(){ return GRP_VIEW ? GRP_VIEW.host_name + '’s group order' : 'Group order'; }
+
+    // a little modal used for every group screen
+    var grpBox = null;
+    function grpModal(html){
+      if (!grpBox) {
+        grpBox = document.createElement('div'); grpBox.className = 'grp-shade'; grpBox.innerHTML = '<div class="grp-modal" role="dialog" aria-modal="true" aria-label="Group order"></div>';
+        grpBox.addEventListener('click', function(e){ if (e.target === grpBox || (e.target.closest && e.target.closest('[data-grp-close]'))) grpClose(); });
+        document.body.appendChild(grpBox);
+      }
+      grpBox.firstChild.innerHTML = '<button type="button" class="grp-x" data-grp-close aria-label="Close">×</button>' + html;
+      grpBox.classList.remove('hidden'); document.body.classList.add('grp-open');
+      var f = grpBox.querySelector('input:not([readonly]), button.btn'); if (f) setTimeout(function(){ try { f.focus(); } catch (e) {} }, 60);
+      return grpBox.firstChild;
+    }
+    function grpClose(){ if (grpBox) grpBox.classList.add('hidden'); document.body.classList.remove('grp-open'); }
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && grpBox && !grpBox.classList.contains('hidden')) grpClose(); });
+
+    // the bar at the bottom while you're in a group
+    var grpBar = null;
+    function grpPaintBar(){
+      if (!GRP || !GRP_VIEW || GRP_VIEW.status === 'canceled' || GRP_VIEW.status === 'ordered') { if (grpBar) grpBar.classList.add('hidden'); document.body.classList.remove('grp-mode'); grpPaintCart(); return; }
+      if (!grpBar) {
+        grpBar = document.createElement('div'); grpBar.className = 'grp-bar'; document.body.appendChild(grpBar);
+        grpBar.addEventListener('click', function(){ grpOpenSheet(); });
+      }
+      var v = GRP_VIEW, mine = (v.people || []).filter(function(p){ return p.me; })[0];
+      grpBar.innerHTML = '<span class="grp-bar-ico" aria-hidden="true">👥</span><span class="grp-bar-t"><b>' + escHtml(v.title || grpLeft()) + '</b><small>' +
+        (v.people || []).length + ((v.people || []).length === 1 ? ' person' : ' people') + ' · ' + v.items + (v.items === 1 ? ' item' : ' items') +
+        (v.order_by ? ' · order by ' + grpTime(v.order_by) : '') + (v.status === 'locked' ? ' · closed' : '') + '</small></span>' +
+        '<span class="grp-bar-go">' + (v.is_host ? 'Manage' : mine && mine.items ? 'You’re in ✓' : 'View') + '</span>';
+      grpBar.classList.remove('hidden'); document.body.classList.add('grp-mode');
+      grpPaintCart();
+    }
+    // in a group, the cart's button sends your food to the group (until the host checks out)
+    function grpPaintCart(){
+      var b = document.getElementById('cartCheckoutBtn'); if (!b) return;
+      if (GRP && GRP_VIEW && GRP_VIEW.status === 'open' && !GRP.checkingOut) {
+        if (!b.hasAttribute('data-grp-label')) b.setAttribute('data-grp-label', b.textContent);
+        b.textContent = 'Add to group order';
+      } else if (b.hasAttribute('data-grp-label')) { b.textContent = b.getAttribute('data-grp-label'); b.removeAttribute('data-grp-label'); }
+      var s = document.getElementById('grpStartLink');
+      if (s) s.classList.toggle('hidden', !!GRP || !(GRP_SET && GRP_SET.on));
+    }
+    function grpRefresh(){
+      if (!GRP) { GRP_VIEW = null; grpPaintBar(); return Promise.resolve(null); }
+      return ggRpc('group_view', { p_code: GRP.code, p_device: grpDevice(), p_token: grpHostToken(GRP.code) }).then(function(v){
+        GRP_VIEW = v;
+        if (v.status === 'canceled' || v.status === 'ordered') { var was = v.status; GRP = null; grpSave(); grpPaintBar(); if (!GRP_QUIET) wsToast(was === 'ordered' ? 'That group order has been placed.' : 'That group order was closed.', 4000); return v; }
+        grpPaintBar(); return v;
+      }, function(er){ if (/wasn.t found/.test(ggErr(er))) { GRP = null; grpSave(); grpPaintBar(); } });
+    }
+    var GRP_QUIET = false;
+
+    function grpStart(){
+      var opts = [['', 'No deadline'], ['30', 'In 30 minutes'], ['60', 'In 1 hour'], ['120', 'In 2 hours'], ['240', 'In 4 hours']];
+      var m = grpModal('<h3>Start a group order</h3><p>Share a link. Everyone adds their own food with their name on it, and you pay for it all at once. Every dish is labeled with the person’s name.</p>' +
+        '<label class="grp-f">Your name<input id="grpHost" maxlength="40" autocomplete="given-name" placeholder="e.g. Dana"></label>' +
+        '<label class="grp-f">Group name <small>(optional)</small><input id="grpTitle" maxlength="60" placeholder="e.g. Acme Friday lunch"></label>' +
+        '<label class="grp-f">Get orders in by<select id="grpBy">' + opts.map(function(o){ return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select></label>' +
+        '<p class="grp-err" id="grpErr" role="alert"></p><button type="button" class="btn btn-dark grp-main" id="grpGo">Start and get the link</button>');
+      m.querySelector('#grpGo').onclick = function(){
+        var name = m.querySelector('#grpHost').value.trim(), by = m.querySelector('#grpBy').value, btn = this;
+        if (!name) { m.querySelector('#grpErr').textContent = 'Add your name.'; return; }
+        btn.disabled = true;
+        ggRpc('group_start', { p_host_name: name, p_device: grpDevice(), p_title: m.querySelector('#grpTitle').value.trim() || null, p_order_by: by ? new Date(Date.now() + by * 60000).toISOString() : null }).then(function(r){
+          grpSetHostToken(r.code, r.host_token);
+          GRP = { code: r.code, name: name }; grpSave();
+          // food already in your cart becomes your part of the group
+          var send = cart.length ? grpSendMine(true) : Promise.resolve();
+          return send.then(grpRefresh).then(function(){ grpShare(true); });
+        }, function(er){ btn.disabled = false; m.querySelector('#grpErr').textContent = ggErr(er); });
+      };
+    }
+    function grpShare(first){
+      var link = grpLink(GRP.code);
+      var m = grpModal('<h3>' + (first ? 'Your group is ready' : 'Invite people') + '</h3><p>Send this link to everyone. They add their food on their own phone' + (GRP_VIEW && GRP_VIEW.order_by ? ' by <b>' + grpTime(GRP_VIEW.order_by) + '</b>' : '') + '. You check out once for everyone.</p>' +
+        '<div class="grp-link"><input readonly value="' + escHtml(link) + '" aria-label="Group link"><button type="button" class="btn btn-outline" id="grpCopy">Copy</button></div>' +
+        '<button type="button" class="btn btn-dark grp-main" id="grpShareBtn">Share link</button><button type="button" class="btn btn-outline grp-main" data-grp-close>Add my own food</button>');
+      m.querySelector('#grpCopy').onclick = function(){ var b = this; (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function(){ b.textContent = 'Copied!'; }, function(){ m.querySelector('.grp-link input').select(); }); };
+      m.querySelector('#grpShareBtn').onclick = function(){ if (navigator.share) navigator.share({ title: 'Group order', text: 'Add your food to our ' + (GRP_VIEW && GRP_VIEW.title ? GRP_VIEW.title : 'Roll-In Shawarma') + ' order:', url: link }).catch(function(){}); else m.querySelector('#grpCopy').click(); };
+    }
+    function grpJoin(code){
+      ggRpc('group_view', { p_code: code, p_device: grpDevice(), p_token: grpHostToken(code) }).then(function(v){
+        if (v.status !== 'open') { wsToast(v.status === 'ordered' ? 'That group order has already been placed.' : 'That group order is closed. Ask ' + v.host_name + ' for a new link.', 5000); return; }
+        GRP_VIEW = v;
+        var me = (v.people || []).filter(function(p){ return p.me; })[0];
+        if (me || v.is_host) { GRP = { code: v.code, name: me ? me.name : v.host_name }; grpSave(); grpPaintBar(); return; }
+        var m = grpModal('<h3>Join ' + escHtml(v.host_name) + '’s group order</h3><p>' + (v.title ? '<b>' + escHtml(v.title) + '</b>. ' : '') + 'Pick your food and add it to the group. ' + escHtml(v.host_name) + ' pays for everyone' + (v.order_by ? '. Get yours in by <b>' + grpTime(v.order_by) + '</b>' : '') + '.</p>' +
+          '<label class="grp-f">Your name<input id="grpName" maxlength="40" autocomplete="given-name" placeholder="So your food has your name on it"></label><p class="grp-err" id="grpErr" role="alert"></p>' +
+          '<button type="button" class="btn btn-dark grp-main" id="grpJoinBtn">Join and pick my food</button>');
+        m.querySelector('#grpJoinBtn').onclick = function(){
+          var nm = m.querySelector('#grpName').value.trim(); if (!nm) { m.querySelector('#grpErr').textContent = 'Add your name.'; return; }
+          GRP = { code: v.code, name: nm }; grpSave(); grpPaintBar(); grpClose();
+          var menu = document.getElementById('menu'); if (menu) menu.scrollIntoView({ behavior: 'smooth' });
+          wsToast('Add your food to the cart, then tap “Add to group order”.', 5000);
+        };
+      }, function(er){ wsToast(ggErr(er), 4000); });
+    }
+    // send my cart to the group (replaces what I sent before)
+    function grpSendMine(silent){
+      var lines = cart.map(function(l){ return JSON.parse(JSON.stringify(l)); });
+      return ggRpc('group_save', { p_code: GRP.code, p_device: grpDevice(), p_name: GRP.name, p_lines: lines, p_subtotal: Math.round(cartTotal() * 100) / 100 }).then(function(v){
+        GRP_VIEW = v; cart.length = 0; saveCart(); renderCartUI(); grpPaintBar();
+        if (!silent) { if (typeof closeCartDrawer === 'function') closeCartDrawer(); wsToast(v.is_host ? 'Added to the group.' : 'You’re in! ' + v.host_name + ' will check out for everyone.', 4500); }
+        return v;
+      });
+    }
+    function grpEditMine(){
+      var mine = (GRP_VIEW.people || []).filter(function(p){ return p.me; })[0];
+      if (mine && mine.lines && mine.lines.length) {
+        mine.lines.forEach(function(l){ cart.push(l); });
+        saveCart(); renderCartUI();
+      }
+      grpClose();
+      if (typeof openCartDrawer === 'function') { openCartDrawer(); if (typeof showItemsView === 'function') showItemsView(); }
+    }
+    function grpOpenSheet(){
+      grpRefresh().then(function(v){
+        if (!v || !GRP) return;
+        var host = v.is_host, open = v.status === 'open';
+        var rows = (v.people || []).map(function(p){
+          var dishes = p.lines ? p.lines.map(function(l){ return (l.quantity > 1 ? l.quantity + '× ' : '') + l.name; }).join(', ') : '';
+          return '<li><div><b>' + escHtml(p.name) + (p.is_host ? ' <small>(host)</small>' : '') + (p.me ? ' <small>(you)</small>' : '') + '</b>' + (dishes ? '<small class="grp-d">' + escHtml(dishes) + '</small>' : '') + '</div>' +
+            '<span>' + (p.items ? p.items + (p.items === 1 ? ' item' : ' items') + (host ? ' · ' + grpMoney(p.subtotal) : '') : '<em>nothing yet</em>') + '</span></li>';
+        }).join('');
+        var mine = (v.people || []).filter(function(p){ return p.me; })[0];
+        var m = grpModal('<h3>' + escHtml(v.title || grpLeft()) + '</h3><p>' + (host ? 'You’re the host. ' : escHtml(v.host_name) + ' is paying. ') +
+          (open ? (v.order_by ? 'Orders close at <b>' + grpTime(v.order_by) + '</b>.' : 'Still open.') : 'Closed for changes.') + '</p>' +
+          '<ul class="grp-people">' + rows + '</ul>' +
+          (host ? '<div class="grp-sum"><span>' + v.items + ' items</span><b>' + grpMoney(v.subtotal) + '</b></div><p class="grp-fine">Before tax. Prices are checked again at checkout.</p>' : '') +
+          '<p class="grp-err" id="grpErr" role="alert"></p>' +
+          (host
+            ? (v.items || cart.length ? '<button type="button" class="btn btn-dark grp-main" id="grpPay">Check out for everyone</button>' : '') +
+              '<div class="grp-row"><button type="button" class="btn btn-outline" id="grpInvite">Invite people</button>' + (open ? '<button type="button" class="btn btn-outline" id="grpMine">' + (mine && mine.items ? 'Change my food' : 'Add my food') + '</button>' : '<button type="button" class="btn btn-outline" id="grpReopen">Reopen</button>') + '</div>' +
+              '<button type="button" class="grp-link-btn" id="grpCancel">Cancel this group order</button>'
+            : (open ? '<button type="button" class="btn btn-dark grp-main" id="grpMine">' + (mine && mine.items ? 'Change my food' : 'Pick my food') + '</button>' : '') +
+              '<button type="button" class="grp-link-btn" id="grpLeave">Leave this group</button>'));
+        var on = function(id, fn){ var el = m.querySelector('#' + id); if (el) el.onclick = fn; };
+        var fail = function(er){ m.querySelector('#grpErr').textContent = ggErr(er); };
+        on('grpInvite', function(){ grpShare(false); });
+        on('grpMine', function(){ if (mine && mine.items) grpEditMine(); else { grpClose(); var menu = document.getElementById('menu'); if (menu) menu.scrollIntoView({ behavior: 'smooth' }); } });
+        on('grpReopen', function(){ ggRpc('group_host', { p_code: GRP.code, p_token: grpHostToken(GRP.code), p_action: 'reopen' }).then(function(){ if (GRP.checkingOut) { cart.length = 0; saveCart(); renderCartUI(); } GRP.checkingOut = false; grpSave(); grpOpenSheet(); }, fail); });
+        on('grpCancel', function(){
+          var b = this; if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again to cancel it for everyone'; return; }
+          ggRpc('group_host', { p_code: GRP.code, p_token: grpHostToken(GRP.code), p_action: 'cancel' }).then(function(){ GRP = null; grpSave(); GRP_VIEW = null; grpPaintBar(); grpClose(); wsToast('Group order canceled.'); }, fail);
+        });
+        on('grpLeave', function(){ ggRpc('group_leave', { p_code: GRP.code, p_device: grpDevice() }).then(function(){ GRP = null; grpSave(); GRP_VIEW = null; grpPaintBar(); grpClose(); }, fail); });
+        on('grpPay', function(){
+          var b = this; b.disabled = true;
+          // anything still in the host's cart goes in first, as the host's food
+          (cart.length ? grpSendMine(true) : Promise.resolve()).then(function(){
+            return ggRpc('group_host', { p_code: GRP.code, p_token: grpHostToken(GRP.code), p_action: 'lock' });
+          }).then(function(v2){
+            GRP_VIEW = v2;
+            // everyone's food into this cart, each dish labeled with its person
+            cart.length = 0;
+            (v2.people || []).forEach(function(p){
+              (p.lines || []).forEach(function(l){
+                var x = JSON.parse(JSON.stringify(l));
+                x.note = ('For ' + p.name + (x.note ? ' \u00b7 ' + x.note : '')).slice(0, 140);
+                cart.push(x);
+              });
+            });
+            GRP.checkingOut = true; grpSave();
+            saveCart(); renderCartUI(); grpPaintBar(); grpClose();
+            if (typeof openCartDrawer === 'function') openCartDrawer();
+            setTimeout(function(){ var c = document.getElementById('cartCheckoutBtn'); if (c) c.click(); }, 120);
+          }, function(er){ b.disabled = false; fail(er); });
+        });
+      });
+    }
+    // the cart button: in a group (and not checking out yet), it sends your food to the group
+    document.addEventListener('click', function(e){
+      var b = e.target.closest && e.target.closest('#cartCheckoutBtn');
+      if (!b || !GRP || !GRP_VIEW || GRP_VIEW.status !== 'open' || GRP.checkingOut) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (!cart.length) { wsToast('Add some food first.'); return; }
+      if (giftCardCart && giftCardCart.length) { wsToast('Gift cards can’t go in a group order. Buy them on their own.', 4500); return; }
+      b.disabled = true;
+      grpSendMine(false).then(function(){ b.disabled = false; }, function(er){ b.disabled = false; wsToast(ggErr(er), 5000); grpRefresh(); });
+    }, true);
+    // after the host pays: mark the group as ordered
+    window.__grpOrdered = function(ref){
+      if (!GRP || !GRP.checkingOut) return;
+      var code = GRP.code;
+      ggRpc('group_host', { p_code: code, p_token: grpHostToken(code), p_action: 'ordered', p_ref: String(ref || '').slice(0, 40) }).then(function(){}, function(){});
+      GRP_QUIET = true; GRP = null; grpSave();
+    };
+    // "Start a group order" link under the menu title and in the cart
+    function grpEntry(){
+      var head = document.querySelector('#menu .sec-head') || document.querySelector('#menu .sec-sub');
+      if (head && !document.getElementById('grpStartLink')) {
+        var a = document.createElement('button'); a.type = 'button'; a.id = 'grpStartLink'; a.className = 'grp-start hidden';
+        a.innerHTML = '<span aria-hidden="true">👥</span> Ordering for a team? <b>Start a group order</b>';
+        a.onclick = grpStart;
+        if (head.classList.contains('sec-head')) head.appendChild(a); else head.parentNode.insertBefore(a, head.nextSibling);
+      }
+      var list = document.getElementById('cartUpsell');
+      if (list && !document.getElementById('grpCartLink')) {
+        var c = document.createElement('button'); c.type = 'button'; c.id = 'grpCartLink'; c.className = 'grp-cart-link hidden';
+        c.textContent = 'Ordering for a team? Start a group order'; c.onclick = function(){ if (typeof closeCartDrawer === 'function') closeCartDrawer(); grpStart(); };
+        list.parentNode.insertBefore(c, list.nextSibling);
+      }
+    }
+    function grpPaintEntry(){
+      var on = !!(GRP_SET && GRP_SET.on) && !GRP;
+      var a = document.getElementById('grpStartLink'), c = document.getElementById('grpCartLink');
+      if (a) a.classList.toggle('hidden', !on); if (c) c.classList.toggle('hidden', !on);
+    }
+    grpEntry(); grpLoad();
+    ggRpc('group_settings_public').then(function(s){
+      GRP_SET = s || null; grpPaintEntry();
+      var code = (location.search.match(/[?&]group=([A-Za-z0-9]{6})/) || [])[1];
+      if (code) {
+        try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])group=[^&#]*&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (e) {}
+        if (!GRP || GRP.code !== code.toUpperCase()) grpJoin(code.toUpperCase()); else grpRefresh();
+      } else if (GRP) grpRefresh();
+    }, function(){});
+    var grpPaintBar0 = grpPaintBar; grpPaintBar = function(){ grpPaintBar0(); grpPaintEntry(); };
+    setInterval(function(){ if (GRP && !document.hidden) grpRefresh(); }, 30000);
+
   })();
 
   // ---- Accordion toggle for static sections (catering, etc.) --
@@ -9682,6 +10009,76 @@ html, body{ max-width:100%; overscroll-behavior-x:none; }
   .ws-sheet{ max-height:85vh; max-height:min(92svh, calc(100svh - 56px - env(safe-area-inset-top, 0px))); transition:transform .2s ease; }
 }
 @media (min-width:720px){ .ws-grab{ display:none; } }
+</style>
+<style id="guestGrowthCss">/* Guest growth (guest-growth.sql): referral note + card, group ordering. */
+.gg-ref-note{ position:fixed; z-index:170; left:50%; top:calc(env(safe-area-inset-top, 0px) + 12px); transform:translate(-50%, -140%); width:min(560px, calc(100% - 24px));
+  display:flex; align-items:center; gap:12px; padding:12px 12px 12px 16px; border-radius:16px; background:#2A1F16; color:#FBF6EC; box-shadow:0 14px 40px rgba(0,0,0,.25);
+  font-size:14.5px; line-height:1.4; transition:transform .35s cubic-bezier(.2,.8,.2,1); }
+.gg-ref-note.on{ transform:translate(-50%, 0); }
+.gg-ref-note b{ color:#FFD27A; }
+.gg-ref-ico{ font-size:22px; }
+.gg-ref-note button{ margin-left:auto; flex:none; width:36px; height:36px; border:0; border-radius:50%; background:rgba(255,255,255,.1); color:#fff; font-size:20px; cursor:pointer; }
+
+.gg-ref{ margin:18px 0; padding:18px; border-radius:18px; background:#FFF6E3; border:1px solid #F0D9A8; text-align:left; }
+.gg-ref-top b{ display:block; font-size:18px; color:#2A1F16; }
+.gg-ref-top span{ display:block; margin-top:4px; font-size:14px; color:#6B5F52; line-height:1.45; }
+.gg-ref-code{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin:14px 0 12px; padding:10px 14px; border:2px dashed #E3C17A; border-radius:12px; background:#fff; }
+.gg-ref-code span{ font-size:12.5px; color:#6B5F52; }
+.gg-ref-code b{ font-family:'Courier New', monospace; font-size:22px; letter-spacing:2px; color:#2A1F16; }
+.gg-ref-btns{ display:flex; gap:10px; flex-wrap:wrap; }
+.gg-ref-btns .btn{ flex:1 1 140px; justify-content:center; }
+.gg-ref-stat{ margin-top:10px; font-size:13px; color:#6B5F52; }
+
+/* group ordering */
+.grp-start{ display:inline-flex; align-items:center; gap:8px; margin:14px auto 0; padding:10px 16px; border:1px solid #E6DCCB; border-radius:999px; background:#fff; color:#2A1F16; font:inherit; font-size:14.5px; cursor:pointer; }
+#menu .grp-start{ display:flex; width:fit-content; margin:14px 0 0; }
+.grp-start.hidden, .grp-cart-link.hidden{ display:none !important; }
+.grp-start b{ color:#C8372D; }
+.grp-cart-link{ display:block; width:100%; margin:4px 0 0; padding:10px; border:0; background:none; color:#6B5F52; font:inherit; font-size:13.5px; text-decoration:underline; cursor:pointer; }
+.grp-bar{ position:fixed; z-index:155; left:16px; bottom:calc(16px + var(--safe-b, 0px)); max-width:380px; display:flex; align-items:center; gap:12px; padding:10px 12px 10px 14px;
+  border-radius:16px; background:#2A1F16; color:#FBF6EC; box-shadow:0 12px 30px rgba(0,0,0,.22); cursor:pointer; }
+.grp-bar.hidden{ display:none; }
+.grp-bar-ico{ font-size:22px; }
+.grp-bar-t{ min-width:0; display:flex; flex-direction:column; }
+.grp-bar-t b{ font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.grp-bar-t small{ font-size:12.5px; color:#D9CFBF; }
+.grp-bar-go{ margin-left:auto; flex:none; padding:8px 12px; border-radius:999px; background:#FFD27A; color:#2A1F16; font-weight:700; font-size:13px; }
+@media (max-width:760px){
+  .grp-bar{ left:12px; right:12px; max-width:none; bottom:calc(var(--tabbar-h, 0px) + var(--safe-b, 0px) + 78px); }
+}
+.grp-shade{ position:fixed; inset:0; z-index:300; background:rgba(20,16,12,.5); display:grid; place-items:center; padding:16px; }
+.grp-shade.hidden{ display:none; }
+.grp-modal{ position:relative; width:100%; max-width:440px; max-height:calc(100vh - 32px); overflow-y:auto; background:#fff; border-radius:22px; padding:26px 22px 22px; box-shadow:0 24px 70px rgba(0,0,0,.3); color:#2A1F16; line-height:1.45; }
+.grp-modal h3{ margin:0 40px 6px 0; font-size:21px; }
+.grp-modal p{ margin:0 0 14px; color:#6B5F52; font-size:14.5px; }
+.grp-x{ position:absolute; top:10px; right:10px; width:40px; height:40px; border:0; border-radius:50%; background:#F4EEE3; font-size:22px; cursor:pointer; color:#2A1F16; }
+.grp-f{ display:block; margin:0 0 12px; font-size:13.5px; font-weight:600; }
+.grp-f small{ font-weight:400; color:#8B7E6E; }
+.grp-f input, .grp-f select{ display:block; width:100%; box-sizing:border-box; margin-top:5px; padding:12px; font:inherit; font-size:16px; border:1px solid #D9CFBF; border-radius:12px; background:#fff; color:#2A1F16; }
+.grp-main{ display:flex; width:100%; justify-content:center; margin-top:10px; min-height:48px; }
+.grp-row{ display:flex; gap:10px; margin-top:10px; }
+.grp-row .btn{ flex:1; justify-content:center; min-height:46px; }
+.grp-err{ color:#B3261E !important; font-weight:600; min-height:0; margin:0 !important; }
+.grp-err:not(:empty){ margin:4px 0 6px !important; }
+.grp-link{ display:flex; gap:8px; }
+.grp-link input{ flex:1; min-width:0; padding:12px; font:inherit; font-size:14px; border:1px solid #D9CFBF; border-radius:12px; background:#FBF7F1; color:#2A1F16; }
+.grp-people{ list-style:none; margin:0 0 10px; padding:0; border-top:1px solid #EFE7DC; }
+.grp-people li{ display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid #EFE7DC; font-size:14.5px; }
+.grp-people li > div{ min-width:0; }
+.grp-people small{ color:#8B7E6E; font-weight:400; }
+.grp-people .grp-d{ display:block; margin-top:2px; font-size:13px; color:#6B5F52; }
+.grp-people li > span{ flex:none; color:#6B5F52; font-size:13.5px; text-align:right; }
+.grp-sum{ display:flex; justify-content:space-between; font-size:16px; padding:4px 0 0; }
+.grp-fine{ font-size:12.5px !important; margin:2px 0 8px !important; }
+.grp-link-btn{ display:block; margin:14px auto 0; border:0; background:none; color:#8B7E6E; font:inherit; font-size:13.5px; text-decoration:underline; cursor:pointer; }
+body.grp-open{ overflow:hidden; }
+/* outline buttons used here */
+.gg-ref .btn-outline, .grp-modal .btn-outline{ background:#fff; color:#2A1F16; border:1.5px solid #D9CFBF; border-radius:999px; }
+.gg-ref .btn-outline:hover, .grp-modal .btn-outline:hover{ border-color:#2A1F16; }
+/* "Goes great with" suggestion (no photo) */
+.cart-upsell.ups-pair .ups-meal-tag{ color:#C8372D; }
+.cart-upsell.ups-pair .ups-meal-sub{ color:#6B5F52; }
+.cart-upsell.ups-pair .ups-meal-head b{ color:#2A1F16; }
 </style>
 <style id="truckIn">/* =====================================================================
    THE TRUCK ROLLS IN (Nov 30). Sits right before "Come find the truck".
