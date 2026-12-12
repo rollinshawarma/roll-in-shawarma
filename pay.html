@@ -157,13 +157,13 @@
   // WEB = a website order part-paid with a gift card (the rest is paid here).
   var WEB = /^Online\d{3,6}$/.test(REF);
   if (WEB) {
-    $('lead').textContent = 'Your gift card is covering part of this order. Pay the rest here.';
+    $('lead').textContent = 'Here\u2019s your online order. Pay below with Apple Pay, Google Pay or card.';
     $('doneText').textContent = 'Your order is on its way to the kitchen. We\u2019ll email your receipt.';
-    $('goneText').textContent = 'Your gift card wasn\u2019t charged. Please start your order again on our website.';
+    $('goneText').textContent = 'Nothing was charged. Please start your order again on our website.';
     var bs = document.querySelector('.brand small'); if (bs) bs.textContent = 'Online order';
   }
   if (!/^(Kiosk|Online)\d{3,6}$/.test(REF) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(T)) {
-    gone('This link isn’t complete', 'Please scan the code on the kiosk screen again.');
+    gone('This link isn’t complete', 'Please scan the code on the screen again.');
     return;
   }
   $('refBadge').textContent = 'Order ' + REF.replace(/^(Kiosk|Online)/, '#');
@@ -202,7 +202,8 @@
     line('Total', money(o.total), 'total');
     if (b.giftPay > 0) { line('Gift card' + (b.giftPayLast4 ? ' ending ' + b.giftPayLast4 : ''), '\u2212' + money(b.giftPay), 'save'); line('Left to pay', money(b.due), 'total'); }
     if (!WEB && o.firstName && o.firstName !== 'Kiosk') $('lead').textContent = 'Hi ' + o.firstName + ', here’s your order from the kiosk.';
-    if (WEB && o.firstName) $('lead').textContent = 'Hi ' + o.firstName + ', your gift card covers ' + money(b.giftPay) + '. Pay the rest here.';
+    if (WEB && b.giftPay > 0) $('lead').textContent = (o.firstName ? 'Hi ' + o.firstName + ', your' : 'Your') + ' gift card covers ' + money(b.giftPay) + '. Pay the rest here.';
+    else if (WEB && o.firstName) $('lead').textContent = 'Hi ' + o.firstName + ', here\u2019s your online order. Pay below.';
     $('payBtn').textContent = 'Pay ' + money(b.giftPay > 0 ? b.due : o.total);
   }
 
@@ -213,7 +214,7 @@
     pollTimer = setTimeout(function(){
       fetchOrder().then(function(r){
         if (r.ok && r.d && r.d.status === 'paid') return paid();
-        if (r.ok && r.d && r.d.status === 'cancelled') { stopPoll(); return gone('This order was cancelled', 'Please start a new order on the kiosk, or pay at the window.'); }
+        if (r.ok && r.d && r.d.status === 'cancelled') { stopPoll(); return gone('This order was cancelled', WEB ? 'Nothing was charged. Please start your order again on our website.' : 'Please start a new order on the kiosk, or pay at the window.'); }
         poll();
       }).catch(poll);
     }, 6000);
@@ -272,7 +273,7 @@
       console.error('Payment setup failed:', err);
       $('cardBox').classList.add('hidden');
       $('payBtn').classList.add('hidden');
-      if (!apple && !google) msg('We couldn’t load the payment form. Please refresh this page, or pay with cash at the kiosk.');
+      if (!apple && !google) msg(WEB ? 'We couldn’t load the payment form. Please refresh this page.' : 'We couldn’t load the payment form. Please refresh this page, or pay with cash at the kiosk.');
     });
   }
 
@@ -292,7 +293,7 @@
       })
       .catch(function(){
         busy(false);
-        msg('We couldn’t reach the payment system. Check the kiosk screen: if it doesn’t show your order confirmed, try again.');
+        msg(WEB ? 'We couldn’t reach the payment system. If your order doesn’t show as paid in a moment, try again.' : 'We couldn’t reach the payment system. Check the kiosk screen: if it doesn’t show your order confirmed, try again.');
       });
   }
 
@@ -349,11 +350,11 @@
   // ---- Start ----
   fetchOrder().then(function(r){
     if (!r.ok || !r.d) {
-      return gone(r.status === 404 ? 'We couldn’t find this order' : 'Something went wrong', r.status === 404 ? 'Please scan the code on the kiosk screen again.' : 'Please refresh this page, or pay with cash at the kiosk.');
+      return gone(r.status === 404 ? 'We couldn’t find this order' : 'Something went wrong', r.status === 404 ? (WEB ? 'Please scan the code on the screen again.' : 'Please scan the code on the kiosk screen again.') : (WEB ? 'Please refresh this page.' : 'Please refresh this page, or pay with cash at the kiosk.'));
     }
     order = r.d;
     if (order.status === 'paid') return paid();
-    if (order.status !== 'pending') return WEB ? gone('This order timed out', 'Your gift card wasn\u2019t charged. Please start your order again on our website.') : gone('This order was cancelled', 'Please start a new order on the kiosk, or pay at the window.');
+    if (order.status !== 'pending') return WEB ? gone('This order timed out', 'Nothing was charged. Please start your order again on our website.') : gone('This order was cancelled', 'Please start a new order on the kiosk, or pay at the window.');
     var bd = order.breakdown || {};
     total = bd.giftPay > 0 ? Number(bd.due) || 0 : (Number(order.total) || 0);
     render(order);
