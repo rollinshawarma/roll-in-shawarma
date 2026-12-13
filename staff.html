@@ -4443,6 +4443,42 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 .fc-set label{ font-size:13.5px; }
 .fc-set input{ width:64px; }
 @media (max-width:760px){ .fc-strip{ grid-template-columns:repeat(7, 84px); } }
+
+/* Order by text (30-text-orders.js) */
+.tx-row{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--line); }
+.tx-row b{ display:block; } .tx-row small{ color:var(--ds-text-3); font-size:13px; }
+.tx-stats{ margin:10px 0; }
+.tx-setup{ border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin:8px 0 14px; }
+.tx-setup summary{ cursor:pointer; font-weight:600; }
+.tx-setup ol{ margin:10px 0 4px; padding-left:20px; font-size:14px; line-height:1.55; }
+.tx-hook{ display:flex; gap:8px; align-items:center; margin:6px 0; flex-wrap:wrap; }
+.tx-hook code{ font-size:12.5px; background:var(--ds-subtle); padding:6px 8px; border-radius:8px; word-break:break-all; }
+.tx-h{ margin:14px 0 6px; font-size:15px; }
+.tx-list{ list-style:none; margin:0; padding:0; }
+.tx-list > li{ border-top:1px solid var(--line); }
+.tx-th{ all:unset; box-sizing:border-box; width:100%; display:flex; justify-content:space-between; gap:12px; padding:11px 4px; cursor:pointer; }
+.tx-th:focus-visible{ box-shadow:var(--ds-ring); border-radius:8px; }
+.tx-th b{ margin-right:6px; } .tx-th i{ font-style:normal; margin-right:4px; }
+.tx-th small{ display:block; color:var(--ds-text-2); font-size:13.5px; margin-top:3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:52ch; }
+.tx-th.flag{ background:var(--ds-amber-bg); border-radius:10px; padding-left:10px; padding-right:10px; }
+.tx-th.on{ background:var(--ds-subtle); border-radius:10px; }
+.tx-when{ font-size:12.5px; color:var(--ds-text-3); white-space:nowrap; }
+.tx-view{ padding:6px 4px 14px; }
+.tx-msgs{ display:flex; flex-direction:column; gap:6px; max-height:360px; overflow-y:auto; padding:8px; background:var(--ds-subtle); border-radius:12px; }
+.tx-m{ max-width:78%; }
+.tx-m p{ margin:0; padding:8px 12px; border-radius:16px; font-size:14.5px; line-height:1.4; white-space:pre-wrap; word-break:break-word; }
+.tx-m small{ display:block; font-size:11.5px; color:var(--ds-text-3); margin:2px 8px 0; }
+.tx-m.in{ align-self:flex-start; } .tx-m.in p{ background:var(--panel); border:1px solid var(--line); }
+.tx-m.out{ align-self:flex-end; text-align:right; } .tx-m.out p{ background:var(--ds-accent); color:#fff; text-align:left; }
+.tx-card .tx-reply{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-top:10px; align-items:end; }
+.tx-card .tx-reply button{ width:auto; margin:0; padding:0 18px; min-height:44px; }
+.tx-card .tx-act button{ width:auto; }
+.tx-card .tx-reply textarea{ width:100%; box-sizing:border-box; min-height:44px; font:inherit; font-size:15px; padding:9px 11px; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ds-text); resize:vertical; min-width:0; }
+.tx-act{ margin-top:8px; }
+
+.al-news-form{ grid-template-columns:repeat(2, minmax(0,1fr)); }
+.al-news-form input{ width:100%; min-width:0; box-sizing:border-box; }
+@media (max-width:640px){ .al-news-form{ grid-template-columns:minmax(0,1fr); } .tx-m{ max-width:88%; } .tx-th small{ max-width:none; white-space:normal; } }
 </style>
 </head>
 <body>
@@ -6651,6 +6687,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     <div class="card"><h3>What it says</h3><div id="alWords"></div></div>
     <div class="card"><h3>Send a push to everyone who said yes to news</h3><div id="alNews"></div></div>
     <div class="card"><h3>Latest</h3><div id="alRecent"></div></div>
+    <!-- Order by text (sms-order.sql, 30-text-orders.js) -->
+    <div class="card tx-card" id="txCard"><h3>Order by text</h3><div id="txBody"><p class="hint">Loading…</p></div></div>
   </div>
 
   <div class="tab-panel hidden" id="panelSalesreport">
@@ -8438,7 +8476,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         if (window.trkInit) window.trkInit(isAdmin); // trucks.sql
         if (window.spotInit) window.spotInit();      // neighbor-spotlight.sql
         if (window.ggInit) window.ggInit(isAdmin);
-        if (window.alInit) window.alInit();          // order-alerts.sql (push + text when ready)   // guest-growth.sql (refer a friend, add-ons, group orders)
+        if (window.alInit) window.alInit(); if (window.txInit) window.txInit();          // order-alerts.sql (push + text when ready)   // guest-growth.sql (refer a friend, add-ons, group orders)
         document.querySelector('.nav-link[data-tab="community"]').addEventListener('click', cmLoad);
         if (location.hash === '#community') setTimeout(function(){ showTab('community'); cmLoad(); }, 0);
         if (location.hash === '#nextdoor') setTimeout(function(){ showTab('nextdoor'); loadDoor(); }, 0);
@@ -23340,7 +23378,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       '<div class="gg-row"><div><b>Text message</b><small>' + (ST && ST.error ? e(ST.error) : tw ? 'Twilio is set up' + (ST.from ? ' (' + e(ST.from) + ')' : '') + '. Up to ' + s.sms_daily_cap + ' texts a day.' : 'Twilio isn’t set up yet. Add the secrets TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM in Supabase, then turn this on.') + '</small></div>' + sw(s.sms_on, 'data-al="sms_on"', 'Text messages', !tw && !s.sms_on) + '</div>' +
       '<div class="gg-row"><div><b>Try it</b><small>Sends a test to this device, or to a phone number.</small></div><div class="al-try"><button type="button" class="btn-ghost btn-small" id="alTestPush">Test notification here</button>' +
       (tw ? '<input id="alTestPhone" class="gg-search" style="width:150px;margin:0" placeholder="Phone" inputmode="tel"><button type="button" class="btn-ghost btn-small" id="alTestSms">Test text</button>' : '') + '</div></div>';
-    $('alWords').innerHTML = '<div class="gg-form" style="grid-template-columns:1fr 1fr;">' +
+    $('alWords').innerHTML = '<div class="gg-form al-news-form">' +
       '<label>Notification title<input id="alPT" maxlength="60" value="' + e(s.push_title) + '"></label>' +
       '<label>Notification text<input id="alPB" maxlength="160" value="' + e(s.push_body) + '"></label>' +
       '<label style="grid-column:1/-1">Text message<textarea id="alST" rows="3" maxlength="300" style="font:inherit;font-size:15px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ds-text);">' + e(s.sms_text) + '</textarea></label>' +
@@ -23828,6 +23866,78 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
   };
   if (window.__ivPending) window.ivInit();
+})();
+</script>
+<script id="tx-js">/* Order by text (sms-order.sql): settings, conversations, staff replies. On the Order alerts page. */
+(function(){
+  var TZ = 'America/New_York', HOOK = 'https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/sms-order';
+  function $(id){ return document.getElementById(id); }
+  function e(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function rpc(fn, args){ return sb.rpc(fn, args || {}).then(function(r){ if (r.error) throw new Error(/does not exist|schema cache|could not find/i.test(r.error.message) ? 'Run sms-order.sql in Supabase → SQL Editor to turn this on.' : r.error.message); return r.data; }); }
+  function when(d){ return d ? new Date(d).toLocaleString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; }
+  function msg(t, k){ if (typeof showMsg === 'function') showMsg('alMsg', t, k || 'ok'); }
+  function sw(on, attr, label){ return '<button type="button" class="switch" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" ' + attr + ' aria-label="' + e(label) + '"></button>'; }
+  var T = { d: null, open: null, view: null };
+  function load(){ return rpc('sms_admin').then(function(d){ T.d = d; paint(); }, function(er){ $('txBody').innerHTML = '<p class="hint">' + e(er.message) + '</p>'; }); }
+  function paint(){
+    var d = T.d, s = d.settings || {}, t = d.today || {};
+    var h = '<p class="hint" style="margin-top:0">Guests text the truck’s number (“2 chicken shawarma”). The AI answers from your live menu and hours, reads the order back, and sends a pay link to your own pay page. Questions like “where are you today?” get answered too. Anything it can’t handle is flagged here for you.</p>';
+    h += '<div class="tx-row"><div><b>Order by text</b><small>' + (s.is_on ? 'On' : 'Off') + '</small></div>' + sw(s.is_on, 'data-tx="is_on"', 'Order by text') + '</div>';
+    h += '<div class="tx-row"><div><b>AI answers</b><small>' + (s.ai_on ? 'The AI replies right away' : 'Off: you answer every text yourself') + '</small></div>' + sw(s.ai_on, 'data-tx="ai_on"', 'AI answers') + '</div>';
+    h += '<p class="hint tx-stats">Today: ' + (t.texts_in || 0) + ' texts in · ' + (t.ai_answers || 0) + ' AI answers (limit ' + s.daily_ai_cap + ') · ' + (d.orders_week || 0) + ' paid text orders this week.</p>';
+    h += '<details class="tx-setup"><summary>Twilio setup (one time)</summary><ol><li>In Twilio → Phone Numbers → your number → Messaging, set <b>A message comes in</b> to Webhook, HTTP POST:<div class="tx-hook"><code id="txHook">' + e(HOOK) + '</code><button type="button" class="btn-ghost btn-small" id="txCopy">Copy</button></div></li><li>Deploy the <b>sms-order</b> function with Verify JWT off. It uses the Twilio and AI keys you already added.</li><li>Text the number from your phone to try it, then switch Order by text on.</li></ol></details>';
+    var th = d.threads || [];
+    h += '<h4 class="tx-h">Conversations</h4>';
+    if (!th.length) h += '<p class="gg-empty">No texts in the last 14 days.</p>';
+    else h += '<ul class="tx-list">' + th.map(function(x){
+      return '<li><button type="button" class="tx-th' + (x.flagged ? ' flag' : '') + (T.open === x.phone ? ' on' : '') + '" data-th="' + e(x.phone) + '"><span><b>' + e(x.name || ('•••' + x.last4)) + '</b>' + (x.flagged ? '<i class="gg-pill bad">Needs you</i>' : '') + (x.opted_out ? '<i class="gg-pill">Stopped</i>' : '') + (x.last_order_ref ? '<i class="gg-pill ok">' + e(x.last_order_ref) + '</i>' : '') + '<small>' + e(x.last || '') + '</small></span><span class="tx-when">' + e(when(x.last_at)) + '</span></button>' +
+        (T.open === x.phone ? viewHtml() : '') + '</li>';
+    }).join('') + '</ul>';
+    $('txBody').innerHTML = h;
+    var log = document.querySelector('.tx-msgs'); if (log) log.scrollTop = log.scrollHeight;
+  }
+  function viewHtml(){
+    var v = T.view; if (!v) return '<div class="tx-view"><p class="hint">Loading…</p></div>';
+    var t = v.thread || {};
+    var h = '<div class="tx-view"><div class="tx-msgs">' + (v.messages || []).map(function(m){
+      return '<div class="tx-m ' + m.dir + '"><p>' + e(m.body) + '</p><small>' + e(when(m.at)) + (m.dir === 'out' ? (m.ai ? ' · AI' : m.by ? ' · ' + e(m.by) : '') : '') + '</small></div>'; }).join('') + '</div>';
+    if (t.cart && t.cart.length) h += '<p class="hint">In their order so far: ' + t.cart.map(function(l){ return l.qty + '× ' + e(l.name); }).join(', ') + '</p>';
+    if (t.opted_out) h += '<p class="hint">They replied STOP, so we can’t text them.</p>';
+    else h += '<div class="tx-reply"><textarea id="txText" rows="2" maxlength="600" placeholder="Type a reply… (sent from the truck’s number)"></textarea><button type="button" class="btn-primary btn-small" id="txSend">Send</button></div>';
+    h += '<div class="tx-act">' + (t.flagged ? '<button type="button" class="btn-ghost btn-small" data-unflag="1">Mark handled (AI answers again)</button>' : '<button type="button" class="btn-ghost btn-small" data-flagme="1">I’ll take this one (AI stops)</button>') + '</div></div>';
+    return h;
+  }
+  function open(phone){
+    if (T.open === phone) { T.open = null; T.view = null; paint(); return; }
+    T.open = phone; T.view = null; paint();
+    rpc('sms_thread_view', { p_phone: phone }).then(function(v){ T.view = v; paint(); }, function(er){ msg(er.message, 'error'); });
+  }
+  function send(btn){
+    var txt = ($('txText').value || '').trim(); if (!txt) return;
+    btn.disabled = true; btn.textContent = 'Sending…';
+    sb.auth.getSession().then(function(s){
+      var tok = s && s.data && s.data.session ? s.data.session.access_token : '';
+      return fetch(HOOK, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ phone: T.open, body: txt }) })
+        .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ if (!r.ok) throw new Error(d.error || (r.status === 404 ? 'Deploy the sms-order function first.' : 'Couldn’t send.')); return d; }); });
+    }).then(function(){ msg('Sent.'); return rpc('sms_thread_view', { p_phone: T.open }).then(function(v){ T.view = v; return load(); }); }, function(er){ msg(er.message, 'error'); btn.disabled = false; btn.textContent = 'Send'; });
+  }
+  function wire(){
+    $('txBody').addEventListener('click', function(ev){
+      var t = ev.target, b;
+      if ((b = t.closest('[data-tx]'))) { var k = b.getAttribute('data-tx'), p = {}; p[k] = b.getAttribute('aria-checked') !== 'true'; rpc('sms_settings_save', { p: p }).then(function(d){ T.d = d; paint(); msg(k === 'is_on' ? (p[k] ? 'Order by text is on.' : 'Order by text is off.') : (p[k] ? 'AI answers are on.' : 'AI answers are off.')); }, function(er){ msg(er.message, 'error'); }); return; }
+      if ((b = t.closest('[data-th]'))) { open(b.getAttribute('data-th')); return; }
+      if (t.id === 'txSend') { send(t); return; }
+      if (t.id === 'txCopy') { try { navigator.clipboard.writeText(HOOK).then(function(){ msg('Copied.'); }, function(){}); } catch (er) {} return; }
+      if (t.closest('[data-unflag]') || t.closest('[data-flagme]')) { rpc('sms_flag', { p_phone: T.open, p_flag: !!t.closest('[data-flagme]') }).then(function(d){ T.d = d; return rpc('sms_thread_view', { p_phone: T.open }); }).then(function(v){ T.view = v; paint(); }, function(er){ msg(er.message, 'error'); }); }
+    });
+  }
+  window.txInit = function(){
+    if (window.txInit.done) return; window.txInit.done = true;
+    if (!$('txBody')) return;
+    wire();
+    var pn = $('panelAlerts'), was = false;
+    try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
+  };
 })();
 </script>
 <script id="rollin-ux">/* Staff portal UX pass (Dec 1).
