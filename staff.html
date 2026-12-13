@@ -4418,6 +4418,31 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
   .iv-rc-low td{ background:none; }
 }
 @media (max-width:760px){ .iv-rc-table tr.iv-rc-skip td:nth-child(n+3){ display:none; } }
+
+/* Forecast tab */
+.fc-top{ justify-content:space-between; align-items:center; }
+.fc-strip{ display:grid; grid-template-columns:repeat(7, minmax(84px, 1fr)); gap:8px; overflow-x:auto; padding:2px 2px 10px; margin-bottom:6px; }
+.fc-day{ font:inherit; display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 6px; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--ds-text); cursor:pointer; position:relative; }
+.fc-day small{ font-size:12.5px; color:var(--ds-text-2); font-weight:600; }
+.fc-day b{ font-size:24px; line-height:1.1; font-variant-numeric:tabular-nums; }
+.fc-day span{ font-size:11.5px; color:var(--ds-text-3); }
+.fc-day .fc-wx{ font-size:12.5px; color:var(--ds-text-2); margin-top:2px; }
+.fc-day.on{ border:2px solid var(--ds-accent); background:var(--ds-accent-soft); }
+.fc-day.closed b{ font-size:15px; color:var(--ds-text-3); padding:6px 0; }
+.fc-day:focus-visible{ box-shadow:var(--ds-ring); }
+.fc-ev{ font-style:normal; font-size:11px; font-weight:700; background:var(--ds-amber-bg); color:var(--ds-amber-ink); border-radius:999px; padding:1px 7px; margin-top:3px; }
+.fc-big{ font-size:19px; margin:4px 0 6px; }
+.fc-big b{ font-size:26px; }
+.fc-big span{ color:var(--ds-text-2); font-size:15px; }
+.fc-why{ margin:0 0 12px; }
+.fc-adj{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13.5px; color:var(--ds-text-2); }
+.fc-adj span{ margin-right:4px; }
+.fc-adj button{ font:inherit; font-size:13px; padding:6px 11px; border-radius:999px; border:1px solid var(--line); background:var(--panel); color:var(--ds-text); cursor:pointer; }
+.fc-adj button.on{ border-color:var(--ds-accent); background:var(--ds-accent-soft); font-weight:700; }
+.fc-staff{ font-size:15.5px; margin:0; }
+.fc-set label{ font-size:13.5px; }
+.fc-set input{ width:64px; }
+@media (max-width:760px){ .fc-strip{ grid-template-columns:repeat(7, 84px); } }
 </style>
 </head>
 <body>
@@ -20759,7 +20784,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var based = d.based_on || [];
     $('prSub').textContent = 'Prep for ' + dayName(d.day, { weekday: 'long', month: 'short', day: 'numeric' }) + '. ' +
       (based.length ? 'Based on the last ' + (based.length === 1 ? dayName(based[0], { weekday: 'long' }) : based.length + ' ' + dayName(d.day, { weekday: 'long' }) + 's') + (d.orders_usual ? ', about ' + d.orders_usual + ' order' + (d.orders_usual == 1 ? '' : 's') : '') + '.' : 'No sales on this weekday yet, so these are the minimums.') +
-      (d.adjust_pct ? ' Adjusted ' + (d.adjust_pct > 0 ? '+' : '') + d.adjust_pct + '%' + (d.day_note ? ' (' + d.day_note + ')' : '') + '.' : '');
+      (d.adjust_pct ? ' Adjusted ' + (d.adjust_pct > 0 ? '+' : '') + d.adjust_pct + '%' + (d.day_note ? ' (' + d.day_note + ')' : '') + '.' : '') +
+      // forecast.sql: amounts follow the forecast
+      (d.forecast && d.forecast.orders != null ? ' Forecast: about ' + d.forecast.orders + ' orders' + (d.forecast.weather === 'rain' ? ', rain likely' : d.forecast.weather === 'cold' ? ', cold' : '') + (d.forecast.event ? ', ' + d.forecast.event : '') + (Number(d.forecast.factor) !== 1 ? ', so amounts are ' + (d.forecast.factor > 1 ? '+' : '−') + Math.abs(Math.round((d.forecast.factor - 1) * 100)) + '%' : '') + '.' : '');
     var adj = $('prAdjust'); adj.classList.toggle('hidden', !d.mgr);
     if (d.mgr) adj.innerHTML = '<span>Busier or quieter than usual?</span>' + [-30, -15, 0, 15, 30, 50].map(function(p){
       return '<button type="button" data-adj="' + p + '" class="' + ((d.adjust_pct || 0) === p ? 'on' : '') + '">' + (p === 0 ? 'Usual' : (p > 0 ? '+' : '−') + Math.abs(p) + '%') + '</button>'; }).join('');
@@ -23385,9 +23412,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   var CATS = ['Protein', 'Produce', 'Bread', 'Sauce', 'Dry', 'Drinks', 'Packaging', 'Food'];
   var UNITS = ['lb', 'oz', 'each', 'gal', 'qt', 'kg', 'g', 'L', 'case'];
   var REASONS = [['spoiled', 'Spoiled'], ['expired', 'Past its date'], ['dropped', 'Dropped'], ['overcooked', 'Burnt / overcooked'], ['staff meal', 'Staff meal'], ['other', 'Other']];
-  var IV = { tab: null, mgr: false, sheet: null, ov: null, from: null, to: null, dish: null, draft: null, item: null, rc: null };
+  var IV = { tab: null, mgr: false, sheet: null, ov: null, from: null, to: null, dish: null, draft: null, item: null, rc: null, fc: null, fcDay: null, fcBusy: false };
 
-  function tabs(){ return IV.mgr ? [['cost', 'Food cost'], ['count', 'Count'], ['items', 'Items & prices'], ['log', 'Buys & waste']] : [['count', 'Count'], ['log', 'Log waste']]; }
+  function tabs(){ return IV.mgr ? [['forecast', 'Forecast'], ['cost', 'Food cost'], ['count', 'Count'], ['items', 'Items & prices'], ['log', 'Buys & waste']] : [['count', 'Count'], ['log', 'Log waste']]; }
   function paintTabs(){
     $('ivTabs').innerHTML = tabs().map(function(t){ return '<button type="button" role="tab" aria-selected="' + (t[0] === IV.tab) + '" class="' + (t[0] === IV.tab ? 'on' : '') + '" data-ivtab="' + t[0] + '">' + t[1] + '</button>'; }).join('');
   }
@@ -23397,9 +23424,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function load(){
     var jobs = [rpc('inv_count_sheet').then(function(d){ IV.sheet = d; IV.mgr = !!d.mgr; })];
     return Promise.all(jobs).then(function(){
-      if (!IV.tab) IV.tab = IV.mgr ? 'cost' : 'count';
+      if (!IV.tab) IV.tab = IV.mgr ? 'forecast' : 'count';
       $('ivLead').textContent = IV.mgr ? 'Count what’s on the truck, log what you buy and throw away, and see what each dish costs to make.' : 'Count what’s on the truck and log anything thrown away. It keeps the food cost numbers honest.';
       paintTabs();
+      if (IV.mgr) loadFc(null);
       return IV.mgr ? loadOv() : paint();
     }).catch(function(er){ $('ivBody').innerHTML = '<p class="hint">' + e(er.message) + '</p>'; });
   }
@@ -23410,11 +23438,76 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function paint(){
     paintTabs();
     var h = '';
-    if (IV.tab === 'cost') h = paintCost();
+    if (IV.tab === 'forecast') h = paintForecast();
+    else if (IV.tab === 'cost') h = paintCost();
     else if (IV.tab === 'count') h = paintCount();
     else if (IV.tab === 'items') h = paintItems();
     else h = paintLog();
     $('ivBody').innerHTML = h;
+  }
+
+  // ---------- Forecast (forecast.sql) ----------
+  function dayLong(ds){ return new Date(ds + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'short', day: 'numeric' }); }
+  function dayShort(ds){ return new Date(ds + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short' }); }
+  function wxIcon(w, kind){ if (!w) return ''; var c = Number(w.code); var i = c >= 71 && c <= 86 ? '❄️' : (kind === 'rain' || (c >= 51 && c <= 67) || c >= 80) ? '🌧️' : c >= 45 && c <= 48 ? '🌫️' : c >= 2 ? '⛅' : '☀️'; return '<span class="fc-wx" title="' + (w.rain_prob != null ? w.rain_prob + '% rain' : '') + '">' + i + ' ' + Math.round(w.tmax) + '°</span>'; }
+  function pct(f){ var p = Math.round((Number(f) - 1) * 100); return (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + '%'; }
+  function hr(h){ h = Number(h); return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
+  function loadFc(day){
+    IV.fcBusy = true;
+    return rpc('forecast_view', { p_day: day || null }).then(function(d){ IV.fc = d; IV.fcDay = d.day; IV.fcBusy = false; if (IV.tab === 'forecast') { paint(); var on = document.querySelector('.fc-day.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' }); } }, function(er){ IV.fcBusy = false; IV.fc = { error: er.message }; if (IV.tab === 'forecast') paint(); });
+  }
+  function updateFc(btn){
+    btn.disabled = true; btn.textContent = 'Updating…';
+    // the edge function also brings in the weather; if it isn't deployed yet, rebuild from sales only
+    sb.functions.invoke('forecast-run', { body: {} }).then(function(r){
+      if (r && r.error) throw r.error;
+      return loadFc(IV.fcDay).then(function(){ msg(r && r.data && r.data.weather === 'unavailable' ? 'Updated from your sales. The weather service didn’t answer; it will try again tonight.' : 'Updated with the latest weather.'); });
+    }).catch(function(){ return rpc('forecast_refresh').then(function(){ return loadFc(IV.fcDay); }).then(function(){ msg('Updated from your sales. Deploy the forecast-run function to add the weather.'); }, function(er){ msg(er.message, 'error'); }); })
+      .then(function(){ btn.disabled = false; btn.textContent = 'Update now'; });
+  }
+  function paintForecast(){
+    var d = IV.fc;
+    if (!d) { if (!IV.fcBusy) setTimeout(function(){ if (!IV.fc && !IV.fcBusy) loadFc(null); }, 0); return '<p class="hint">Loading…</p>'; }
+    if (d.error) return '<p class="hint">' + e(d.error) + '</p>';
+    var h = '<div class="iv-toolbar fc-top"><span class="hint">' + (d.made_at ? 'Updated ' + e(dayTime(d.made_at)) + '. ' : '') + 'It updates by itself at 5:15 AM and 9:15 PM.</span><button type="button" class="btn-ghost btn-small" id="fcUpdate">Update now</button></div>';
+    if (!d.days.length) return h + '<div class="card"><p class="gg-empty">No forecast yet. Tap <b>Update now</b>. It needs a few weeks of sales to be useful.</p></div>';
+    h += '<div class="fc-strip" role="tablist" aria-label="Next 7 days">' + d.days.map(function(x){
+      var on = x.day === d.day;
+      return '<button type="button" role="tab" aria-selected="' + on + '" class="fc-day' + (on ? ' on' : '') + (x.closed ? ' closed' : '') + '" data-fcday="' + x.day + '"><small>' + (x.day === d.today ? 'Today' : dayShort(x.day)) + '</small>' +
+        (x.closed ? '<b>Closed</b>' : '<b>' + (x.orders == null ? '–' : x.orders) + '</b><span>orders</span>') + wxIcon(x.wx, x.weather) + (x.event ? '<i class="fc-ev" title="' + e(x.event) + '">Event</i>' : '') + '</button>';
+    }).join('') + '</div>';
+    var f = d.detail;
+    if (!f) return h + '<p class="hint">Not enough sales on this weekday yet.</p>';
+    if (f.closed) return h + '<div class="card"><h3>' + e(dayLong(f.day)) + '</h3><p class="gg-empty">Closed that day, so nothing to prep.</p></div>';
+    var fx = f.factors || {};
+    h += '<div class="card fc-head"><h3>' + e(dayLong(f.day)) + '</h3><p class="fc-big">About <b>' + f.orders + '</b> orders <span>(' + f.low + '–' + f.high + ')</span> · about ' + m0(f.sales) + '</p>';
+    var why = ['Usual ' + dayShort(f.day) + ': <b>' + (fx.usual == null ? '–' : fx.usual) + '</b>'];
+    if (fx.trend && Math.abs(fx.trend - 1) >= 0.01) why.push('recent weeks ' + pct(fx.trend));
+    if (fx.weather && fx.weather !== 'normal' && Math.abs(fx.weather_f - 1) >= 0.01) why.push({ rain: 'rain', cold: 'cold', nice: 'nice weather' }[fx.weather] + ' ' + pct(fx.weather_f) + (fx.weather_learned ? ' (learned from your sales)' : ' (estimate)'));
+    if (fx.event) why.push('event “' + e(fx.event) + '”' + (fx.event_learned ? ' ' + pct(fx.event_f) : ' (no past events to learn from; adjust below)'));
+    if (fx.adjust_pct) why.push('your adjustment ' + (fx.adjust_pct > 0 ? '+' : '−') + Math.abs(fx.adjust_pct) + '%');
+    h += '<p class="hint fc-why">' + why.join(' · ') + '</p>';
+    h += '<div class="fc-adj"><span>Expecting different?</span>' + [-30, -15, 0, 15, 30, 50].map(function(p){ return '<button type="button" data-fcadj="' + p + '" class="' + ((fx.adjust_pct || 0) === p ? 'on' : '') + '">' + (p === 0 ? 'As forecast' : (p > 0 ? '+' : '−') + Math.abs(p) + '%') + '</button>'; }).join('') + '</div></div>';
+    // staff
+    var st = d.settings || {};
+    if (f.peak) h += '<div class="card"><h3>Staff</h3><p class="fc-staff">Busiest around <b>' + hr(f.peak.hour) + '</b>, about ' + f.peak.orders + ' orders that hour: <b>' + f.peak.staff + ' on the truck</b>.</p>' +
+      '<div class="iv-inline fc-set"><label>One person handles <input type="number" id="fcPer" min="3" max="60" value="' + (st.per_staff_hour || 15) + '"> orders an hour</label><label>at least <input type="number" id="fcMin" min="1" max="10" value="' + (st.min_staff || 2) + '"> people</label><button type="button" class="btn-ghost btn-small" id="fcStaffSave">Save</button></div></div>';
+    // dishes
+    h += '<div class="card"><h3>Dishes</h3>' + (f.dishes.length ? '<ul class="iv-list">' + f.dishes.slice(0, 15).map(function(x){ return '<li><span>' + e(x.name) + '</span><span>about ' + Math.max(1, Math.round(x.qty)) + '</span></li>'; }).join('') + '</ul>' : '<p class="gg-empty">No dish history yet.</p>') + '</div>';
+    // ingredients
+    var short = (d.needs || []).filter(function(n){ return Number(n.short) > 0; }).length;
+    h += '<div class="card"><h3>Have on hand</h3>';
+    if (!(d.needs || []).length) h += '<p class="gg-empty">Add recipes on the Food cost tab and this lists the ingredients you’ll need.</p>';
+    else {
+      h += '<div class="gg-table-wrap"><table class="gg-table"><thead><tr><th>Ingredient</th><th class="n">Need</th><th class="n">On hand</th><th class="n">Short</th></tr></thead><tbody>' +
+        d.needs.map(function(n){ return '<tr><td>' + e(n.name) + '</td><td class="n">' + q(n.need) + ' ' + e(n.unit) + '</td><td class="n">' + (n.on_hand == null ? '<span class="iv-sub">not counted</span>' : q(n.on_hand) + ' ' + e(n.unit)) + '</td><td class="n">' + (Number(n.short) > 0 ? '<span class="gg-pill bad">' + q(n.short) + ' ' + e(n.unit) + '</span>' : n.short == null ? '' : '<span class="gg-pill ok">OK</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      if (short) h += '<div class="iv-inline"><span class="hint">On hand is from your last count, minus what’s sold since.</span><button type="button" class="btn-primary btn-small" id="fcShort">Put ' + short + ' short item' + (short === 1 ? '' : 's') + ' on the Supplies list</button></div>';
+    }
+    h += '</div>';
+    // accuracy
+    var a = d.accuracy || {};
+    h += '<div class="card"><h3>How close it’s been</h3>' + (a.days ? '<p class="hint">Last ' + a.days + ' day' + (a.days === 1 ? '' : 's') + ': off by <b>' + a.avg_miss_pct + '%</b> on average.</p><ul class="iv-list">' + (a.list || []).slice(0, 7).map(function(x){ return '<li><span>' + e(dayLong(x.day)) + '</span><span>forecast ' + x.forecast + ' · sold ' + x.actual + '</span></li>'; }).join('') + '</ul>' : '<p class="gg-empty">It starts keeping score tomorrow.</p>') + '</div>';
+    return h;
   }
 
   // ---------- Food cost ----------
@@ -23623,7 +23716,17 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var root = $('panelInventory');
     root.addEventListener('click', function(ev){
       var t = ev.target, b;
-      if ((b = t.closest('[data-ivtab]'))) { IV.tab = b.getAttribute('data-ivtab'); IV.item = null; msg(''); paint(); return; }
+      if ((b = t.closest('[data-ivtab]'))) { IV.tab = b.getAttribute('data-ivtab'); IV.item = null; msg(''); paint(); if (IV.tab === 'forecast') loadFc(IV.fcDay); return; }
+      if ((b = t.closest('[data-fcday]'))) { loadFc(b.getAttribute('data-fcday')); return; }
+      if (t.id === 'fcUpdate') { updateFc(t); return; }
+      if ((b = t.closest('[data-fcadj]'))) { rpc('prep_set_day', { p_day: IV.fc.day, p_adjust: Number(b.getAttribute('data-fcadj')), p_note: null }).then(function(){ return rpc('forecast_refresh'); }).then(function(){ loadFc(IV.fc.day); msg('Adjusted. The prep list follows it too.'); }, function(er){ msg(er.message, 'error'); }); return; }
+      if (t.id === 'fcStaffSave') { rpc('forecast_settings_save', { p_per_staff_hour: Number($('fcPer').value), p_min_staff: Number($('fcMin').value) }).then(function(){ loadFc(IV.fc.day); msg('Saved.'); }, function(er){ msg(er.message, 'error'); }); return; }
+      if (t.id === 'fcShort') {
+        var short = (IV.fc.needs || []).filter(function(n){ return Number(n.short) > 0; }), done = 0, ch = Promise.resolve();
+        short.forEach(function(n){ ch = ch.then(function(){ return rpc('supplies_add', { p_name: n.name, p_qty: 'about ' + Math.ceil(Number(n.short)) + ' ' + n.unit, p_urgent: false, p_by: null, p_category: null, p_note: 'For ' + dayLong(IV.fc.day) + ' (forecast)', p_store: null }).then(function(){ done++; }); }); });
+        ch.then(function(){ msg(done + ' item' + (done === 1 ? '' : 's') + ' added to the Supplies list.'); }, function(er){ msg(er.message, 'error'); });
+        return;
+      }
       if (t.id === 'ivRange') { IV.from = $('ivFrom').value; IV.to = $('ivTo').value; loadOv(); return; }
       if (t.id === 'ivGoalSave') { rpc('inv_settings_save', { p_target: Number($('ivGoal').value) }).then(function(){ msg('Goal saved.'); loadOv(); }, function(er){ msg(er.message, 'error'); }); return; }
       if (t.closest('[data-rcancel]')) { IV.dish = null; IV.draft = null; paint(); return; }
