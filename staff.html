@@ -4380,6 +4380,44 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 .iv-more{ margin-top:12px; }
 .iv-editor{ border:2px solid var(--ds-accent); }
 .iv-editor h3 small{ font-weight:500; color:var(--ds-text-2); font-size:14px; margin-left:6px; }
+
+/* Read a receipt (Inventory → Buys & waste) */
+.iv-rc{ border:2px solid var(--ds-accent-soft); }
+.iv-rc-pick{ position:relative; display:inline-flex; align-items:center; cursor:pointer; }
+.iv-rc-pick input{ position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.iv-rc-pick:focus-within{ box-shadow:var(--ds-ring); }
+.iv-rc-err{ color:var(--ds-red-ink, #b3261e); font-weight:600; }
+.iv-rc-table select, .iv-rc-table input{ font:inherit; font-size:14px; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--ds-text); max-width:100%; }
+.iv-rc-table select{ min-width:150px; }
+.iv-rc-table input{ width:78px; text-align:right; }
+.iv-rc-amt{ display:inline-flex; align-items:center; gap:5px; }
+.iv-rc-amt span{ font-size:12.5px; color:var(--ds-text-2); min-width:26px; text-align:left; }
+.iv-rc-skip td{ color:var(--ds-text-3); }
+.iv-rc-skip td:first-child{ text-decoration:line-through; }
+.iv-rc-low td{ background:var(--ds-amber-bg); }
+.iv-rc-chk{ color:var(--ds-amber-ink) !important; font-weight:700 !important; }
+.iv-rc-per{ white-space:nowrap; font-variant-numeric:tabular-nums; }
+.iv-spin{ display:inline-block; width:14px; height:14px; border:2px solid var(--line); border-top-color:var(--ds-accent); border-radius:50%; animation:ivspin .8s linear infinite; vertical-align:-2px; margin-right:6px; }
+@keyframes ivspin{ to{ transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce){ .iv-spin{ animation:none; } }
+@media (max-width:760px){
+  .iv-rc .gg-table-wrap{ overflow:visible; }
+  .iv-rc-table, .iv-rc-table tbody{ display:block; width:100%; }
+  .iv-rc-table thead{ display:none; }
+  .iv-rc-table tr{ display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; padding:12px 0; border-top:1px solid var(--line); }
+  .iv-rc-table td{ display:block; border:0 !important; padding:0 !important; text-align:left !important; }
+  .iv-rc-table td:nth-child(1), .iv-rc-table td:nth-child(2){ grid-column:1/-1; }
+  .iv-rc-table select{ width:100%; }
+  .iv-rc-table td:nth-child(3)::before{ content:"Amount"; display:block; font-size:12px; color:var(--ds-text-3); margin-bottom:3px; }
+  .iv-rc-table td:nth-child(4)::before{ content:"Paid ($)"; display:block; font-size:12px; color:var(--ds-text-3); margin-bottom:3px; }
+  .iv-rc-table td:nth-child(5){ grid-column:1/-1; font-size:13px; color:var(--ds-text-2); }
+  .iv-rc-table td:nth-child(5):not(:empty)::before{ content:"Cost per unit: "; }
+  .iv-rc-table input{ width:100%; }
+  .iv-rc-amt{ display:flex; }
+  .iv-rc-low{ background:var(--ds-amber-bg); border-radius:10px; padding:12px 10px !important; }
+  .iv-rc-low td{ background:none; }
+}
+@media (max-width:760px){ .iv-rc-table tr.iv-rc-skip td:nth-child(n+3){ display:none; } }
 </style>
 </head>
 <body>
@@ -23347,7 +23385,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   var CATS = ['Protein', 'Produce', 'Bread', 'Sauce', 'Dry', 'Drinks', 'Packaging', 'Food'];
   var UNITS = ['lb', 'oz', 'each', 'gal', 'qt', 'kg', 'g', 'L', 'case'];
   var REASONS = [['spoiled', 'Spoiled'], ['expired', 'Past its date'], ['dropped', 'Dropped'], ['overcooked', 'Burnt / overcooked'], ['staff meal', 'Staff meal'], ['other', 'Other']];
-  var IV = { tab: null, mgr: false, sheet: null, ov: null, from: null, to: null, dish: null, draft: null, item: null };
+  var IV = { tab: null, mgr: false, sheet: null, ov: null, from: null, to: null, dish: null, draft: null, item: null, rc: null };
 
   function tabs(){ return IV.mgr ? [['cost', 'Food cost'], ['count', 'Count'], ['items', 'Items & prices'], ['log', 'Buys & waste']] : [['count', 'Count'], ['log', 'Log waste']]; }
   function paintTabs(){
@@ -23493,6 +23531,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   // ---------- Buys & waste ----------
   function paintLog(){
     var h = '';
+    if (IV.mgr) h += receiptCard();
     if (IV.mgr) {
       h += '<div class="card"><h3>Log a buy</h3><p class="hint">A delivery or a store run. It adds to what’s on hand and updates the cost per unit.</p><form class="gg-form" id="ivBuy">' +
         '<label>Item<select name="ing" required>' + itemOpts('') + '</select></label>' +
@@ -23514,6 +23553,69 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       h += '<div><b class="iv-h">Thrown away · ' + m2(p.waste) + '</b>' + (p.waste_list.length ? '<ul class="iv-list">' + p.waste_list.slice(0, 30).map(function(w){ return '<li><span>' + e(w.name) + ' · ' + q(w.qty) + ' ' + e(w.unit) + '<small>' + e(w.reason) + (w.note ? ', ' + e(w.note) : '') + (w.by ? ' · ' + e(w.by) : '') + '</small></span><span>' + m2(w.cost) + '<small>' + e(day(w.at)) + '</small></span></li>'; }).join('') + '</ul>' : '<p class="gg-empty">Nothing logged.</p>') + '</div></div></div>';
     }
     return h;
+  }
+
+  // ---------- Read a receipt (receipt-read, mode "items") ----------
+  function receiptCard(){
+    var rc = IV.rc;
+    var h = '<div class="card iv-rc"><h3>Read a receipt</h3>';
+    if (!rc || rc.state === 'idle' || rc.state === 'error') {
+      h += '<p class="hint">Take a photo of a Restaurant Depot, Costco or supplier receipt (a long one can be up to 4 photos). It fills in every line for you to check, then saves them as buys and updates your costs.</p>' +
+        (rc && rc.state === 'error' ? '<p class="iv-rc-err">' + e(rc.msg) + '</p>' : '') +
+        '<label class="btn-primary btn-small iv-rc-pick"><input type="file" accept="image/*,application/pdf" multiple id="ivRcFile">Take or choose photos</label>';
+      return h + '</div>';
+    }
+    if (rc.state === 'reading') return h + '<p class="hint"><span class="iv-spin" aria-hidden="true"></span> Reading the receipt… this takes about 10 seconds.</p></div>';
+    var use = rc.lines.filter(function(l){ return l.use; }), sum = use.reduce(function(a, l){ return a + (Number(l.cost) || 0); }, 0);
+    h += '<p class="hint">' + (rc.vendor ? '<b>' + e(rc.vendor) + '</b>' : 'Receipt') + (rc.date ? ' · ' + e(day(rc.date + 'T12:00:00Z')) : '') + (rc.total != null ? ' · total ' + m2(rc.total) : '') + '. Check each line. Lines left on <i>Skip</i> aren’t saved.</p>';
+    h += '<div class="gg-table-wrap"><table class="gg-table iv-rc-table"><thead><tr><th>On the receipt</th><th>Kitchen item</th><th class="n">Amount</th><th class="n">Paid</th><th class="n">Per unit</th></tr></thead><tbody>';
+    rc.lines.forEach(function(l, ix){
+      var it = itemById(l.item_id), per = it && Number(l.amount) > 0 && Number(l.cost) > 0 ? ucost(Number(l.cost) / Number(l.amount)) + '/' + e(it.unit) : '–';
+      h += '<tr class="' + (l.use ? '' : 'iv-rc-skip') + (l.confidence === 'low' && l.use ? ' iv-rc-low' : '') + '"><td>' + e(l.text) + (l.qty ? '<small class="iv-sub">qty ' + q(l.qty) + '</small>' : '') + (l.confidence === 'low' && l.use ? '<small class="iv-sub iv-rc-chk">Please check</small>' : '') + '</td>' +
+        '<td><select data-rcl="' + ix + '" data-rck="item" aria-label="Kitchen item for ' + e(l.text) + '"><option value="">Skip</option>' + items().map(function(i){ return '<option value="' + i.id + '"' + (i.id === l.item_id ? ' selected' : '') + '>' + e(i.name) + '</option>'; }).join('') + '<option value="__new">+ New item…</option></select></td>' +
+        '<td class="n"><span class="iv-rc-amt"><input type="number" min="0" step="any" inputmode="decimal" data-rcl="' + ix + '" data-rck="amount" value="' + (l.amount == null ? '' : l.amount) + '" aria-label="Amount"' + (l.use ? '' : ' disabled') + '><span>' + e(it ? it.unit : '') + '</span></span></td>' +
+        '<td class="n"><input type="number" min="0" step="0.01" inputmode="decimal" data-rcl="' + ix + '" data-rck="cost" value="' + (l.cost == null ? '' : l.cost) + '" aria-label="Paid"' + (l.use ? '' : ' disabled') + '></td>' +
+        '<td class="n iv-rc-per">' + per + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    var missing = use.filter(function(l){ return !(Number(l.amount) > 0) || !(Number(l.cost) >= 0) || l.cost === '' || l.cost == null; }).length;
+    h += '<div class="iv-inline"><span class="hint">' + use.length + ' line' + (use.length === 1 ? '' : 's') + ' · ' + m2(sum) + (missing ? ' · <b>' + missing + ' need an amount or price</b>' : '') + '</span><span><button type="button" class="btn-ghost btn-small" id="ivRcCancel">Cancel</button> <button type="button" class="btn-primary btn-small" id="ivRcSave"' + (use.length && !missing ? '' : ' disabled') + '>Save ' + use.length + ' buy' + (use.length === 1 ? '' : 's') + '</button></span></div>';
+    return h + '</div>';
+  }
+  function shrinkForAi(f){
+    return new Promise(function(res, rej){
+      if (f.type === 'application/pdf') { var r0 = new FileReader(); r0.onload = function(){ res({ file: r0.result, type: f.type }); }; r0.onerror = rej; r0.readAsDataURL(f); return; }
+      var img = new Image(), url = URL.createObjectURL(f);
+      img.onload = function(){ var k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res({ file: c.toDataURL('image/jpeg', 0.82), type: 'image/jpeg' }); };
+      img.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('That photo couldn’t be opened.')); };
+      img.src = url;
+    });
+  }
+  function readReceipt(files){
+    files = [].slice.call(files || []).slice(0, 4);
+    if (!files.length) return;
+    IV.rc = { state: 'reading' }; paint();
+    Promise.all(files.map(shrinkForAi)).then(function(parts){
+      return sb.functions.invoke('receipt-read', { body: parts.length > 1 ? { mode: 'items', files: parts } : { mode: 'items', file: parts[0].file, type: parts[0].type } });
+    }).then(function(r){
+      var d = r && r.data, er = r && r.error;
+      if (er || !d || !d.ok) {
+        var m = (d && (d.message || d.error)) || (er && er.message) || 'Couldn’t read that receipt.';
+        if (/AI_NOT_SET_UP/.test(m)) m = 'Receipt reading is off. Add the ANTHROPIC_API_KEY secret in Supabase and redeploy receipt-read.';
+        IV.rc = { state: 'error', msg: m }; paint(); return;
+      }
+      if (!d.is_receipt || !d.lines.length) { IV.rc = { state: 'error', msg: 'That doesn’t look like a receipt with items on it. Try a clearer photo.' }; paint(); return; }
+      IV.rc = { state: 'review', vendor: d.vendor, date: d.date, total: d.total, lines: d.lines.map(function(l){ return { text: l.text, qty: l.qty, cost: l.cost, item_id: l.item_id, amount: l.amount, confidence: l.confidence, use: !!l.item_id }; }) };
+      paint();
+    }, function(er){ IV.rc = { state: 'error', msg: (er && er.message) || 'Couldn’t read that receipt.' }; paint(); });
+  }
+  function saveReceipt(btn){
+    var rc = IV.rc, use = rc.lines.filter(function(l){ return l.use; }), note = [rc.vendor, rc.date ? 'receipt ' + rc.date : ''].filter(Boolean).join(', ') || 'From a receipt';
+    btn.disabled = true; btn.textContent = 'Saving…';
+    var n = 0, chain = Promise.resolve();
+    use.forEach(function(l){ chain = chain.then(function(){ return rpc('inv_buy_save', { p_item: l.item_id, p_qty: Number(l.amount), p_cost: Number(l.cost), p_note: note, p_update_cost: true }).then(function(){ n++; }); }); });
+    chain.then(function(){ IV.rc = null; msg(n + ' buy' + (n === 1 ? '' : 's') + ' saved from the receipt. Costs are updated.'); loadOv(); },
+      function(er){ msg((n ? n + ' saved, then: ' : '') + er.message, 'error'); rc.lines = rc.lines.filter(function(l, ix){ return !(l.use && use.indexOf(l) < n); }); btn.disabled = false; paint(); });
   }
 
   function itemById(id){ return items().filter(function(i){ return i.id === id; })[0]; }
@@ -23550,6 +23652,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         return;
       }
       if (t.id === 'ivLow') { rpc('inv_low_to_supplies').then(function(r){ msg(r.added ? r.added + ' item' + (r.added === 1 ? '' : 's') + ' added to the Supplies list.' : 'They’re already on the Supplies list.'); }, function(er){ msg(er.message, 'error'); }); return; }
+      if (t.id === 'ivRcCancel') { IV.rc = null; paint(); return; }
+      if (t.id === 'ivRcSave') { saveReceipt(t); return; }
       if (t.id === 'ivBuyGo') {
         var f2 = $('ivBuy'); if (!f2.reportValidity()) return; var el = f2.elements;
         rpc('inv_buy_save', { p_item: el.ing.value, p_qty: Number(el.qty.value), p_cost: Number(el.cost.value), p_note: el.note.value || null, p_update_cost: true })
@@ -23565,6 +23669,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     root.addEventListener('keydown', function(ev){ var b = ev.target.closest && ev.target.closest('[data-dish]'); if (b && (ev.key === 'Enter' || ev.key === ' ') && ev.target === b) { ev.preventDefault(); b.click(); } });
     root.addEventListener('input', function(ev){
       var t = ev.target;
+      if (t.hasAttribute('data-rcl') && t.getAttribute('data-rck') !== 'item') {
+        var l = IV.rc.lines[+t.getAttribute('data-rcl')]; l[t.getAttribute('data-rck')] = t.value === '' ? null : Number(t.value);
+        var row = t.closest('tr'), it = itemById(l.item_id);
+        if (row) row.querySelector('.iv-rc-per').textContent = it && Number(l.amount) > 0 && Number(l.cost) > 0 ? ucost(Number(l.cost) / Number(l.amount)) + '/' + it.unit : '–';
+        var use = IV.rc.lines.filter(function(x){ return x.use; }), bad = use.filter(function(x){ return !(Number(x.amount) > 0) || x.cost == null; }).length, b = $('ivRcSave');
+        if (b) b.disabled = !use.length || !!bad;
+        return;
+      }
       if (t.hasAttribute('data-rl')) {
         var ix = +t.getAttribute('data-rl'), k = t.getAttribute('data-rk');
         IV.draft.lines[ix][k === 'item' ? 'item_id' : 'qty'] = k === 'item' ? t.value : t.value;
@@ -23584,7 +23696,21 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         if (form.id === 'ivBuy') { var qn = Number(form.elements.qty.value), c = Number(form.elements.cost.value); $('ivBuyEach').textContent = it && qn > 0 && c > 0 ? 'That’s ' + ucost(c / qn) + ' per ' + it.unit + (it.unit_cost > 0 ? ' (was ' + ucost(it.unit_cost) + ')' : '') + '.' : ''; }
       }
     });
-    root.addEventListener('change', function(ev){ if (ev.target.form && (ev.target.form.id === 'ivBuy' || ev.target.form.id === 'ivWaste')) ev.target.dispatchEvent(new Event('input', { bubbles: true })); });
+    root.addEventListener('change', function(ev){
+      var t = ev.target;
+      if (t.id === 'ivRcFile') { readReceipt(t.files); return; }
+      if (t.hasAttribute('data-rcl') && t.getAttribute('data-rck') === 'item') {
+        var l = IV.rc.lines[+t.getAttribute('data-rcl')];
+        if (t.value === '__new') {
+          // a new kitchen item named from the receipt line
+          var nm = l.text.replace(/\b\d+(\.\d+)?\s*(lb|lbs|oz|ct|pk|gal|kg)\b/ig, '').replace(/\s{2,}/g, ' ').trim().slice(0, 60) || 'New item';
+          rpc('inv_item_save', { p: { name: nm, unit: 'each' } }).then(function(list){ IV.ov.items = list; var it = list.filter(function(x){ return x.name.toLowerCase() === nm.toLowerCase(); })[0]; l.item_id = it ? it.id : null; l.use = !!it; msg('Added “' + nm + '” (counted in each). Change its unit in Items & prices if needed.'); paint(); }, function(er){ msg(er.message, 'error'); paint(); });
+          return;
+        }
+        l.item_id = t.value || null; l.use = !!t.value; paint(); return;
+      }
+      if (t.form && (t.form.id === 'ivBuy' || t.form.id === 'ivWaste')) t.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     root.addEventListener('submit', function(ev){
       var f = ev.target; if (!f.hasAttribute('data-iform')) return; ev.preventDefault();
       var el = f.elements, p = { id: f.getAttribute('data-iform') || null, name: el.name.value, unit: el.unit.value, unit_cost: el.unit_cost.value, par: el.par.value, category: el.category.value, supplier: el.supplier.value };
