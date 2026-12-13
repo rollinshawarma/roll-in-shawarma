@@ -5192,9 +5192,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           </div>
 
           <div class="mn-dietrow hidden" id="mnDietRow">
-            <div class="mn-sub">Diet &amp; allergens <small>Shown on the website. Customers can filter for vegetarian, vegan, gluten-free, no nuts or no dairy.</small></div>
+            <div class="mn-sub">Diet &amp; allergens <small>Shown on the website. Customers can filter for vegetarian, vegan, gluten-free, no nuts or no dairy. <b>How hot</b> shows as chili peppers; use it for dishes that don&rsquo;t ask the customer for a spice level.</small></div>
             <div class="mn-chips" id="mnDiet" role="group" aria-label="Diet"></div>
             <div class="mn-chips mn-contains" id="mnContains" role="group" aria-label="Contains"></div>
+            <div class="mn-chips mn-contains" id="mnHeat" role="group" aria-label="Spice level"></div>
           </div>
           <label class="iv-chk hidden" id="mnHalalRow"><input type="checkbox" id="mnHalal"> Halal <small style="font-weight:400;color:var(--muted)">(untick if this item isn&rsquo;t halal; customers can filter the menu to halal only)</small></label>
           <details class="mn-more">
@@ -9752,6 +9753,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   // Halal yes/no per item (halal-filter.sql). Until that file is run, the checkbox stays hidden.
   // Diet & allergen tags (customize-pack.sql). mn.diet = { itemId: [tags] } or null before the SQL is run.
   var MN_DIET = [['vegetarian', 'Vegetarian'], ['vegan', 'Vegan'], ['gluten_free', 'Gluten-free']];
+  var MN_SPICE = [['spice_mild', '🌶 Mild'], ['spice_medium', '🌶🌶 Medium'], ['spice_hot', '🌶🌶🌶 Hot']];   // spice-faq.sql
   var MN_CONTAINS = [['milk', 'Dairy'], ['eggs', 'Egg'], ['wheat', 'Wheat'], ['tree_nuts', 'Tree nuts'], ['peanuts', 'Peanuts'], ['soy', 'Soy'], ['sesame', 'Sesame'], ['fish', 'Fish'], ['shellfish', 'Shellfish']];
   function mnDietLoad(){ return sb.rpc('menu_admin_diet').then(function(r){ mn.diet = r.error ? null : (r.data || {}); }, function(){ mn.diet = null; }); }
   function mnDietPaint(){
@@ -9759,6 +9761,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var on = mn.dietSel || [], chip = function(p){ var a = on.indexOf(p[0]) !== -1; return '<button type="button" data-diet="' + p[0] + '" aria-pressed="' + a + '" class="' + (a ? 'on' : '') + '">' + esc(p[1]) + '</button>'; };
     mnEl('mnDiet').innerHTML = MN_DIET.map(chip).join('');
     mnEl('mnContains').innerHTML = '<span class="mn-contains-lab">Contains</span>' + MN_CONTAINS.map(chip).join('');
+    var sp = mnEl('mnHeat'); if (sp) sp.innerHTML = '<span class="mn-contains-lab">How hot</span>' + MN_SPICE.map(chip).join('');
   }
   function mnHalalLoad(){ return sb.rpc('menu_admin_halal').then(function(r){ mn.halal = r.error ? null : (r.data || {}); if (mn.d && mn.d.items) mnRender(); }, function(){ mn.halal = null; }); }
   function mnLoad(){ mnLaunchLoad(); mnHalalLoad(); mnDietLoad(); return mnRpc('menu_admin_get').then(function(){ mnRender(); mnSqShow(); }, function(e){ mnMsg('mnMsg', mnErr(e)); mnEl('mnList').innerHTML = ''; }); }
@@ -10445,6 +10448,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (has && k === 'vegetarian') sel = sel.filter(function(x){ return x !== 'vegan'; });
       if (!has && k === 'gluten_free') sel = sel.filter(function(x){ return x !== 'wheat'; });
       if (!has && k === 'wheat') sel = sel.filter(function(x){ return x !== 'gluten_free'; });
+      if (!has && /^spice_/.test(k)) sel = sel.filter(function(x){ return !/^spice_/.test(x) || x === k; });   // one spice level
       mn.dietSel = sel; mnDietPaint();
     });
   })();
@@ -21209,8 +21213,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   ];
   var HEADS = ['Fraunces', 'Playfair Display', 'DM Serif Display', 'Poppins', 'Archivo', 'Bricolage Grotesque'];
   var BODIES = ['Inter', 'DM Sans', 'Nunito Sans', 'Source Sans 3'];
+  var SEC_OFF = ['flavors', 'wrapbuild', 'signatures'];   // off by default (they repeat the menu); same list as the website
   var SECTIONS = [['sauce', 'White sauce video'], ['newdishes', 'New on the menu'], ['flavors', 'Cali Burrito, four ways'], ['wrapbuild', 'How we roll a shawarma'], ['signatures', 'Signature dishes'],
-    ['deals', 'Deals & rewards'], ['story', 'Our story'], ['reviews', 'Reviews'], ['catering', 'Catering'], ['gift-cards', 'Gift cards'], ['truckin', 'The truck rolls in'], ['find', 'Find us']];
+    ['deals', 'Deals & rewards'], ['story', 'Our story'], ['reviews', 'Reviews'], ['catering', 'Catering'], ['gift-cards', 'Gift cards'], ['truckin', 'The truck rolls in'], ['faq', 'Questions & answers'], ['find', 'Find us']];
   var LINKS = [['#menu', 'The menu'], ['#gift-cards', 'Gift cards'], ['#catering', 'Catering'], ['#deals', 'Deals & rewards'], ['#find', 'Find us'], ['custom', 'Another web page…']];
   var SLIDE_COLORS = [['#2A1F16', '#FBF6EC', '#E39B17', '#2A1F16'], ['#16213A', '#F6EEDF', '#FFD27A', '#241A12'], ['#B2402A', '#FBF1DE', '#FBF1DE', '#7A2618'], ['#2F5D62', '#F4EBD6', '#E39B17', '#2A1F16'], ['#4F6B3A', '#F6F0DC', '#F6F0DC', '#33461F'], ['#E7A322', '#2A1F16', '#2A1F16', '#FBF6EC']];
   var ST = { d: null, cfg: null, names: [], saveT: null, open: 'theme', editSlide: null, dev: 'desk', ready: false, saving: false };
@@ -21314,7 +21319,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     h += sec('slides', 'Top slides', c.slides.filter(function(s){ return s.on !== false; }).length + ' of your own' + (c.hide_slides.length ? ', ' + c.hide_slides.length + ' built-in hidden' : ''), slides);
     // sections
     var order = c.sections.length ? c.sections.slice() : [];
-    SECTIONS.forEach(function(s){ if (!order.some(function(o){ return o.id === s[0]; })) order.push({ id: s[0], on: true }); });
+    SECTIONS.forEach(function(s){ if (!order.some(function(o){ return o.id === s[0]; })) order.push({ id: s[0], on: SEC_OFF.indexOf(s[0]) < 0 }); });
     var secs = '<p class="hint">Use the arrows to change the order. The menu always stays first.</p><ol class="ss-order">' + order.map(function(o, i){
       var name = (SECTIONS.filter(function(s){ return s[0] === o.id; })[0] || [o.id, o.id])[1];
       return '<li class="' + (o.on === false ? 'off' : '') + '"><button type="button" class="switch" role="switch" aria-checked="' + (o.on !== false) + '" data-sec-on="' + o.id + '" aria-label="Show ' + esc(name) + '"></button><span data-sec-jump="' + o.id + '">' + esc(name) + '</span>' +
@@ -21362,7 +21367,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       f.elements.img.value = url; $('stPhoto').querySelector('img, span').outerHTML = '<img src="' + esc(url) + '" alt="">'; say('stSMsg', 'Photo uploaded.', 'ok');
     }).catch(function(e){ say('stSMsg', 'Couldn’t upload the photo: ' + ((e && e.message) || e), 'bad'); });
   }
-  function order(){ var o = ST.cfg.sections.length ? ST.cfg.sections.slice() : []; SECTIONS.forEach(function(s){ if (!o.some(function(x){ return x.id === s[0]; })) o.push({ id: s[0], on: true }); }); return o; }
+  function order(){ var o = ST.cfg.sections.length ? ST.cfg.sections.slice() : []; SECTIONS.forEach(function(s){ if (!o.some(function(x){ return x.id === s[0]; })) o.push({ id: s[0], on: SEC_OFF.indexOf(s[0]) < 0 }); }); return o; }
   function stWire(){
     var side = $('stSide');
     side.addEventListener('click', function(e){
