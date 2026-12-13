@@ -2489,6 +2489,26 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   </div>
 </section>
 
+<!-- Questions & answers (Dec 12). Also given to Google as FAQ data (scripts/18-faqjs.js). -->
+<section id="faq" class="sec member-hide" aria-labelledby="faqTitle">
+  <div class="wrap faq-wrap">
+    <h2 id="faqTitle" class="faq-title">Questions, answered.</h2>
+    <div class="faq-list">
+      <details><summary>Is your meat halal?</summary><p>Yes. All of our meat is 100% halal.</p></details>
+      <details><summary>Do you have vegetarian or vegan food?</summary><p>Yes: falafel shawarma (vegan), paneer frankie, the veggie bowl, samosas and more. Tap <b>Vegetarian</b>, <b>Vegan</b> or <b>Gluten-free</b> above the <a href="#menu">menu</a> to see just those dishes.</p></details>
+      <details><summary>I have a food allergy. What should I know?</summary><p>Tap any dish to see what it contains. Everything is cooked on the same grill, so traces are possible. Please tell us about your allergy at the window before you order.</p></details>
+      <details><summary>How spicy is the food?</summary><p>Many dishes let you pick <b>Mild</b>, <b>Medium</b> or <b>Spicy</b> when you order. Others show how hot they are with red chili peppers: one for mild, two for medium, three for hot. Not sure? Ask at the window.</p></details>
+      <details><summary>Where is the truck, and when are you open?</summary><p>Most evenings we&rsquo;re at our standard spot, 3554 S Arlington Rd in Akron. Today&rsquo;s hours and the events calendar are under <a href="#find">Hours &amp; Location</a>.</p></details>
+      <details><summary>Can I order ahead?</summary><p>Yes. Order on this site and pick it up at the window when we call your name, or choose <b>Drive up</b>: pick a spot and we bring it out to your car. When we&rsquo;re closed, you can order ahead for our next opening.</p></details>
+      <details><summary>Do you deliver?</summary><p>Delivery is through DoorDash, Uber Eats and Grubhub, and each app sets its own prices and fees. Ordering pickup here skips those fees.</p></details>
+      <details><summary>How can I pay?</summary><p>Online: card, Apple Pay or Google Pay, plus gift cards and store credit. At the kiosk: card, or choose cash and pay at the window. At the window: cash or card.</p></details>
+      <details><summary>How do rewards work?</summary><p>Join free and earn 100 points for every $10 you spend, online, at the kiosk or at the window. Your first order gets a free Frankie Roll. <a href="#deals">See rewards</a>.</p></details>
+      <details><summary>Can I order for my office or a group?</summary><p>Yes. Start a <b>group order</b> from the menu and share the link; everyone picks their own food and one person pays. For bigger events, <a href="#catering">book the truck or order catering</a>.</p></details>
+    </div>
+    <p class="faq-more">Still have a question? Call or text <a href="tel:+13305875203">(330) 587-5203</a>.</p>
+  </div>
+</section>
+
 <section id="find" class="sec sec-gray member-hide">
   <div class="wrap">
     <div class="sec-head">
@@ -2580,6 +2600,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           <a href="#reviews" class="member-hide">Reviews</a>
           <a href="#catering">Catering</a>
           <a href="#find">Hours &amp; Location</a>
+          <a href="#faq" class="member-hide">Questions</a>
           <a href="jobs.html" class="hiring-link hidden">We&rsquo;re hiring</a>
         </div>
         <div class="foot-col">
@@ -4629,13 +4650,16 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       var NT_CAT = { platter: 'Platters', wings: 'Wings', burritos: 'Burritos', desserts: 'Desserts' };
       // Launch day at midnight, Ohio time (EST in late November).
       function target(d){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(d || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], 5, 0, 0) : null; }
+      // A launch label like "Thanksgiving week" goes stale once its date has
+      // passed without the launch: then it just says "Coming soon".
+      function freshWhen(t){ var w = String((t && t.when) || '').trim(), at = target(t && t.date); return at && !t.live && Date.now() - at > 864e5 ? '' : w; }
       // "New on the menu" tiles below the menu: Coming soon before launch,
       // New for 30 days after, plain highlights after that; hidden if a
       // section isn't on the menu at all.
       window.__ntPaint = function(){
         var sec = document.getElementById('newdishes'), t = window.__wsTeaser;
         if (!sec || !t || !wsSections.length) return;
-        var NEW = window.__wsNewIds || {}, when = String(t.when || '').trim(), any = false;
+        var NEW = window.__wsNewIds || {}, when = freshWhen(t), any = false;
         var staged = Array.isArray(t.soon) || Array.isArray(t.hold);
         sec.querySelectorAll('[data-new-cat]').forEach(function(tile){
           var cat = tile.getAttribute('data-new-cat'), grp = NT_GRP[cat], s = wsSections.filter(function(x){ return x.cat === cat; })[0];
@@ -4704,7 +4728,8 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
         if (window.__ntPaint) window.__ntPaint();
         if (!t || !t.show) return;
         var live = !!t.live;
-        var when = String(t.when || '').trim(), at = live ? null : target(t.date);
+        var when = freshWhen(t), at = live ? null : target(t.date);
+        if (!live && !when && at && Date.now() - at > 864e5) at = null;   // passed date: no countdown
         // Which dishes this card is about: the Coming soon ones before, the
         // newly live ones after (older setups: all of them).
         var dishes = live ? t.fresh : t.soon;
@@ -9097,7 +9122,7 @@ body{ background:var(--bg); color:var(--ink); }
 
   // Which tab is lit: the section in the upper third of the screen
   var map = [['top','home'], ['menu','menu'], ['sauce','menu'], ['newdishes','menu'], ['flavors','menu'], ['signatures','menu'], ['deals','rewards'],
-             ['story',''], ['reviews',''], ['catering',''], ['gift-cards',''], ['find','find']];
+             ['story',''], ['reviews',''], ['catering',''], ['gift-cards',''], ['faq',''], ['find','find']];
   var ticking = false;
   function where(){
     ticking = false; if (bar.offsetParent === null && getComputedStyle(bar).display === 'none') return;
@@ -9462,6 +9487,7 @@ body{ background:var(--bg); color:var(--ink); }
     dir = dir || (n > i ? 1 : -1);
     var cur = list[i], nxt = list[n];
     var im = nxt.querySelector('img'); if (im && im.loading === 'lazy') im.loading = 'eager';
+    if (window.__rhWarm) window.__rhWarm(nxt);   // keep two ahead ready
     // the next dish starts on the side it comes from
     nxt.style.transition = 'none'; nxt.classList.remove('on'); nxt.style.transform = dir > 0 ? OUT_R : OUT_L;
     void nxt.offsetWidth; nxt.style.transition = ''; nxt.style.transform = ''; nxt.classList.add('on');
@@ -9534,13 +9560,17 @@ body{ background:var(--bg); color:var(--ink); }
   all.forEach(function(el){
     var im = el.querySelector('img'), vid = el.querySelector('video');
     function gone(){ if (out.indexOf(el) < 0) out.push(el); if (list.indexOf(el) >= 0) setList(list.filter(function(x){ return x !== el; })); }
-    if (vid) { vid.addEventListener('error', gone); vid.src = vid.getAttribute('data-src'); vid.preload = 'auto'; return; }
+    // Only the first video loads up front; the others wait until their slide shows (Dec 12, page weight).
+    if (vid) { vid.addEventListener('error', gone); vid.preload = all.indexOf(el) === 0 ? 'auto' : 'none'; vid.src = vid.getAttribute('data-src'); return; }
     if (!im) { gone(); return; }
     im.addEventListener('error', gone);
     if (im.complete && im.naturalWidth === 0 && im.getAttribute('src')) gone();
   });
   // Warm up the pictures after the page has loaded, so swipes are instant.
-  window.addEventListener('load', function(){ setTimeout(function(){ all.forEach(function(el){ var im = el.querySelector('img'); if (im && im.loading === 'lazy') im.loading = 'eager'; }); }, 1500); });
+  // Warm up the next two pictures only (Dec 12: warming all of them cost ~1.2 MB nobody may see).
+  function warm(from){ var at = list.indexOf(from); for (var k = 1; k <= 2 && list.length; k++) { var el = list[(at + k + list.length) % list.length], im = el && el.querySelector('img'); if (im && im.loading === 'lazy') im.loading = 'eager'; } }
+  window.__rhWarm = warm;
+  window.addEventListener('load', function(){ setTimeout(function(){ warm(list[i] || list[0]); }, 1500); });
 
   // Only dishes people can order today (same list the menu uses).
   function menuCats(){
@@ -9732,7 +9762,7 @@ body{ background:var(--bg); color:var(--ink); }
       var p = v.play(); if (p && p.then) p.then(function(){ v.pause(); kick(); }, function(){}); else { v.pause(); kick(); }
     }
     function load(){
-      if (v.getAttribute('src')) return;
+      if (v.getAttribute('src') || sec.classList.contains('cz-off')) return;   // switched off in Site Studio: never download
       v.addEventListener('loadedmetadata', function(){ dur = v.duration || 5; sec.hidden = false; v.pause(); kick(); if (near) prime(); });
       v.addEventListener('error', function(){ sec.hidden = true; });
       v.src = sec.getAttribute('data-video'); v.load();
@@ -9740,10 +9770,17 @@ body{ background:var(--bg); color:var(--ink); }
     // A 1px marker just before the section (the section itself is hidden until the video loads).
     var mark = document.createElement('div'); mark.setAttribute('aria-hidden', 'true'); mark.style.height = '1px'; mark.style.marginTop = '-1px';
     sec.parentNode.insertBefore(mark, sec);
-    if (hasIO) {
-      new IntersectionObserver(function(es){ if (es[0].isIntersecting) { near = true; load(); } }, { rootMargin:'0px 0px 1800px 0px' }).observe(mark);
-      new IntersectionObserver(function(es){ if (es[0].isIntersecting) prime(); }, { rootMargin:'0px 0px 300px 0px' }).observe(mark);
-    } else { near = true; load(); }
+    // Start watching only after the visitor scrolls: the menu is drawn after the page
+    // loads, so at first every section sits near the top and would download its
+    // video straight away (Dec 12: 3.3 MB on first visit for nobody).
+    function watch(){
+      if (hasIO) {
+        new IntersectionObserver(function(es){ if (es[0].isIntersecting) { near = true; load(); } }, { rootMargin:'0px 0px 1200px 0px' }).observe(mark);
+        new IntersectionObserver(function(es){ if (es[0].isIntersecting) prime(); }, { rootMargin:'0px 0px 300px 0px' }).observe(mark);
+      } else { near = true; load(); }
+    }
+    if (location.hash && location.hash !== '#top' && location.hash !== '#') watch();
+    else { var once = function(){ window.removeEventListener('scroll', once); watch(); }; window.addEventListener('scroll', once, { passive:true }); }
     window.addEventListener('scroll', function(){ if (dur) kick(); }, { passive:true });
     window.addEventListener('resize', kick);
     ['touchstart', 'pointerdown', 'keydown'].forEach(function(t){ window.addEventListener(t, function(){ if (near) prime(); }, { passive:true }); });
@@ -10010,6 +10047,13 @@ html, body{ max-width:100%; overscroll-behavior-x:none; }
   .ws-sheet{ max-height:85vh; max-height:min(92svh, calc(100svh - 56px - env(safe-area-inset-top, 0px))); transition:transform .2s ease; }
 }
 @media (min-width:720px){ .ws-grab{ display:none; } }
+
+/* Spice level (spice-faq.sql) */
+.cz-spice{ display:inline-flex; vertical-align:-2px; margin-left:5px; white-space:nowrap; }
+.cz-spice svg{ width:14px; height:14px; margin-right:-3px; }
+.cz-spice-line{ display:block; font-weight:600; margin-bottom:4px; }
+.cz-spice-line .cz-spice{ margin:0 6px 0 0; }
+.cz-spice-line .cz-spice svg{ width:16px; height:16px; }
 </style>
 <style id="guestGrowthCss">/* Guest growth (guest-growth.sql): referral note + card, group ordering. */
 .gg-ref-note{ position:fixed; z-index:170; left:50%; top:calc(env(safe-area-inset-top, 0px) + 12px); transform:translate(-50%, -140%); width:min(560px, calc(100% - 24px));
@@ -10081,13 +10125,28 @@ body.grp-open{ overflow:hidden; }
 .cart-upsell.ups-pair .ups-meal-sub{ color:#6B5F52; }
 .cart-upsell.ups-pair .ups-meal-head b{ color:#2A1F16; }
 </style>
+<style id="faqCss">/* Questions & answers (#faq) */
+#faq .faq-wrap{ max-width:760px; }
+#faq .faq-title{ font-family:var(--display); font-weight:600; letter-spacing:-.02em; font-size:clamp(30px, 4.6vw, 44px); line-height:1.1; text-align:center; margin:0 0 28px; color:var(--ink); }
+#faq .faq-list{ border-top:1px solid var(--line); }
+#faq details{ border-bottom:1px solid var(--line); }
+#faq summary{ list-style:none; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:16px; padding:18px 2px; font-size:17px; font-weight:600; color:var(--ink); }
+#faq summary::-webkit-details-marker{ display:none; }
+#faq summary::after{ content:""; flex:none; width:10px; height:10px; border-right:2px solid var(--ink-2); border-bottom:2px solid var(--ink-2); transform:rotate(45deg) translateY(-3px); transition:transform .2s; }
+#faq details[open] summary::after{ transform:rotate(-135deg) translateY(-2px); }
+#faq summary:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:6px; }
+#faq details p{ margin:0 0 18px; padding:0 2px; color:var(--ink-2); font-size:16px; line-height:1.6; max-width:64ch; }
+#faq details a, #faq .faq-more a{ color:var(--accent); font-weight:600; }
+#faq .faq-more{ text-align:center; margin:26px 0 0; color:var(--ink-2); }
+@media (prefers-reduced-motion:reduce){ #faq summary::after{ transition:none; } }
+</style>
 <style id="truckIn">/* =====================================================================
    THE TRUCK ROLLS IN (Nov 30). Sits right before "Come find the truck".
    The section is taller than the screen; its inside sticks while you scroll.
    --d = how far the truck has driven (0..1), --n = how dark it is (0..1),
    both set by scripts/13-truckinjs.js.
    ===================================================================== */
-.ti{ --d:0; --n:0; position:relative; height:260vh; background:#FBF6EC; }
+.ti{ --d:0; --n:0; position:relative; height:150vh; background:#FBF6EC; }
 .ti-pin{ position:sticky; top:0; height:100vh; height:100svh; overflow:hidden; }
 /* day sky (page cream) fades into a night sky */
 .ti-sky{ position:absolute; inset:0; background:linear-gradient(#FBF6EC, #F3EADB); }
@@ -10146,7 +10205,7 @@ body.grp-open{ overflow:hidden; }
 .ti-btn:focus-visible{ outline:3px solid #FBF1DE; outline-offset:3px; }
 
 @media (max-width:640px){
-  .ti{ height:240vh; }
+  .ti{ height:140vh; }
   .ti-pin{ height:calc(100svh - var(--tabbar-h, 62px) - var(--safe-b, 0px)); }
   .ti-truck{ width:min(72vw, 420px); top:70%; }
   .ti-moon{ display:none; }
@@ -10344,24 +10403,32 @@ body.grp-open{ overflow:hidden; }
   function tags(it){ return it && Array.isArray(it.diet) ? it.diet : []; }
   window.__czSkip = function(it){
     if (!on.length || !dietUsed) return false;
-    var d = tags(it); if (!d.length) return true;   // not tagged yet: can't promise, so it's left out
+    var d = tags(it).filter(function(k){ return !/^spice_/.test(k); }); if (!d.length) return true;   // not tagged yet (a spice level alone isn't allergen info): can't promise, so it's left out
     return !FILTERS.every(function(f){ return on.indexOf(f[0]) < 0 || f[2](d); });
   };
   function all(g, key){ return g.items.every(function(i){ return tags(i).indexOf(key) >= 0; }); }
+  // Spice level (spice-faq.sql): one per dish; a group shows its mildest so nobody is surprised the other way.
+  var SPICE = { spice_mild: [1, 'Mild'], spice_medium: [2, 'Medium'], spice_hot: [3, 'Hot'] };
+  function spiceOf(it){ var d = tags(it); for (var k in SPICE) if (d.indexOf(k) >= 0) return SPICE[k]; return null; }
+  var CHILI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#2E7D32" d="M15.6 2.2c.5-.4 1.2-.3 1.5.2.3.4.2 1-.2 1.3-.9.7-1.3 1.5-1.3 2.4l-2-.3c.1-1.4.8-2.7 2-3.6z"/><path fill="#D32F2F" d="M13.4 5.6c2.6-.4 4.9 1.5 5 4.1.2 4.6-4.4 9.6-11.2 11.8-1.4.5-2.6-1.1-1.6-2.2 2.3-2.4 3.6-5.4 4.4-8.7.6-2.6 1.8-4.6 3.4-5z"/></svg>';
+  function chilis(n, label){ return '<span class="cz-spice" title="' + label + '" role="img" aria-label="Spice: ' + label + '">' + new Array(n + 1).join(CHILI) + '</span>'; }
   window.__czTags = function(g){
     if (!dietUsed) return '';
     var out = '', vegName = /\(Veg\)|Veggie|Paneer|Falafel|Samosa/i.test(g.name || '');
     if (all(g, 'vegan')) out += '<span class="hl-tag vg-tag cz-tag">Vegan</span>';
     else if (all(g, 'vegetarian') && !vegName) out += '<span class="hl-tag vg-tag cz-tag">Veg</span>';
     if (all(g, 'gluten_free')) out += '<span class="hl-tag cz-tag cz-gf" title="Gluten-free">GF</span>';
+    var lv = g.items.map(spiceOf).filter(Boolean);
+    if (lv.length === g.items.length) { var lo = lv.reduce(function(a, b){ return a[0] <= b[0] ? a : b; }), hi = lv.reduce(function(a, b){ return a[0] >= b[0] ? a : b; }); out += chilis(lo[0], lo[0] === hi[0] ? lo[1] : lo[1] + ' to ' + hi[1].toLowerCase()); }
     return out;
   };
   window.__czSheet = function(it){
     if (!dietUsed) return '';
     var d = tags(it), has = Object.keys(CONTAINS).filter(function(k){ return d.indexOf(k) >= 0; });
     var diet = [d.indexOf('vegan') >= 0 ? 'Vegan' : d.indexOf('vegetarian') >= 0 ? 'Vegetarian' : '', d.indexOf('gluten_free') >= 0 ? 'Gluten-free' : ''].filter(Boolean);
-    if (!d.length) return '<p class="cz-allergy"><b>Allergies?</b> Ask us before you order. We cook everything on the same grill.</p>';
-    return '<p class="cz-allergy">' + (diet.length ? '<span class="cz-diet">' + diet.map(esc).join(' · ') + '</span>' : '') +
+    var sp = spiceOf(it), spTxt = sp ? '<span class="cz-spice-line">' + chilis(sp[0], sp[1]) + ' ' + sp[1] + '</span>' : '';
+    if (!d.filter(function(k){ return !/^spice_/.test(k); }).length) return '<p class="cz-allergy">' + spTxt + '<b>Allergies?</b> Ask us before you order. We cook everything on the same grill.</p>';
+    return '<p class="cz-allergy">' + spTxt + (diet.length ? '<span class="cz-diet">' + diet.map(esc).join(' · ') + '</span>' : '') +
       (has.length ? '<b>Contains:</b> ' + has.map(function(k){ return esc(CONTAINS[k]); }).join(', ') + '.' : '<b>Contains:</b> none of the 9 major allergens.') +
       ' <span class="cz-shared">Cooked on a shared grill, so traces are possible.</span></p>';
   };
@@ -10484,7 +10551,7 @@ body.grp-open{ overflow:hidden; }
     setTimeout(newLines, 0);
     var items = []; var g = window.__ws ? window.__ws.groups() : {};
     Object.keys(g).forEach(function(k){ items = items.concat(g[k].items); });
-    var was = dietUsed; dietUsed = dietUsed || items.some(function(i){ return tags(i).length; });
+    var was = dietUsed; dietUsed = dietUsed || items.some(function(i){ return tags(i).length; });   // spice tags turn this on too (chilis show)
     dietBar(); usuals();
     if (dietUsed && !was && window.__ws) window.__ws.rerender();   // first time we see tags: draw tags (and saved filters)
   };
@@ -10530,7 +10597,9 @@ body.grp-open{ overflow:hidden; }
     if (!l) { l = document.createElement('link'); l.id = 'czFonts'; l.rel = 'stylesheet'; document.head.appendChild(l); }
     if (l.href !== href) l.href = href;
   }
-  var SEC_IDS = ['sauce', 'newdishes', 'flavors', 'wrapbuild', 'signatures', 'deals', 'story', 'reviews', 'catering', 'gift-cards', 'truckin', 'find'];
+  var SEC_IDS = ['sauce', 'newdishes', 'flavors', 'wrapbuild', 'signatures', 'deals', 'story', 'reviews', 'catering', 'gift-cards', 'truckin', 'faq', 'find'];
+  // Off unless the owner turns them on in Site Studio (Dec 12: they repeat dishes already in the menu).
+  var SEC_OFF = ['flavors', 'wrapbuild', 'signatures'];
   var homeOrder = null;
   function applySections(list){
     var els = SEC_IDS.map(function(id){ return document.getElementById(id); }).filter(Boolean);
@@ -10538,6 +10607,7 @@ body.grp-open{ overflow:hidden; }
     if (!homeOrder) homeOrder = els.slice();   // the built-in order, to put things back
     els.forEach(function(el){ el.classList.remove('cz-off'); });
     var order = homeOrder.slice();
+    SEC_OFF.forEach(function(id){ if (!(list || []).some(function(s){ return s.id === id; })) { var el = document.getElementById(id); if (el) el.classList.add('cz-off'); } });
     if (list && list.length) {
       var named = list.map(function(s){ return document.getElementById(s.id); }).filter(function(el){ return el && homeOrder.indexOf(el) >= 0; });
       order = named.concat(homeOrder.filter(function(el){ return named.indexOf(el) < 0; }));
@@ -10605,6 +10675,19 @@ body.grp-open{ overflow:hidden; }
     if (r.error || !r.data) return;
     store('rollinStudio', JSON.stringify(r.data)); apply(r.data);
   }, function(){});
+})();
+</script>
+<script id="faqJs">/* Questions & answers: hand the same Q&A to Google as FAQ data, so the page text stays the only copy. */
+(function(){
+  var sec = document.getElementById('faq'); if (!sec) return;
+  var items = [].map.call(sec.querySelectorAll('details'), function(d){
+    var q = d.querySelector('summary'), a = d.querySelector('p');
+    return q && a ? { '@type': 'Question', name: q.textContent.trim(), acceptedAnswer: { '@type': 'Answer', text: a.textContent.trim().replace(/\s+/g, ' ') } } : null;
+  }).filter(Boolean);
+  if (!items.length) return;
+  var s = document.createElement('script'); s.type = 'application/ld+json';
+  s.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items });
+  document.head.appendChild(s);
 })();
 </script>
 <script id="primeOfferJs">
