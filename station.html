@@ -998,6 +998,12 @@
   .ko-reasons.hidden{ display:none; }
   .ko-reasons button{ padding:8px 12px; border-radius:999px; border:1px solid #48484a; background:#2c2c2e; color:#fff; font:inherit; font-size:14px; font-weight:700; }
   .ko-reasons button.on{ background:#f7ad28; border-color:#f7ad28; color:#1c1c1e; }
+
+  /* Guest texts about their order (sms-driveup.sql) */
+  .guest-text{ margin:6px 0; padding:8px 10px; border-radius:10px; background:#dbeafe; border:1px solid #60a5fa; color:#0c2d5e; font-size:15px; line-height:1.35; word-break:break-word; }
+  .guest-text b{ color:#0c2d5e; }
+  .guest-text small{ display:block; margin-top:2px; font-size:12px; opacity:.75; }
+  body.tickets-mode .order-card .guest-text{ font-size:17px; }
 </style>
 <style>/* ==========================================================================
    Staff-portal look for the station (Dec 2). Same cream / espresso / saffron
@@ -2522,6 +2528,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         refreshOrderPause();
         if (typeof loRefresh === 'function') loRefresh(false);
         refreshDoorCount();
+        paintGuestTexts(); refreshGuestTexts();
         lastFetchAt = Date.now();
         updateLastUpdatedDisplay();
         keepScroll();
@@ -3407,6 +3414,39 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       });
     }
 
+    // Texts from guests about their open order, and "checked in by text"
+    // (sms-driveup.sql). Painted onto the cards after each render.
+    var guestTexts = {}, guestSeen = null;
+    function refreshGuestTexts(){
+      sb.rpc('kds_guest_texts').then(function(res){
+        if (res.error || !res.data) return;   // not set up yet: nothing to show
+        var fresh = false, seen = {};
+        Object.keys(res.data).forEach(function(id){ var g = res.data[id]; seen[id] = g.at || ''; if (guestSeen && g.text && g.at && guestSeen[id] !== g.at) fresh = true; });
+        guestTexts = res.data;
+        if (fresh && window.playOrderSound) window.playOrderSound('arrival');
+        guestSeen = seen;
+        paintGuestTexts();
+      }, function(){});
+    }
+    function paintGuestTexts(){
+      document.querySelectorAll('#queueList .order-card[data-order-id]').forEach(function(card){
+        var g = guestTexts[card.getAttribute('data-order-id')];
+        var old = card.querySelector('.guest-text'); if (old) old.remove();
+        if (g && g.via === 'text') {
+          var sm = card.querySelector('.curbside-badge.arrived small');
+          if (sm) sm.textContent = 'Checked in by text';
+          else { var b = card.querySelector('.curbside-badge.arrived'); if (b && !b.querySelector('small')) { var x = document.createElement('small'); x.textContent = 'Checked in by text'; b.appendChild(x); } }
+        }
+        if (g && g.text) {
+          var d = document.createElement('div');
+          d.className = 'guest-text';
+          var mins = g.at ? Math.max(0, Math.round((Date.now() - new Date(g.at).getTime()) / 60000)) : null;
+          d.innerHTML = '<b>\uD83D\uDCAC Guest:</b> ' + escHtml(g.text) + (mins != null ? '<small>' + (mins < 1 ? 'just now' : mins + ' min ago') + '</small>' : '');
+          var anchor = card.querySelector('.curbside-badge') || card.querySelector('.order-card-head');
+          anchor.insertAdjacentElement('afterend', d);
+        }
+      });
+    }
     // Drive-up badge: on the way (with distance while their page is open),
     // arrived at a spot (checked in with "I'm here"), or picked at the truck.
     var arrivalSeen = null;
