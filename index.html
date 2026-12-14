@@ -5518,6 +5518,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
           window.__rollinLastErr = result.ok ? null : (d.code || 'ERROR');
           if (result.ok && (d.url || d.paid)) {
             if (d.orderId && memberToken && window.__czRemember) window.__czRemember(d.orderId, body.items);
+            if (d.orderId && window.__smsLink) window.__smsLink.attach(d.orderId);
             if (body.promoCode && window.rollinWelcome && String(body.promoCode).toUpperCase() === window.rollinWelcome.CODE) window.rollinWelcome.used();
             if (window.__grpOrdered) window.__grpOrdered(d.referenceCode || d.reference_code || d.orderId || '');
             return d;
@@ -10688,6 +10689,60 @@ body.grp-open{ overflow:hidden; }
   var s = document.createElement('script'); s.type = 'application/ld+json';
   s.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items });
   document.head.appendChild(s);
+})();
+</script>
+<style id="textLinkCss">/* Tap to order note (19-textlinkjs.js) */
+.tx-note{ display:flex; gap:10px; align-items:flex-start; max-width:720px; margin:0 auto 18px; padding:12px 16px; border-radius:14px; background:#fff4e5; color:#5a3300; font-size:15px; line-height:1.45; }
+.tx-note svg{ flex:none; margin-top:1px; }
+.tx-note b{ font-weight:650; }
+@media (prefers-color-scheme: dark){ .tx-note{ background:#3a2a12; color:#ffe2b8; } }
+</style>
+<script id="textLinkJs">/* Tap to order (sms-link.sql): a guest who texted the truck opens
+   rollinshawarma.com/?tx=TOKEN#menu. We fill in their name and phone, show a
+   small note, and after they order we switch on the "ready" text. */
+(function(){
+  var API = 'https://njcmcaoyzujijiyfardx.supabase.co/rest/v1/rpc/';
+  var KEY = 'sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_';
+  var KEEP = 'rollinTx';
+  function rpc(fn, args, keep){
+    return fetch(API + fn, { method: 'POST', keepalive: !!keep, headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify(args) })
+      .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+  }
+  function nice(p){ var d = String(p || '').replace(/\D/g, '').slice(-10); return d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : p; }
+  var tok = null;
+  try {
+    var q = new URLSearchParams(location.search), t = q.get('tx');
+    if (t && /^[A-Za-z0-9_-]{12,40}$/.test(t)) {
+      tok = t;
+      try { sessionStorage.setItem(KEEP, JSON.stringify({ t: t, at: Date.now() })); } catch (e) {}
+      q.delete('tx');
+      var rest = q.toString();
+      try { history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash); } catch (e) {}
+    } else {
+      var s = JSON.parse(sessionStorage.getItem(KEEP) || 'null');
+      if (s && s.t && Date.now() - s.at < 4 * 3600e3) tok = s.t;
+    }
+  } catch (e) {}
+  if (!tok) return;
+  var me = null;
+  window.__smsLink = {
+    attach: function(orderId){ if (tok && orderId) rpc('sms_link_attach', { p_token: tok, p_order: orderId }, true); }
+  };
+  rpc('sms_link_info', { p_token: tok }).then(function(d){
+    if (!d || !d.ok) { tok = null; try { sessionStorage.removeItem(KEEP); } catch (e) {} return; }
+    me = d;
+    var nm = document.getElementById('cartCustomerName'), ph = document.getElementById('cartCustomerPhone');
+    if (nm && !nm.value && d.name) nm.value = d.name;
+    if (ph && !ph.value) ph.value = nice(d.phone);
+    var menu = document.getElementById('menu');
+    if (menu && !document.getElementById('txNote')) {
+      var n = document.createElement('div');
+      n.id = 'txNote'; n.className = 'tx-note'; n.setAttribute('role', 'status');
+      n.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' +
+        '<span><b>' + (d.name ? 'Hi ' + String(d.name).replace(/[<>&"]/g, '') + '! ' : '') + 'Tap what you’d like below.</b> We’ll text •••' + String(d.last4).replace(/\D/g, '') + ' when it’s ready.</span>';
+      menu.insertBefore(n, menu.firstChild);
+    }
+  });
 })();
 </script>
 <script id="primeOfferJs">
