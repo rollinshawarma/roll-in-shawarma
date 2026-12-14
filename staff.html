@@ -2176,6 +2176,14 @@ tbody tr:hover td{ background:color-mix(in srgb, var(--ds-subtle) 60%, transpare
 :root[data-theme="dark"] .nv-pin[aria-pressed="true"]{ color:#ffd27a; border-color:#6b5420; background:#2b2414; }
 /* the page bar above replaces the old per-page breadcrumb and the old Events sub-list in the sidebar */
 .tab-panel > .p-crumb, #pSub{ display:none !important; }
+
+/* pinned items: an x to unpin right from the sidebar */
+#tabs .nav-pin-item{ position:relative; }
+#tabs .nav-pin-item .pin-tx{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#tabs .nav-pin-item .pin-x{ display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; margin-right:-6px; border-radius:6px; font-size:18px; line-height:1; color:var(--ds-text-3, #8a8178); opacity:0; }
+#tabs .nav-pin-item:hover .pin-x, #tabs .nav-pin-item:focus-within .pin-x, #tabs .nav-pin-item .pin-x:focus{ opacity:1; }
+#tabs .nav-pin-item .pin-x:hover{ background:var(--ds-subtle, #eee6da); color:var(--ds-text, #2b2118); }
+@media (hover: none){ #tabs .nav-pin-item .pin-x{ opacity:.7; } }
 </style>
 <style id="admin-ui">
 /* ==========================================================================
@@ -24191,7 +24199,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function pinTarget(key){
     if (key.indexOf('h:') === 0) { var h = hubBtn(key.slice(2)); return h && usable(h) ? { label: textOf(h), icon: h.querySelector('svg use'), run: function(){ openHub(key.slice(2)); }, on: function(a){ return a && a.getAttribute('data-hub') === key.slice(2); } } : null; }
     var b = tabsEl.querySelector('.nav-link[data-tab="' + key.slice(2) + '"]');
-    return b && usable(b) ? { label: textOf(b), icon: b.querySelector('svg use'), run: function(){ b.click(); }, on: function(a){ return a === b; } } : null;
+    var hb = b && b.getAttribute('data-hub') ? hubBtn(b.getAttribute('data-hub')) : null;   // a tab inside a group: "Events · Public"
+    return b && usable(b) ? { label: hb ? textOf(hb) + ' · ' + (b.getAttribute('data-tab-label') || textOf(b)) : textOf(b), icon: b.querySelector('svg use'), run: function(){ b.click(); }, on: function(a){ return a === b; } } : null;
   }
   function paintPins(act){
     var pins = load(PIN_KEY, []), sec = $('navPinSection'); if (!sec) return;
@@ -24204,17 +24213,20 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var after = sec;
     shown.forEach(function(x){
       var b = document.createElement('button'); b.type = 'button'; b.className = 'nav-link nav-pin-item' + (x[1].on(act) ? ' pin-on' : ''); b.setAttribute('data-pin-go', x[0]);
-      b.innerHTML = '<svg class="icon"><use href="' + esc(x[1].icon ? x[1].icon.getAttribute('href') : '#ic-file') + '"/></svg>' + esc(x[1].label);
+      b.innerHTML = '<svg class="icon"><use href="' + esc(x[1].icon ? x[1].icon.getAttribute('href') : '#ic-file') + '"/></svg><span class="pin-tx">' + esc(x[1].label) + '</span>' +
+        '<span class="pin-x" role="button" tabindex="0" data-unpin="' + esc(x[0]) + '" title="Unpin" aria-label="Unpin ' + esc(x[1].label) + '">&times;</span>';
       after.insertAdjacentElement('afterend', b); after = b;
     });
   }
 
+  function unpin(k){ var pins = load(PIN_KEY, []), i = pins.indexOf(k); if (i >= 0) { pins.splice(i, 1); save(PIN_KEY, pins); } if (bar) bar.removeAttribute('data-sig'); var sec = $('navPinSection'); if (sec) sec.removeAttribute('data-sig'); paint(); }
   function boot(){
     tabsEl = $('tabs'); var main = $('mainContent'); if (!tabsEl || !main) return;
     bar = document.createElement('div'); bar.className = 'nv-bar hidden'; bar.id = 'navPageBar';
     main.insertBefore(bar, main.firstChild);
     tabsEl.addEventListener('click', function(e){
       var h = e.target.closest('.nav-hub'); if (h) { openHub(h.getAttribute('data-hub-id')); return; }
+      var u = e.target.closest('[data-unpin]'); if (u) { e.stopPropagation(); unpin(u.getAttribute('data-unpin')); return; }
       var p = e.target.closest('[data-pin-go]'); if (p) { var t = pinTarget(p.getAttribute('data-pin-go')); if (t) t.run(); }
     });
     bar.addEventListener('click', function(e){
@@ -24224,6 +24236,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (i >= 0) pins.splice(i, 1); else pins.push(k);
       save(PIN_KEY, pins.slice(-12)); bar.removeAttribute('data-sig'); paint();
     });
+    tabsEl.addEventListener('keydown', function(e){ var u = e.target.closest && e.target.closest('[data-unpin]'); if (u && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); unpin(u.getAttribute('data-unpin')); } });
     // keyboard: left/right between a hub's tabs
     bar.addEventListener('keydown', function(e){
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -24273,8 +24286,11 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function uses(){ try { return JSON.parse(store(USE) || '{}'); } catch (e) { return {}; } }
   function pins(){
     var tabs = $('tabs'); if (!tabs) return;
-    var vis = visibleTabs(); var old = tabs.querySelectorAll('.rl-pin-label, .rl-pin-copy'); old.forEach(function(x){ x.remove(); });
-    if (vis.length <= 12) return;   // short lists don't need it
+    var old = tabs.querySelectorAll('.rl-pin-label, .rl-pin-copy'); old.forEach(function(x){ x.remove(); });
+    // Dec 14 2026: the automatic "most opened" list is retired. It showed pages nobody
+    // pinned under a second "Pinned" heading. Pins are now only what you star (31-nav-hubs.js).
+    return;
+    var vis = visibleTabs();
     var u = uses(), top = vis.filter(function(b){ return b.dataset.tab !== 'home' && (u[b.dataset.tab] || 0) >= 2; })
       .sort(function(a, b){ return (u[b.dataset.tab] || 0) - (u[a.dataset.tab] || 0); }).slice(0, 4);
     if (!top.length) return;
