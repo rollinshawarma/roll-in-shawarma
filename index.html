@@ -10726,7 +10726,12 @@ body.grp-open{ overflow:hidden; }
   if (!tok) return;
   var me = null;
   window.__smsLink = {
-    attach: function(orderId){ if (tok && orderId) rpc('sms_link_attach', { p_token: tok, p_order: orderId }, true); }
+    attach: function(orderId){
+      if (!tok || !orderId) return;
+      // order-alerts links the order and sends "payment received" if it's already paid
+      fetch('https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/order-alerts', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY }, body: JSON.stringify({ action: 'link', token: tok, order_id: orderId }) })
+        .then(function(r){ if (!r.ok) throw 0; }).catch(function(){ rpc('sms_link_attach', { p_token: tok, p_order: orderId }, true); });
+    }
   };
   rpc('sms_link_info', { p_token: tok }).then(function(d){
     if (!d || !d.ok) { tok = null; try { sessionStorage.removeItem(KEEP); } catch (e) {} return; }
