@@ -704,15 +704,36 @@
   .kh-grp[aria-expanded="true"]{ background:#f5f5f7; color:#1d1d1f !important; border-color:#f5f5f7; }
   /* Narrow (portrait) tablets: stay on one line by getting more compact. */
   @media (max-width:980px){ .kh{ flex-wrap:nowrap !important; } }
-  .kh.c1 .kh-grp .gl{ display:none; }
-  .kh.c1 .kh-grp, .kh.c1 .kh-tools > button{ padding-left:9px !important; padding-right:9px !important; }
-  .kh.c2 .st-tabs .st-tab{ padding-left:6px !important; padding-right:6px !important; font-size:13px !important; }
-  .kh.c2 #calEventName{ max-width:70px; }
-  .kh.c2 #boardClock{ font-size:17px !important; }
-  .kh.c3 .kh-tools > button, .kh.c3 .kh-grp{ font-size:12.5px !important; padding-left:7px !important; padding-right:7px !important; }
-  .kh.c4 #suppliesBtn .gl{ display:none; }
+  /* Compact steps (fitBar, Dec 14 2026). Words on the menu buttons stay as long as possible:
+     c1 tighter padding · c2 status chips drop to their own line · c3 smaller tabs · c4 smaller buttons
+     · c5 no clock · c6 icons only (last resort). */
+  .kh.c1 .kh-grp, .kh.c1 .kh-tools > button, .kh.c1 .tb-tools > button{ padding-left:9px !important; padding-right:9px !important; }
+  .kh.c2{ flex-wrap:wrap !important; row-gap:6px !important; }
+  .kh.c2 .kh-status{ order:9; flex:1 0 100%; justify-content:flex-start; }
+  .kh.c3 .st-tabs .st-tab{ padding-left:6px !important; padding-right:6px !important; font-size:13px !important; }
+  .kh.c3 #calEventName{ max-width:70px; }
+  .kh.c3 #boardClock{ font-size:17px !important; }
+  .kh.c4 .kh-tools > button, .kh.c4 .kh-grp, .kh.c4 .tb-tools > button{ font-size:12.5px !important; padding-left:7px !important; padding-right:7px !important; }
+  .kh.c4 .st-tabs .st-tab{ font-size:12px !important; padding-left:5px !important; padding-right:5px !important; }
   .kh.c5 .kh-id{ display:none !important; }
-  .kh.c3 .st-tabs .st-tab{ font-size:12px !important; padding-left:5px !important; padding-right:5px !important; }
+  .kh.c6 .kh-grp .gl, .kh.c6 .kh-lock .gl{ display:none; }
+  /* ---- One top bar on every board: status chips, shared switcher (11-topbar.js) ---- */
+  .kh .kh-orig{ display:none !important; }
+  .tb-tabs{ display:contents; }
+  .kh-status{ display:flex; align-items:center; gap:6px; flex:none; min-width:0; }
+  .kh-status:empty{ display:none; }
+  .tb-chip{ display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:700; padding:5px 10px; border-radius:100px; background:#2c2c2e; color:#d1d1d6; white-space:nowrap; }
+  .tb-chip::before{ content:""; width:8px; height:8px; border-radius:50%; background:#8e8e93; }
+  .tb-chip.ok::before{ background:#30d158; }
+  .tb-chip.warn{ color:#ffd479; } .tb-chip.warn::before{ background:#ffd60a; }
+  .tb-chip.bad{ color:#ff8a80; background:rgba(255,69,58,.16); } .tb-chip.bad::before{ background:#ff453a; }
+  .tb-tools{ display:contents; }
+  .tb-pause, .kh-lock{ display:inline-flex; align-items:center; gap:6px; }
+  .tb-pause.is-paused{ background:#ff453a !important; color:#fff !important; border-color:#ff453a !important; }
+  #truckLocBtn, #numbersTabBtn{ display:none !important; }   /* retired: location saves itself; Numbers is in Shift */
+  body.kds-light .kh-status .tb-chip{ background:#e5e5ea; color:#3a3a3c; }
+  body.kds-light .kh-status .tb-chip.bad{ background:#ffe5e3; color:#b3261e; }
+  body.kds-light .kh-status .tb-chip.warn{ color:#7a5b00; }
   .grp-badge{ min-width:22px; height:22px; padding:0 6px; border-radius:11px; background:#ff453a; color:#fff; font-size:13px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; }
   .grp-badge.zero{ display:none; }
   .grp-scrim{ position:fixed; inset:0; z-index:58; background:rgba(0,0,0,.35); }
@@ -1004,6 +1025,26 @@
   .guest-text b{ color:#0c2d5e; }
   .guest-text small{ display:block; margin-top:2px; font-size:12px; opacity:.75; }
   body.tickets-mode .order-card .guest-text{ font-size:17px; }
+
+/* ---- Guest text on a kitchen card: Reply (kds-reply.sql) ---- */
+.guest-text .gt-line small, .guest-text .gt-you small{ margin-left:6px; opacity:.7; font-size:.85em; }
+.guest-text .gt-you{ margin-top:6px; padding-top:6px; border-top:1px dashed rgba(12,45,94,.3); color:#14532d; }
+.guest-text.answered{ background:#e8f5ec !important; }
+.guest-text .gt-reply{ display:inline-flex; align-items:center; margin-top:8px; min-height:44px; padding:8px 18px; border-radius:100px; border:0; background:#0c2d5e; color:#fff; font:inherit; font-weight:800; font-size:15px; }
+.guest-text .gt-reply:active{ transform:scale(.97); }
+.gt-card{ max-width:520px; width:calc(100% - 32px); }
+.gt-their{ margin:4px 0 14px; padding:10px 14px; border-radius:12px; background:#dbeafe; color:#0c2d5e; font-size:17px; }
+.gt-quick{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
+.gt-quick button{ min-height:56px; padding:10px; border-radius:14px; border:2px solid #3a3a3c; background:#2c2c2e; color:#fff; font:inherit; font-weight:700; font-size:16px; text-align:center; }
+.gt-quick button:active{ border-color:var(--gold, #f7ad28); }
+.gt-lbl{ display:block; font-size:14px; color:#aeaeb2; margin-bottom:6px; }
+#gtText{ width:100%; box-sizing:border-box; font:inherit; font-size:17px; padding:10px 12px; border-radius:12px; border:1px solid #3a3a3c; background:#1c1c1e; color:#fff; resize:vertical; }
+.gt-msg{ min-height:22px; margin:8px 0; color:#ff8a80; font-weight:700; }
+.gt-msg.ok{ color:#30d158; }
+.gt-send{ width:100%; }
+.gt-card{ width:min(520px, 100%); max-width:none; text-align:left; }
+.gt-send{ min-height:56px; border-radius:14px; border:0; background:#30d158; color:#05210d; font-size:18px; font-weight:800; }
+.gt-send:disabled{ opacity:.6; }
 </style>
 <style>/* ==========================================================================
    Staff-portal look for the station (Dec 2). Same cream / espresso / saffron
@@ -1383,13 +1424,16 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <button type="button" id="switchToCalBtn" class="st-tab cal-btn hidden">Event board</button>
       <button type="button" id="switchToLunchBtn" class="st-tab hidden" title="Corporate lunch">&#127970; Lunch</button>
       <button type="button" id="nextDoorBtn" class="st-tab" title="Next Door delivery orders">&#128666; Door<span class="nd-count zero" id="nextDoorCount">0</span></button>
-      <button type="button" id="numbersTabBtn" class="st-tab" title="Today’s numbers (manager PIN)">&#128202; Numbers</button>
+
     </nav>
+    <div class="kh-status" id="khStatus" role="status" aria-live="polite"></div>
     <div class="kh-tools">
       <button type="button" id="pauseOnlineBtn" title="Pause or resume online orders: website, drive-up and Next Door. The kiosk keeps going. (Needs your PIN)">&#9208; Pause</button>
       <button type="button" id="lastOrdersBtn" class="hidden" title="Last online orders tonight. Change it with a manager PIN.">&#9201; Last orders</button>
       <button type="button" class="kh-grp" id="grpOrders" data-grp="orders" aria-haspopup="dialog" aria-controls="grpSlide" aria-label="Orders">&#129534;<span class="gl"> Orders</span><span class="grp-badge zero" id="grpOrdersN">0</span></button>
       <button type="button" class="kh-grp" id="grpTruck" data-grp="truck" aria-haspopup="dialog" aria-controls="grpSlide" aria-label="Truck">&#128666;<span class="gl"> Truck</span><span class="grp-badge zero" id="grpTruckN">0</span></button>
+      <button type="button" class="kh-grp" id="grpShift" data-grp="shift" aria-haspopup="dialog" aria-controls="grpSlide" aria-label="Shift">&#9989;<span class="gl"> Shift</span><span class="grp-badge zero" id="grpShiftN">0</span></button>
+      <button type="button" class="kh-grp" id="grpScreen" data-grp="screen" aria-haspopup="dialog" aria-controls="grpSlide" aria-label="Screen">&#128262;<span class="gl"> Screen</span><span class="grp-badge zero" id="grpScreenN">0</span></button>
       <button type="button" id="popupBtn" title="On Location: take website orders for an event or catering away from the usual spot (needs your PIN)">&#128666; On Location</button>
       <button type="button" id="kioskHealthBtn" class="hidden" title="Kiosk tablets and card machine"><span class="kk-dot" id="kioskHealthDot"></span>Kiosk</button>
       <button type="button" id="viewToggleBtn" title="Switch between item prep and whole tickets">&#9638; Tickets</button>
@@ -3428,6 +3472,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         paintGuestTexts();
       }, function(){});
     }
+    window.kdsGuestTexts = { get: function(id){ return guestTexts[id]; }, refresh: function(){ refreshGuestTexts(); } };
     function paintGuestTexts(){
       document.querySelectorAll('#queueList .order-card[data-order-id]').forEach(function(card){
         var g = guestTexts[card.getAttribute('data-order-id')];
@@ -3441,7 +3486,12 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           var d = document.createElement('div');
           d.className = 'guest-text';
           var mins = g.at ? Math.max(0, Math.round((Date.now() - new Date(g.at).getTime()) / 60000)) : null;
-          d.innerHTML = '<b>\uD83D\uDCAC Guest:</b> ' + escHtml(g.text) + (mins != null ? '<small>' + (mins < 1 ? 'just now' : mins + ' min ago') + '</small>' : '');
+          var ago = function(t){ var m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000)); return m < 1 ? 'just now' : m + ' min ago'; };
+          var answered = g.reply && g.reply_at && (!g.at || new Date(g.reply_at) >= new Date(g.at));
+          d.classList.toggle('answered', !!answered);
+          d.innerHTML = '<div class="gt-line"><b>\uD83D\uDCAC Guest:</b> ' + escHtml(g.text) + (mins != null ? '<small>' + (mins < 1 ? 'just now' : mins + ' min ago') + '</small>' : '') + '</div>' +
+            (answered ? '<div class="gt-you"><b>\u21A9 ' + escHtml(g.reply_by || 'Kitchen') + ':</b> ' + escHtml(g.reply) + '<small>' + ago(g.reply_at) + '</small></div>' : '') +
+            (g.can_reply ? '<button type="button" class="gt-reply" data-gt-order="' + escHtml(card.getAttribute('data-order-id')) + '">' + (answered ? 'Reply again' : 'Reply') + '</button>' : '');
           var anchor = card.querySelector('.curbside-badge') || card.querySelector('.order-card-head');
           anchor.insertAdjacentElement('afterend', d);
         }
@@ -4528,14 +4578,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 
 
 
-// ---- Kitchen header groups: Orders and Truck ----
+// ---- Kitchen header groups: Orders, Truck, Shift and Screen (Dec 14 2026) ----
 // The real buttons stay (hidden) and do the work; each group opens a slide
 // of big options. A red number on the group = options with something new.
 (function(){
   function $(id){ return document.getElementById(id); }
   var slide = $('grpSlide'), rows = $('grpRows'), scrim = $('grpScrim');
   if (!slide || !$('grpOrders')) return;
-  ['viewToggleBtn', 'scheduledBtn', 'recallBtn', 'lastOrdersBtn', 'popupBtn', 'spotsBtn', 'truckLocBtn', 'kioskHealthBtn'].forEach(function(id){ var b = $(id); if (b) b.classList.add('kh-grouped'); });
+  ['viewToggleBtn', 'scheduledBtn', 'recallBtn', 'lastOrdersBtn', 'popupBtn', 'spotsBtn', 'kioskHealthBtn', 'checksBtn', 'suppliesBtn', 'kdsThemeBtn'].forEach(function(id){ var b = $(id); if (b) b.classList.add('kh-grouped'); });
   function txt(id){ var b = $(id); return b ? b.textContent.replace(/\s+/g, ' ').trim() : ''; }
   function num(id){ var e = $(id); var n = e ? parseInt(e.textContent, 10) : 0; return isFinite(n) ? n : 0; }
   function shown(id){ var b = $(id); return !!b && !b.classList.contains('hidden'); }
@@ -4547,11 +4597,6 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         var b = $('lastOrdersBtn'), soon = b && b.classList.contains('soon'), passed = b && b.classList.contains('passed');
         return { key: 'lastOrdersBtn', ic: '⏱', label: 'Last orders: ' + d.label + (passed ? ' · online closed' : ''), attn: !!soon, on: !!d.today_only,
           sub: (soon ? b.textContent.replace(/^\W+/, '').replace('Last orders ', '') + ' left · ' : '') + (d.minutes ? d.minutes + ' min before closing' : 'At closing') + (d.today_only ? ' · tonight only' : ' · every day') + ' · tap to change (manager PIN)' }; },
-      function(){ var on = document.body.classList.contains('totals-on');
-        return { key: 'itemTotalsBtn', ic: 'Σ', label: 'Item totals: ' + (on ? 'ON' : 'OFF'), on: on,
-          sub: on ? 'Showing a count of every item to make, above the tickets · tap to hide' : 'Show one line with each item and how many to make' }; },
-      function(){ var z = window.kdsTk ? window.kdsTk.size() : 'm', L = { s: 'Compact', m: 'Regular', l: 'Large', xl: 'Extra large' };
-        return { key: 'tkSizeBtn', ic: 'A', label: 'Ticket text: ' + L[z], sub: 'Tap to change (Compact, Regular, Large, Extra large) · this screen only' }; },
       function(){ var p = window.kdsPace ? window.kdsPace.state() : null; if (!p || !p.ready) return null;
         return { key: 'rushBtn', ic: '⚡', label: p.active ? 'Rush slots: ON · tap to end' : p.on ? 'Slots: ON (' + p.whyLabel + ')' : 'Rush slots: OFF', on: !!p.on,
           sub: p.rush ? 'Every order takes a pickup slot until ' + p.rushUntil + ' · tap to end Rush'
@@ -4574,15 +4619,37 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         return { key: 'spotsBtn', ic: '🅿️', label: 'Parking spots', sub: used ? used + ' of 5 in use' : 'All 5 free', attn: used > 0 }; },
       function(){ if (!shown('kioskHealthBtn')) return null; var dot = $('kioskHealthDot'), bad = dot && /\b(bad|warn)\b/.test(dot.className);
         return { key: 'kioskHealthBtn', ic: '🖥️', label: 'Kiosk & card machine', sub: bad ? 'Needs a look' : 'All good', attn: !!bad }; }
+    ] },
+    shift: { title: 'Shift', items: [
+      function(){ if (!shown('checksBtn')) return null;
+        var bd = $('checksBadge'), t = bd ? bd.textContent.trim() : '', alert = !!bd && bd.classList.contains('alert');
+        return { key: 'checksBtn', ic: '✅', label: 'Checks', attn: alert,
+          sub: t === '!' ? 'A reading needs a look' : t === 'Due' ? 'A check is due now' : /^\d+$/.test(t) ? t + ' list' + (t === '1' ? '' : 's') + ' left today' : 'Opening, temperature and closing logs' }; },
+      function(){ if (!shown('suppliesBtn')) return null; var n = num('suppliesCount');
+        return { key: 'suppliesBtn', ic: '📦', label: 'Supplies', sub: n ? n + ' to restock' : 'Nothing to restock · tap to add', attn: n > 0 }; },
+      function(){ return { key: 'statsBtn', ic: '📊', label: 'Today’s numbers', sub: 'Sales, orders and timings (manager PIN)' }; },
+      function(){ return { key: '@clock', ic: '⏱', label: 'Clock in / out', sub: 'Locks the board and opens the clock (your own PIN)' }; }
+    ] },
+    screen: { title: 'Screen', items: [
+      function(){ var on = document.body.classList.contains('totals-on');
+        return { key: 'itemTotalsBtn', ic: 'Σ', label: 'Item totals: ' + (on ? 'ON' : 'OFF'), on: on,
+          sub: on ? 'Showing a count of every item to make, above the tickets · tap to hide' : 'Show one line with each item and how many to make' }; },
+      function(){ var z = window.kdsTk ? window.kdsTk.size() : 'm', L = { s: 'Compact', m: 'Regular', l: 'Large', xl: 'Extra large' };
+        return { key: 'tkSizeBtn', ic: 'A', label: 'Ticket text: ' + L[z], sub: 'Tap to change (Compact, Regular, Large, Extra large) · this screen only' }; },
+      function(){ var light = document.body.classList.contains('kds-light');
+        return { key: 'kdsThemeBtn', ic: light ? '☀' : '☾', label: 'Colours: ' + (light ? 'Light' : 'Dark'), sub: 'Tap for ' + (light ? 'dark' : 'light') + ' · this screen only' }; }
     ] }
   };
   var openGrp = null;
   function list(g){ return OPTIONS[g].items.map(function(f){ return f(); }).filter(Boolean); }
   function badges(){
-    ['orders', 'truck'].forEach(function(g){
-      var n = list(g).filter(function(o){ return o.attn || o.on; }).length, el = $(g === 'orders' ? 'grpOrdersN' : 'grpTruckN');
-      el.textContent = n; el.classList.toggle('zero', !n);
+    var BADGE = { orders: 'grpOrdersN', truck: 'grpTruckN', shift: 'grpShiftN', screen: 'grpScreenN' };
+    Object.keys(BADGE).forEach(function(g){
+      var n = g === 'screen' ? 0 : list(g).filter(function(o){ return o.attn || o.on; }).length;
+      document.querySelectorAll('[data-grp-badge="' + g + '"], #' + BADGE[g]).forEach(function(el){
+        if (el.textContent !== String(n)) el.textContent = n; el.classList.toggle('zero', !n); });
     });
+    if (window.rollinTopbar) window.rollinTopbar.paint();
     if (openGrp) paint(openGrp);
   }
   function esc(v){ return String(v).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -4610,8 +4677,15 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   // (its info line opens under the header).
   rows.addEventListener('click', function(e){
     var r = e.target.closest('.grp-row'); if (!r) return;
-    var b = $(r.getAttribute('data-key')); close();
-    if (b) setTimeout(function(){ b.click(); badges(); }, 180);
+    var key = r.getAttribute('data-key'); close();
+    if (key === '@clock') { setTimeout(function(){ var lk = $('lockBtn'), ck = $('stClockBtn'); if (lk) lk.click(); setTimeout(function(){ if (ck) ck.click(); }, 120); }, 180); return; }
+    // From the Sub / Door / Event / Lunch boards, things that live on the main board open there.
+    var MAIN = { scheduledBtn: 1, recallBtn: 1, spotsBtn: 1, kioskHealthBtn: 1, itemTotalsBtn: 1, custInfoBtn: 1 };
+    var b = $(key), onMain = !$('board').classList.contains('hidden');
+    if (b) setTimeout(function(){
+      if (MAIN[key] && !onMain && window.rollinTopbar) window.rollinTopbar.go('main');
+      setTimeout(function(){ b.click(); badges(); }, MAIN[key] && !onMain ? 250 : 0);
+    }, 180);
   });
   // Tapping an info line hides it (buttons inside it still work).
   [['kioskHealthPanel', 'kioskHealthCloseBtn'], ['spotsPanel', 'spotsCloseBtn'], ['scheduledPanel', 'scheduledCloseBtn'], ['recallPanel', 'recallCloseBtn']].forEach(function(p){
@@ -4623,19 +4697,24 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   });
   // Keep the red numbers current as the real buttons change.
   var mo = new MutationObserver(function(){ clearTimeout(mo.t); mo.t = setTimeout(badges, 60); });
-  ['scheduledBtn', 'popupBtn', 'spotsBtn', 'truckLocBtn', 'kioskHealthBtn', 'viewToggleBtn', 'itemTotalsBtn', 'custInfoBtn', 'kioskOrdersBtn', 'lastOrdersBtn'].forEach(function(id){ var b = $(id); if (b) mo.observe(b, { attributes: true, childList: true, subtree: true, characterData: true }); });
+  ['scheduledBtn', 'popupBtn', 'spotsBtn', 'kioskHealthBtn', 'checksBtn', 'checksBadge', 'suppliesBtn', 'kdsThemeBtn', 'pauseOnlineBtn', 'rushBtn', 'itemTotalsBtn', 'custInfoBtn', 'kioskOrdersBtn', 'lastOrdersBtn'].forEach(function(id){ var b = $(id); if (b) mo.observe(b, { attributes: true, childList: true, subtree: true, characterData: true }); });
   badges();
   // One line always: get more compact step by step until the header fits.
   var head = $('boardHeader');
-  function fitBar(){
-    if (!head || !head.offsetWidth) return;
-    head.classList.remove('c1', 'c2', 'c3', 'c4', 'c5');
-    ['c1', 'c2', 'c3', 'c4', 'c5'].forEach(function(c){ if (head.scrollWidth > head.clientWidth + 1) head.classList.add(c); });
+  var STEPS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'];
+  function fitOne(h){
+    if (!h || !h.offsetWidth) return;
+    STEPS.forEach(function(c){ h.classList.remove(c); });
+    STEPS.forEach(function(c){ if (h.scrollWidth > h.clientWidth + 1) h.classList.add(c); });
   }
+  // every board's top bar (11-topbar.js gives them all the same tools)
+  function fitBar(){ document.querySelectorAll('.kh').forEach(fitOne); }
   window.addEventListener('resize', fitBar);
   window.addEventListener('orientationchange', function(){ setTimeout(fitBar, 300); });
   var board = $('board');
-  if (board) new MutationObserver(function(){ if (!board.classList.contains('hidden')) fitBar(); }).observe(board, { attributes: true, attributeFilter: ['class'] });
+  ['board', 'fryerBoard', 'doorBoard', 'calBoard', 'lunchBoard'].forEach(function(id){ var bd = $(id);
+    if (bd) new MutationObserver(function(){ if (!bd.classList.contains('hidden')) setTimeout(fitBar, 30); }).observe(bd, { attributes: true, attributeFilter: ['class'] }); });
+  var stat = $('khStatus'); if (stat) new MutationObserver(function(){ clearTimeout(fitBar.v); fitBar.v = setTimeout(fitBar, 60); }).observe(stat, { childList: true, subtree: true, characterData: true });
   var tabs = head && head.querySelector('.st-tabs');
   if (tabs) new MutationObserver(function(){ clearTimeout(fitBar.t); fitBar.t = setTimeout(fitBar, 50); }).observe(tabs, { attributes: true, subtree: true, childList: true, characterData: true });
   var tools = head && head.querySelector('.kh-tools');
@@ -5415,6 +5494,25 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   }
   @media (max-width:640px){ .ks-kpi{ grid-column:span 6; } .ks-list{ grid-column:span 12; } .ks-feed li{ grid-template-columns:56px minmax(0, 1fr) auto; } .ks-feed .a{ display:none; } .ks-ringrow{ flex-direction:column; } }
 </style>
+<!-- Reply to a guest's text from the kitchen (kds-reply.sql) -->
+<div id="gtSheet" class="pm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gtTitle">
+  <div class="pm-box gt-card">
+    <button type="button" class="pm-x" id="gtClose" aria-label="Close">&times;</button>
+    <h2 id="gtTitle">Reply to guest</h2>
+    <p class="gt-their" id="gtTheir"></p>
+    <div class="gt-quick" id="gtQuick">
+      <button type="button" data-q="Coming right out!">Coming right out!</button>
+      <button type="button" data-q="Your order is ready at the window.">Ready at the window</button>
+      <button type="button" data-q="About 5 more minutes. Thanks for waiting!">5 more minutes</button>
+      <button type="button" data-q="Got it, thanks!">Got it, thanks!</button>
+    </div>
+    <label class="gt-lbl" for="gtText">Or type a reply</label>
+    <textarea id="gtText" rows="3" maxlength="300"></textarea>
+    <div class="gt-msg" id="gtMsg" role="alert"></div>
+    <button type="button" class="gt-send" id="gtSend">Send text</button>
+  </div>
+</div>
+
 <div id="ksWrap" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ksTitle">
   <div class="ks-top"><h1 id="ksTitle">Today’s numbers</h1><span class="ks-who" id="ksWho"></span><span class="ks-sp"></span>
     <button type="button" class="ks-btn lock hidden" id="ksLock">Lock</button><button type="button" class="ks-btn" id="ksClose">Close</button></div>
@@ -5575,6 +5673,166 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   $('ksLock').addEventListener('click', function(){ sb.rpc('kds_today_stats_lock').then(function(){}, function(){}); pinScreen('Locked.'); });
   window.kdsStats = { open: open, close: close };
   ['statsBtn', 'menuStatsBtn'].forEach(function(id){ var b = $(id); if (b) b.addEventListener('click', function(){ open(true); }); });
+})();
+</script>
+<script id="topbar-js">// ---- One top bar on every board (Dec 14 2026) ----
+// Main, Sub, Door, Event and Lunch all show the same switcher (Main / Sub / Door,
+// plus Event and Lunch while they're on), the same status chips, Pause, the
+// Shift and Screen menus and Lock. The main board keeps Orders and Truck too.
+// Every button still drives the same real (hidden) buttons, so nothing about
+// how each feature works changed.
+(function(){
+  function $(id){ return document.getElementById(id); }
+  if (!$('board') || !$('boardHeader')) return;
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  // The menu slide and its scrim live on the page, not inside the main board,
+  // so they open from any board.
+  ['grpScrim', 'grpSlide'].forEach(function(id){ var el = $(id); if (el) document.body.appendChild(el); });
+
+  var BOARDS = [
+    { id: 'board', key: 'main' },
+    { id: 'fryerBoard', key: 'sub', toMain: 'switchToMainBtn' },
+    { id: 'doorBoard', key: 'door', toMain: 'doorToMainBtn' },
+    { id: 'calBoard', key: 'event', toMain: 'calToMainBtn' },
+    { id: 'lunchBoard', key: 'lunch', toMain: 'lunchToMainBtn' }
+  ];
+  // From the main board, the button that opens each board
+  var FROM_MAIN = { sub: 'switchToFryerBtn', door: 'nextDoorBtn', event: 'switchToCalBtn', lunch: 'switchToLunchBtn' };
+  function current(){ for (var i = 0; i < BOARDS.length; i++) { var b = $(BOARDS[i].id); if (b && !b.classList.contains('hidden')) return BOARDS[i]; } return null; }
+  function go(key){
+    var cur = current(); if (!cur || cur.key === key) return;
+    if (cur.key !== 'main') { var back = $(cur.toMain); if (back) back.click(); }
+    if (key !== 'main') { var to = $(FROM_MAIN[key]); if (to) setTimeout(function(){ to.click(); }, 30); }
+  }
+  function avail(key){
+    if (key === 'event') { var c = $('switchToCalBtn'); return !!c && !c.classList.contains('hidden'); }
+    if (key === 'lunch') { var l = $('switchToLunchBtn'); return !!l && !l.classList.contains('hidden'); }
+    return true;
+  }
+  function eventLabel(){ var c = $('switchToCalBtn'); var t = c ? c.textContent.replace(/\s+/g, ' ').trim() : ''; return t || 'Event'; }
+
+  // ---- Other boards: rebuild their switcher and tools the same way ----
+  BOARDS.slice(1).forEach(function(bd){
+    var head = document.querySelector('#' + bd.id + ' > .kh'); if (!head) return;
+    head.classList.add('kh-shared');
+    var nav = head.querySelector('.st-tabs');
+    if (nav) {
+      // keep the original buttons (other code listens on them) but hide them
+      Array.prototype.forEach.call(nav.children, function(c){ c.classList.add('kh-orig'); });
+      var tabs = document.createElement('span'); tabs.className = 'tb-tabs'; tabs.setAttribute('data-board', bd.key);
+      nav.appendChild(tabs);
+    }
+    var status = document.createElement('div'); status.className = 'kh-status'; status.setAttribute('role', 'status');
+    head.insertBefore(status, head.querySelector('.kh-tools'));
+    var tools = head.querySelector('.kh-tools'), lock = tools && tools.querySelector('.kh-lock');
+    if (tools) {
+      var html = '<button type="button" class="tb-pause" title="Pause or resume online orders (needs your PIN)">&#9208; Pause</button>' +
+        '<button type="button" class="kh-grp tb-grp" data-grp="shift" aria-haspopup="dialog" aria-controls="grpSlide" aria-label="Shift">&#9989;<span class="gl"> Shift</span><span class="grp-badge zero" data-grp-badge="shift">0</span></button>' +
+        '<button type="button" class="kh-grp tb-grp" data-grp="screen" aria-haspopup="dialog" aria-controls="grpSlide" aria-label="Screen">&#128262;<span class="gl"> Screen</span><span class="grp-badge zero" data-grp-badge="screen">0</span></button>';
+      var wrap = document.createElement('span'); wrap.className = 'tb-tools'; wrap.innerHTML = html;
+      tools.insertBefore(wrap, lock || null);
+      if (lock) { lock.innerHTML = '&#128274;<span class="gl"> Lock</span>'; lock.setAttribute('aria-label', 'Lock'); }
+      wrap.querySelector('.tb-pause').addEventListener('click', function(){ var p = $('pauseOnlineBtn'); if (p) p.click(); });
+      Array.prototype.forEach.call(wrap.querySelectorAll('.tb-grp'), function(b){
+        b.addEventListener('click', function(){ if (window.rollinGroups) window.rollinGroups.open(b.getAttribute('data-grp')); });
+      });
+    }
+  });
+  var mainLock = $('lockBtn'); if (mainLock) { mainLock.innerHTML = '&#128274;<span class="gl"> Lock</span>'; }
+
+  function paintTabs(){
+    var nd = $('nextDoorCount'), ndN = nd ? parseInt(nd.textContent, 10) || 0 : 0;
+    document.querySelectorAll('.tb-tabs').forEach(function(t){
+      var here = t.getAttribute('data-board');
+      var list = [['main', '&#127859; Main'], ['sub', '&#127839; Sub'], ['door', '&#128666; Door'], ['event', '&#128197; ' + esc(eventLabel())], ['lunch', '&#127970; Lunch']];
+      var html = list.filter(function(x){ return x[0] === here || avail(x[0]); }).map(function(x){
+        var on = x[0] === here, badge = x[0] === 'door' && ndN ? '<span class="nd-count">' + ndN + '</span>' : '';
+        return on ? '<span class="st-tab on" aria-current="page">' + x[1] + badge + '</span>'
+                  : '<button type="button" class="st-tab" data-tb-go="' + x[0] + '">' + x[1] + badge + '</button>';
+      }).join('');
+      if (t.innerHTML !== html) t.innerHTML = html;
+    });
+  }
+  document.addEventListener('click', function(e){ var b = e.target.closest('[data-tb-go]'); if (b) go(b.getAttribute('data-tb-go')); });
+
+  // ---- Status chips: what the guest can do right now, at a glance ----
+  function chips(){
+    var out = [], p = $('pauseOnlineBtn');
+    if (p) {
+      var paused = p.classList.contains('is-paused'), ev = p.classList.contains('is-event');
+      out.push(paused || ev ? '<span class="tb-chip bad" title="' + esc(p.title) + '">Online: paused</span>' : '<span class="tb-chip ok">Online: open</span>');
+    }
+    var k = window.kdsKioskSwitch ? window.kdsKioskSwitch.state() : null;
+    if (k) out.push(k.accepting ? '<span class="tb-chip ok">Kiosk: on</span>' : '<span class="tb-chip bad">Kiosk: off</span>');
+    var pc = window.kdsPace ? window.kdsPace.state() : null;
+    if (pc && pc.ready && pc.on) out.push('<span class="tb-chip warn">' + (pc.active ? 'Rush on' : 'Slots on') + '</span>');
+    var lo = window.kdsLastOrders ? window.kdsLastOrders.state() : null, lb = $('lastOrdersBtn');
+    if (lo && lo.last_order != null && lo.label) {
+      var passed = lb && lb.classList.contains('passed'), soon = lb && lb.classList.contains('soon');
+      out.push('<span class="tb-chip' + (passed ? ' bad' : soon ? ' warn' : '') + '">' + (passed ? 'Online closed' : 'Last orders ' + esc(lo.label)) + '</span>');
+    }
+    return out.join('');
+  }
+  function paint(){
+    var html = chips();
+    document.querySelectorAll('.kh-status').forEach(function(s){ if (s.innerHTML !== html) s.innerHTML = html; });
+    var p = $('pauseOnlineBtn');
+    if (p) document.querySelectorAll('.tb-pause').forEach(function(b){
+      if (b.innerHTML !== p.innerHTML) b.innerHTML = p.innerHTML;
+      b.classList.toggle('is-paused', p.classList.contains('is-paused')); b.classList.toggle('is-event', p.classList.contains('is-event'));
+    });
+    paintTabs();
+  }
+  window.rollinTopbar = { paint: paint, go: go };
+  setInterval(paint, 5000);
+  var mo = new MutationObserver(function(){ clearTimeout(mo.t); mo.t = setTimeout(paint, 80); });
+  ['pauseOnlineBtn', 'lastOrdersBtn', 'switchToCalBtn', 'switchToLunchBtn', 'nextDoorCount'].forEach(function(id){ var b = $(id); if (b) mo.observe(b, { attributes: true, childList: true, subtree: true, characterData: true }); });
+  BOARDS.forEach(function(bd){ var b = $(bd.id); if (b) mo.observe(b, { attributes: true, attributeFilter: ['class'] }); });
+  paint();
+})();
+
+// ---- Reply to a guest's text from the kitchen card (kds-reply.sql) ----
+// Any staff member signed in on the station can answer the guest of an open
+// order. It goes out from the text number, shows on the card and in the
+// staff page's conversation. Opted-out guests can't be texted (no button).
+(function(){
+  function $(id){ return document.getElementById(id); }
+  var sheet = $('gtSheet'); if (!sheet || typeof sb === 'undefined') return;
+  var URL = 'https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/sms-order', ANON = 'sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_';
+  var orderId = null, busy = false;
+  function msg(t, ok){ var m = $('gtMsg'); m.textContent = t || ''; m.classList.toggle('ok', !!ok); }
+  function open(id){
+    var g = window.kdsGuestTexts ? window.kdsGuestTexts.get(id) : null; if (!g) return;
+    orderId = id; busy = false; msg('');
+    var card = document.querySelector('.order-card[data-order-id="' + id + '"]');
+    var who = card ? (card.querySelector('.order-name') || {}).textContent : '';
+    $('gtTitle').textContent = 'Reply' + (who ? ' to ' + who.trim().split(/\s+/)[0] : ' to guest');
+    $('gtTheir').textContent = '“' + (g.text || '') + '”';
+    $('gtText').value = ''; $('gtSend').disabled = false; $('gtSend').textContent = 'Send text';
+    sheet.classList.remove('hidden');
+  }
+  function close(){ sheet.classList.add('hidden'); orderId = null; }
+  function send(text){
+    text = String(text || '').trim(); if (!text) { msg('Type a reply or tap one above.'); return; }
+    if (busy || !orderId) return; busy = true; $('gtSend').disabled = true; $('gtSend').textContent = 'Sending…'; msg('');
+    sb.auth.getSession().then(function(r){
+      var tok = r && r.data && r.data.session ? r.data.session.access_token : '';
+      if (!tok) throw new Error('Sign in again on this screen.');
+      return fetch(URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok, apikey: ANON }, body: JSON.stringify({ order_id: orderId, body: text }) });
+    }).then(function(res){ return res.json().catch(function(){ return {}; }).then(function(j){ if (!res.ok || !j.ok) throw new Error(j.error || 'Couldn’t send. Try again.'); }); })
+      .then(function(){ msg('Sent ✓', true); if (window.kdsGuestTexts) window.kdsGuestTexts.refresh(); setTimeout(close, 700); })
+      .catch(function(e){ busy = false; $('gtSend').disabled = false; $('gtSend').textContent = 'Send text'; msg(e && e.message ? e.message : 'Couldn’t send. Try again.'); });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('.gt-reply'); if (!b) return;
+    e.preventDefault(); e.stopPropagation(); open(b.getAttribute('data-gt-order'));
+  }, true);
+  $('gtQuick').addEventListener('click', function(e){ var q = e.target.closest('[data-q]'); if (q) send(q.getAttribute('data-q')); });
+  $('gtSend').addEventListener('click', function(){ send($('gtText').value); });
+  $('gtClose').addEventListener('click', close);
+  sheet.addEventListener('click', function(e){ if (e.target === sheet) close(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !sheet.classList.contains('hidden')) close(); });
 })();
 </script>
 </body>
