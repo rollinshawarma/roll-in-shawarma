@@ -4529,6 +4529,16 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 .tx-consent ul{ list-style:none; margin:6px 0 0; padding:0; }
 .tx-consent li{ padding:6px 0; border-top:1px solid var(--line); }
 .tx-consent small{ display:block; color:var(--ds-text-3); margin-top:2px; }
+
+/* Ticket timing card (32-ticket-timing.js) */
+.kt-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin:12px 0; }
+.kt-grid label{ display:flex; flex-direction:column; gap:6px; font-weight:600; }
+.kt-in{ display:flex; align-items:center; gap:8px; font-weight:400; color:var(--ds-text-3, #666); }
+.kt-in input{ width:90px; }
+.kt-preview{ display:flex; gap:3px; margin:12px 0; border-radius:10px; overflow:hidden; font-size:12.5px; font-weight:700; }
+.kt-seg{ padding:7px 8px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.kt-seg.g{ background:#1f8a4c; } .kt-seg.y{ background:#c77c00; } .kt-seg.r{ background:#c4271b; }
+.kt-by{ color:var(--ds-text-3, #666); font-size:13px; align-self:center; }
 </style>
 </head>
 <body>
@@ -5147,6 +5157,20 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           <svg class="icon"><use href="#ic-flame"/></svg>Open kitchen board
         </a>
       </div>
+    </div>
+
+    <!-- TICKET TIMING (kds-polish.sql): managers -->
+    <div class="card kt-card" id="ktCard">
+      <h2>Ticket timing</h2>
+      <p class="hint">When a ticket on the kitchen screen turns gold and red, and whether it chimes when one goes late. Counted from when the order came in (scheduled orders count down to their pickup time instead).</p>
+      <div class="kt-grid">
+        <label for="ktCaution">Turns gold after<span class="kt-in"><input type="number" id="ktCaution" min="1" max="60" step="1" inputmode="numeric"> min</span></label>
+        <label for="ktLate">Turns red (late) after<span class="kt-in"><input type="number" id="ktLate" min="2" max="90" step="1" inputmode="numeric"> min</span></label>
+      </div>
+      <label class="ad-check"><input type="checkbox" id="ktSound"> Chime once when a ticket goes late</label>
+      <div class="kt-preview" id="ktPreview" aria-hidden="true"></div>
+      <div class="ad-actions"><button type="button" class="btn-primary" id="ktSave">Save timing</button><span class="kt-by" id="ktBy"></span></div>
+      <div id="ktMsg"></div>
     </div>
 
     <!-- KITCHEN INSIGHTS (kitchen-insights.sql) -->
@@ -24040,6 +24064,45 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var pn = $('panelAlerts'), was = false;
     try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
   };
+})();
+</script>
+<script id="kt-js">/* Ticket timing (kds-polish.sql): Kitchen page, managers. The kitchen screens pick it up within 30 seconds. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  if (!$('ktCard') || typeof sb === 'undefined') return;
+  var loaded = false;
+  function msg(t, k){ if (typeof showMsg === 'function') showMsg('ktMsg', t, k || 'ok'); else $('ktMsg').textContent = t; }
+  function preview(){
+    var c = Number($('ktCaution').value) || 8, l = Number($('ktLate').value) || 12;
+    $('ktPreview').innerHTML = '<span class="kt-seg g" style="flex:' + c + '">0–' + c + ' min</span><span class="kt-seg y" style="flex:' + Math.max(1, l - c) + '">' + c + '–' + l + '</span><span class="kt-seg r" style="flex:' + Math.max(3, Math.round(l / 3)) + '">' + l + '+ late</span>';
+  }
+  function fill(d){
+    $('ktCaution').value = d.caution_min; $('ktLate').value = d.late_min; $('ktSound').checked = d.late_sound !== false;
+    $('ktBy').textContent = d.updated_by ? 'Last changed by ' + d.updated_by + ', ' + new Date(d.updated_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+    preview();
+  }
+  function load(){
+    sb.rpc('kds_timing_get').then(function(r){
+      if (r.error) { if (/managers only/i.test(r.error.message)) { $('ktCard').classList.add('hidden'); return; }
+        msg(/does not exist|schema cache|could not find/i.test(r.error.message) ? 'Run kds-polish.sql in Supabase first.' : r.error.message, 'error'); return; }
+      loaded = true; fill(r.data);
+    });
+  }
+  $('ktCard').addEventListener('input', preview);
+  $('ktSave').addEventListener('click', function(){
+    var c = Math.round(Number($('ktCaution').value)), l = Math.round(Number($('ktLate').value)), b = this;
+    if (!(c >= 1 && l <= 90 && c < l)) { msg('Gold needs to come before red (1 to 90 minutes).', 'error'); return; }
+    b.disabled = true;
+    sb.rpc('kds_timing_save', { p_caution: c, p_late: l, p_sound: $('ktSound').checked }).then(function(r){
+      b.disabled = false;
+      if (r.error) { msg(r.error.message, 'error'); return; }
+      fill(r.data); msg('Saved. The kitchen screens update within 30 seconds.', 'ok');
+    }, function(){ b.disabled = false; msg('Couldn’t reach the server. Try again.', 'error'); });
+  });
+  var tab = document.querySelector('[data-tab="kitchen"]');
+  if (tab) tab.addEventListener('click', function(){ if (!loaded) load(); });
+  var panel = $('panelKitchen');
+  if (panel) new MutationObserver(function(){ if (!panel.classList.contains('hidden') && !loaded) load(); }).observe(panel, { attributes: true, attributeFilter: ['class'] });
 })();
 </script>
 <script id="nav-hubs-js">/* Sidebar groups ("hubs"), the page bar and pins (Dec 14 reorganization).
