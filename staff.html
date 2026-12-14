@@ -2146,6 +2146,36 @@ tbody tr:hover td{ background:color-mix(in srgb, var(--ds-subtle) 60%, transpare
 /* Installed app (home screen): a little more room at the top */
 @media (display-mode: standalone) and (max-width:899px){ .topheader{ padding-top:calc(env(safe-area-inset-top) + 10px); } }
 @media (prefers-reduced-motion: reduce){ .nav-drawer{ transition:none; } }
+
+/* ---- Sidebar groups, page bar, pins (31-nav-hubs.js) ---- */
+#tabs .nav-member{ display:none !important; }
+#tabs .nav-section-label.nav-empty{ display:none !important; }
+.ev-subtabs{ display:none !important; }
+#tabs .nav-pin-item.pin-on{ background:var(--ds-subtle); color:var(--ds-text); font-weight:600; }
+.nv-bar{ margin:0 0 18px; }
+.nv-bar.hidden{ display:none; }
+.nv-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:36px; }
+.nv-crumb{ display:flex; align-items:center; gap:6px; min-width:0; font-size:13px; color:var(--ds-text-3); }
+.nv-crumb span{ white-space:nowrap; }
+.nv-crumb svg{ width:14px; height:14px; flex:none; }
+.nv-crumb b{ color:var(--ds-text-2); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.nv-pin{ all:unset; box-sizing:border-box; display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 12px; border-radius:999px; font-size:13px; font-weight:600; color:var(--ds-text-2); cursor:pointer; border:1px solid var(--ds-border); background:var(--ds-bg); }
+.nv-pin:hover{ color:var(--ds-text); border-color:var(--ds-border-strong, var(--ds-border)); }
+.nv-pin:focus-visible{ box-shadow:var(--ds-ring); }
+.nv-pin[aria-pressed="true"]{ color:#8a5a00; border-color:#e9c77b; background:#fff7e3; }
+.nv-pin svg{ width:16px; height:16px; }
+.nv-tabs{ display:flex; gap:2px; margin-top:8px; border-bottom:1px solid var(--ds-border); overflow-x:auto; scrollbar-width:none; position:sticky; top:0; z-index:20; background:var(--ds-bg); }
+.nv-tabs::-webkit-scrollbar{ display:none; }
+.nv-tabs button{ all:unset; box-sizing:border-box; flex:none; display:inline-flex; align-items:center; gap:6px; padding:11px 12px 10px; font-size:14px; font-weight:500; color:var(--ds-text-2); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap; }
+.nv-tabs button:hover{ color:var(--ds-text); }
+.nv-tabs button.on{ color:var(--ds-text); font-weight:650; border-bottom-color:var(--ds-text); }
+.nv-tabs button:focus-visible{ box-shadow:var(--ds-ring); border-radius:6px; }
+.nv-tb{ font-size:11.5px; font-weight:700; padding:1px 7px; border-radius:999px; background:#d92d20; color:#fff; }
+.nv-tb.soft{ background:var(--ds-subtle); color:var(--ds-text-2); }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .nv-pin[aria-pressed="true"]{ color:#ffd27a; border-color:#6b5420; background:#2b2414; } }
+:root[data-theme="dark"] .nv-pin[aria-pressed="true"]{ color:#ffd27a; border-color:#6b5420; background:#2b2414; }
+/* the page bar above replaces the old per-page breadcrumb and the old Events sub-list in the sidebar */
+.tab-panel > .p-crumb, #pSub{ display:none !important; }
 </style>
 <style id="admin-ui">
 /* ==========================================================================
@@ -4675,77 +4705,85 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       </div>
     </div>
     <div class="tabs" id="tabs">
+      <div class="nav-section-label hidden" id="navPinSection">Pinned</div>
       <div class="nav-section-label hidden" id="navHqSection">HQ</div>
       <button class="nav-link hidden" data-tab="hq" id="tabHqBtn"><svg class="icon"><use href="#ic-building"/></svg>Locations &amp; royalties</button>
-      <div class="nav-section-label">Me</div>
+      <div class="nav-section-label">Today</div>
       <button class="nav-link active" data-tab="home"><svg class="icon"><use href="#ic-home"/></svg>Today</button>
       <button class="nav-link" data-tab="teamboard" id="tabTeamboardBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Team board<span class="nav-badge hidden" id="navTeamBadge"></span></button>
-      <button class="nav-link" data-tab="dashboard"><svg class="icon"><use href="#ic-chart"/></svg>My stats</button>
+      <div class="nav-section-label">My work</div>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="myschedule" id="navHub_myschedule"><svg class="icon"><use href="#ic-calendar"/></svg>My schedule<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member" data-tab="schedule" data-hub="myschedule" data-tab-label="Shifts" id="tabScheduleBtn"><svg class="icon"><use href="#ic-calendar"/></svg>Shifts</button>
+      <button class="nav-link nav-member" data-tab="absence" data-hub="myschedule" data-tab-label="Time off"><svg class="icon"><use href="#ic-calendar"/></svg>Time off</button>
       <button class="nav-link" data-tab="clock"><svg class="icon"><use href="#ic-clock"/></svg>My hours</button>
       <button class="nav-link hidden" data-tab="mypay" id="tabMypayBtn"><svg class="icon"><use href="#ic-dollar"/></svg>My pay<span class="nav-badge hidden" id="navMypayBadge"></span></button>
-      <button class="nav-link" data-tab="schedule" id="tabScheduleBtn"><svg class="icon"><use href="#ic-calendar"/></svg>Schedule</button>
-      <button class="nav-link" data-tab="absence"><svg class="icon"><use href="#ic-calendar"/></svg>Time off</button>
-      <button class="nav-link" data-tab="documents"><svg class="icon"><use href="#ic-file"/></svg>Documents</button>
-
-      <div class="nav-section-label">On shift</div>
+      <button class="nav-link" data-tab="dashboard"><svg class="icon"><use href="#ic-chart"/></svg>My stats</button>
+      <button class="nav-link" data-tab="documents"><svg class="icon"><use href="#ic-file"/></svg>My documents</button>
+      <div class="nav-section-label">Service</div>
       <button class="nav-link hidden" data-tab="kitchen" id="tabKitchenBtn"><svg class="icon"><use href="#ic-flame"/></svg>Kitchen</button>
       <button class="nav-link hidden" data-tab="soldout" id="tabSoldoutBtn"><svg class="icon"><use href="#ic-ban"/></svg>Sold out<span class="nav-badge nav-badge-soft hidden" id="navSoldBadge"></span></button>
-      <button class="nav-link" data-tab="santa" id="tabSantaBtn"><svg class="icon"><use href="#ic-gift"/></svg>Santa giveaway</button>
-      <button class="nav-link" data-tab="storecredit" id="tabStorecreditBtn"><svg class="icon"><use href="#ic-dollar"/></svg>Store credit</button>
-      <button class="nav-link hidden" data-tab="perks" id="tabPerksBtn"><svg class="icon"><use href="#ic-gift"/></svg>Redeem rewards</button>
+      <button class="nav-link hidden" data-tab="cashorders" id="tabCashOrdersBtn"><svg class="icon"><use href="#ic-dollar"/></svg>Cash log</button>
+      <button class="nav-link hidden" data-tab="customerInfo" id="tabCustomerInfoBtn"><svg class="icon"><use href="#ic-heart"/></svg>Customers</button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="rewards" id="navHub_rewards"><svg class="icon"><use href="#ic-gift"/></svg>Rewards &amp; credit<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="perks" data-hub="rewards" data-tab-label="Redeem rewards" id="tabPerksBtn"><svg class="icon"><use href="#ic-gift"/></svg>Redeem rewards</button>
+      <button class="nav-link nav-member" data-tab="storecredit" data-hub="rewards" data-tab-label="Store credit" id="tabStorecreditBtn"><svg class="icon"><use href="#ic-dollar"/></svg>Store credit</button>
+      <div class="nav-section-label">Kitchen ops</div>
       <button class="nav-link" data-tab="checklists" id="tabChecklistsBtn"><svg class="icon"><use href="#ic-check"/></svg>Checklists</button>
       <button class="nav-link" data-tab="prep" id="tabPrepBtn"><svg class="icon"><use href="#ic-flame"/></svg>Prep list</button>
       <button class="nav-link hidden" data-tab="inventory" id="tabInventoryBtn"><svg class="icon"><use href="#ic-chart"/></svg>Inventory</button>
       <button class="nav-link" data-tab="supplies" id="tabSuppliesBtn"><svg class="icon"><use href="#ic-gift"/></svg>Supplies<span class="nav-badge hidden" id="navSupBadge"></span></button>
-      <button class="nav-link hidden" data-tab="cashorders" id="tabCashOrdersBtn"><svg class="icon"><use href="#ic-dollar"/></svg>Cash log</button>
-
-      <div class="nav-section-label">Menu &amp; store</div>
-      <button class="nav-link hidden" data-tab="menustudio" id="tabMenuBtn"><svg class="icon"><use href="#ic-tag"/></svg>Menu<span class="nav-badge nav-badge-soft hidden" id="navMenuBadge"></span></button>
-      <button class="nav-link hidden" data-tab="storehours" id="tabStoreHoursBtn"><svg class="icon"><use href="#ic-clock"/></svg>Store hours<span class="nav-badge hidden" id="navHoursBadge"></span></button>
-      <button class="nav-link hidden" data-tab="truck" id="tabTruckBtn"><svg class="icon"><use href="#ic-file"/></svg>Permits &amp; truck</button>
-      <button class="nav-link hidden" data-tab="banner" id="tabBannerBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Banner</button>
-      <button class="nav-link hidden" data-tab="sign" id="tabSignBtn"><svg class="icon"><use href="#ic-flame"/></svg>LED signs</button>
-      <button class="nav-link hidden" data-tab="studio" id="tabStudioBtn"><svg class="icon"><use href="#ic-heart"/></svg>Site Studio</button>
-      <button class="nav-link hidden" data-tab="brand" id="tabBrandBtn"><svg class="icon"><use href="#ic-tag"/></svg>Brand</button>
-      <button class="nav-link hidden" data-tab="features" id="tabFeaturesBtn"><svg class="icon"><use href="#ic-gift"/></svg>Secret menu<span class="nav-badge nav-badge-soft hidden" id="navFeatSecret">Off</span></button>
-
+      <div class="nav-section-label">Ordering</div>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="menu" id="navHub_menu"><svg class="icon"><use href="#ic-tag"/></svg>Menu<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="menustudio" data-hub="menu" data-tab-label="Items" id="tabMenuBtn"><svg class="icon"><use href="#ic-tag"/></svg>Items<span class="nav-badge nav-badge-soft hidden" id="navMenuBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="features" data-hub="menu" data-tab-label="Secret menu" id="tabFeaturesBtn"><svg class="icon"><use href="#ic-gift"/></svg>Secret menu<span class="nav-badge nav-badge-soft hidden" id="navFeatSecret">Off</span></button>
+      <button class="nav-link nav-member hidden" data-tab="upsell" data-hub="menu" data-tab-label="Add-ons" id="tabUpsellBtn"><svg class="icon"><use href="#ic-tag"/></svg>Add-ons</button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="hours" id="navHub_hours"><svg class="icon"><use href="#ic-clock"/></svg>Hours &amp; pickup<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="storehours" data-hub="hours" data-tab-label="Store hours" id="tabStoreHoursBtn"><svg class="icon"><use href="#ic-clock"/></svg>Store hours<span class="nav-badge hidden" id="navHoursBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="slots" data-hub="hours" data-tab-label="Pickup slots" id="tabSlotsBtn"><svg class="icon"><use href="#ic-clock"/></svg>Pickup slots</button>
+      <button class="nav-link hidden" data-tab="alerts" id="tabAlertsBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Texting</button>
+      <button class="nav-link hidden" data-tab="groups" id="tabGroupsBtn"><svg class="icon"><use href="#ic-users"/></svg>Group orders</button>
       <div class="nav-section-label">Events &amp; catering</div>
-      <button class="nav-link hidden" data-tab="eventhub" id="tabEventHubBtn"><svg class="icon"><use href="#ic-calendar"/></svg>Events<span class="nav-badge nav-badge-soft hidden" id="navHubBadge"></span></button>
-      <button class="nav-link hidden ev-sub" data-tab="onloc" id="tabOnlocBtn"><svg class="icon"><use href="#ic-calendar"/></svg>On Location</button>
-      <button class="nav-link hidden ev-sub" data-tab="slots" id="tabSlotsBtn"><svg class="icon"><use href="#ic-clock"/></svg>Pickup slots</button>
-      <button class="nav-link hidden ev-sub" data-tab="events" id="tabEventsBtn"><svg class="icon"><use href="#ic-calendar"/></svg>Events</button>
-      <button class="nav-link hidden ev-sub" data-tab="corpevents" id="tabCorpBtn"><svg class="icon"><use href="#ic-building"/></svg>Corporate events<span class="nav-badge nav-badge-soft hidden" id="navCorpBadge"></span></button>
-      <button class="nav-link hidden ev-sub" data-tab="nextdoor" id="tabDoorBtn"><svg class="icon"><use href="#ic-building"/></svg>Next Door delivery<span class="nav-badge nav-badge-soft hidden" id="navDoorBadge"></span></button>
-      <button class="nav-link hidden ev-sub" data-tab="pubevents" id="tabPubBtn"><svg class="icon"><use href="#ic-calendar"/></svg>Public events</button>
-      <button class="nav-link hidden ev-sub" data-tab="community" id="tabCommBtn"><svg class="icon"><use href="#ic-heart"/></svg>Community events<span class="nav-badge nav-badge-soft hidden" id="navCommBadge"></span></button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="events" id="navHub_events"><svg class="icon"><use href="#ic-calendar"/></svg>Events<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="eventhub" data-hub="events" data-tab-label="Overview" id="tabEventHubBtn"><svg class="icon"><use href="#ic-calendar"/></svg>Overview<span class="nav-badge nav-badge-soft hidden" id="navHubBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="events" data-hub="events" data-tab-label="Calendar" id="tabEventsBtn"><svg class="icon"><use href="#ic-calendar"/></svg>Calendar</button>
+      <button class="nav-link nav-member hidden" data-tab="pubevents" data-hub="events" data-tab-label="Public" id="tabPubBtn"><svg class="icon"><use href="#ic-calendar"/></svg>Public</button>
+      <button class="nav-link nav-member hidden" data-tab="community" data-hub="events" data-tab-label="Community" id="tabCommBtn"><svg class="icon"><use href="#ic-heart"/></svg>Community<span class="nav-badge nav-badge-soft hidden" id="navCommBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="corpevents" data-hub="events" data-tab-label="Corporate" id="tabCorpBtn"><svg class="icon"><use href="#ic-building"/></svg>Corporate<span class="nav-badge nav-badge-soft hidden" id="navCorpBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="onloc" data-hub="events" data-tab-label="On Location" id="tabOnlocBtn"><svg class="icon"><use href="#ic-calendar"/></svg>On Location</button>
+      <button class="nav-link nav-member hidden" data-tab="nextdoor" data-hub="events" data-tab-label="Next Door" id="tabDoorBtn"><svg class="icon"><use href="#ic-building"/></svg>Next Door<span class="nav-badge nav-badge-soft hidden" id="navDoorBadge"></span></button>
       <button class="nav-link hidden" data-tab="catering" id="tabCateringBtn"><svg class="icon"><use href="#ic-gift"/></svg>Catering<span class="nav-badge hidden" id="navCaterBadge"></span></button>
       <button class="nav-link hidden" data-tab="invoices" id="tabInvoicesBtn"><svg class="icon"><use href="#ic-file"/></svg>Invoices<span class="nav-badge hidden" id="navInvBadge"></span></button>
-
       <div class="nav-section-label">Marketing</div>
-      <button class="nav-link hidden" data-tab="promotions" id="tabPromotionsBtn"><svg class="icon"><use href="#ic-tag"/></svg>Promo codes</button>
-      <button class="nav-link hidden" data-tab="offers" id="tabOffersBtn"><svg class="icon"><use href="#ic-mail"/></svg>Member offers</button>
-      <button class="nav-link hidden" data-tab="ads" id="tabAdsBtn"><svg class="icon"><use href="#ic-target"/></svg>Ads<span class="nav-badge hidden" id="navAdsBadge"></span></button>
-      <button class="nav-link hidden" data-tab="spot" id="tabSpotBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Neighbor spotlight</button>
-      <button class="nav-link hidden" data-tab="posts" id="tabPostsBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Posts<span class="nav-badge hidden" id="navPostsBadge"></span></button>
-      <button class="nav-link hidden" data-tab="referrals" id="tabReferralsBtn"><svg class="icon"><use href="#ic-heart"/></svg>Refer a friend</button>
-      <button class="nav-link hidden" data-tab="upsell" id="tabUpsellBtn"><svg class="icon"><use href="#ic-tag"/></svg>Add-on suggestions</button>
-      <button class="nav-link hidden" data-tab="alerts" id="tabAlertsBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Order alerts</button>
-      <button class="nav-link hidden" data-tab="groups" id="tabGroupsBtn"><svg class="icon"><use href="#ic-users"/></svg>Group orders</button>
-      <button class="nav-link hidden" data-tab="customerInfo" id="tabCustomerInfoBtn"><svg class="icon"><use href="#ic-heart"/></svg>Customers</button>
-
-      <div class="nav-section-label">Reports</div>
-      <button class="nav-link hidden" data-tab="salesreport" id="tabSalesBtn"><svg class="icon"><use href="#ic-chart"/></svg>Sales report</button>
-      <button class="nav-link hidden" data-tab="salestax" id="tabTaxBtn"><svg class="icon"><use href="#ic-file"/></svg>Sales tax<span class="nav-badge hidden" id="navTaxBadge"></span></button>
-      <button class="nav-link hidden" data-tab="taxvault" id="tabTaxVaultBtn"><svg class="icon"><use href="#ic-file"/></svg>Tax vault<span class="nav-badge hidden" id="navTvBadge"></span></button>
-      <button class="nav-link hidden" data-tab="stops" id="tabStopsBtn"><svg class="icon"><use href="#ic-trophy"/></svg>Stop scorecard<span class="nav-badge nav-badge-soft">Soon</span></button>
-
-      <div class="nav-section-label">Team</div>
-      <button class="nav-link hidden" data-tab="approve" id="tabApproveBtn"><svg class="icon"><use href="#ic-check"/></svg>Approvals<span class="nav-badge hidden" id="navApproveBadge"></span></button>
-      <button class="nav-link hidden" data-tab="admin" id="tabAdminBtn"><svg class="icon"><use href="#ic-users"/></svg>Staff</button>
-      <button class="nav-link hidden" data-tab="trucks" id="tabTrucksBtn"><svg class="icon"><use href="#ic-building"/></svg>Trucks</button>
-      <button class="nav-link hidden" data-tab="people" id="tabPeopleBtn"><svg class="icon"><use href="#ic-users"/></svg>People<span class="nav-badge hidden" id="navPeopleBadge"></span></button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="offers" id="navHub_offers"><svg class="icon"><use href="#ic-tag"/></svg>Offers<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="promotions" data-hub="offers" data-tab-label="Promo codes" id="tabPromotionsBtn"><svg class="icon"><use href="#ic-tag"/></svg>Promo codes</button>
+      <button class="nav-link nav-member hidden" data-tab="offers" data-hub="offers" data-tab-label="Member offers" id="tabOffersBtn"><svg class="icon"><use href="#ic-mail"/></svg>Member offers</button>
+      <button class="nav-link nav-member hidden" data-tab="referrals" data-hub="offers" data-tab-label="Refer a friend" id="tabReferralsBtn"><svg class="icon"><use href="#ic-heart"/></svg>Refer a friend</button>
+      <button class="nav-link nav-member" data-tab="santa" data-hub="offers" data-tab-label="Santa giveaway" id="tabSantaBtn"><svg class="icon"><use href="#ic-gift"/></svg>Santa giveaway</button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="social" id="navHub_social"><svg class="icon"><use href="#ic-megaphone"/></svg>Social &amp; ads<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="posts" data-hub="social" data-tab-label="Posts" id="tabPostsBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Posts<span class="nav-badge hidden" id="navPostsBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="spot" data-hub="social" data-tab-label="Neighbor spotlight" id="tabSpotBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Neighbor spotlight</button>
+      <button class="nav-link nav-member hidden" data-tab="ads" data-hub="social" data-tab-label="Ads" id="tabAdsBtn"><svg class="icon"><use href="#ic-target"/></svg>Ads<span class="nav-badge hidden" id="navAdsBadge"></span></button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="website" id="navHub_website"><svg class="icon"><use href="#ic-heart"/></svg>Website<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="studio" data-hub="website" data-tab-label="Site Studio" id="tabStudioBtn"><svg class="icon"><use href="#ic-heart"/></svg>Site Studio</button>
+      <button class="nav-link nav-member hidden" data-tab="brand" data-hub="website" data-tab-label="Brand" id="tabBrandBtn"><svg class="icon"><use href="#ic-tag"/></svg>Brand</button>
+      <button class="nav-link nav-member hidden" data-tab="banner" data-hub="website" data-tab-label="Banner" id="tabBannerBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Banner</button>
+      <button class="nav-link hidden" data-tab="sign" id="tabSignBtn"><svg class="icon"><use href="#ic-flame"/></svg>LED signs</button>
+      <div class="nav-section-label">Money</div>
+      <button class="nav-link hidden" data-tab="salesreport" id="tabSalesBtn"><svg class="icon"><use href="#ic-chart"/></svg>Sales</button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="taxes" id="navHub_taxes"><svg class="icon"><use href="#ic-file"/></svg>Taxes<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="salestax" data-hub="taxes" data-tab-label="Sales tax" id="tabTaxBtn"><svg class="icon"><use href="#ic-file"/></svg>Sales tax<span class="nav-badge hidden" id="navTaxBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="taxvault" data-hub="taxes" data-tab-label="Tax vault" id="tabTaxVaultBtn"><svg class="icon"><use href="#ic-file"/></svg>Tax vault<span class="nav-badge hidden" id="navTvBadge"></span></button>
       <button class="nav-link hidden" data-tab="payroll" id="tabPayrollBtn"><svg class="icon"><use href="#ic-download"/></svg>Payroll</button>
+      <button class="nav-link hidden" data-tab="stops" id="tabStopsBtn"><svg class="icon"><use href="#ic-trophy"/></svg>Stop scorecard<span class="nav-badge nav-badge-soft">Soon</span></button>
+      <div class="nav-section-label">Team &amp; business</div>
+      <button class="nav-link hidden" data-tab="approve" id="tabApproveBtn"><svg class="icon"><use href="#ic-check"/></svg>Approvals<span class="nav-badge hidden" id="navApproveBadge"></span></button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="people" id="navHub_people"><svg class="icon"><use href="#ic-users"/></svg>People<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="people" data-hub="people" data-tab-label="Files" id="tabPeopleBtn"><svg class="icon"><use href="#ic-users"/></svg>Files<span class="nav-badge hidden" id="navPeopleBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="admin" data-hub="people" data-tab-label="Pay rates" id="tabAdminBtn"><svg class="icon"><use href="#ic-users"/></svg>Pay rates</button>
       <button class="nav-link hidden" data-tab="hiring" id="tabHiringBtn"><svg class="icon"><use href="#ic-users"/></svg>Hiring<span class="nav-badge hidden" id="navHireBadge"></span></button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="trucks" id="navHub_trucks"><svg class="icon"><use href="#ic-building"/></svg>Trucks &amp; permits<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="trucks" data-hub="trucks" data-tab-label="Trucks" id="tabTrucksBtn"><svg class="icon"><use href="#ic-building"/></svg>Trucks</button>
+      <button class="nav-link nav-member hidden" data-tab="truck" data-hub="trucks" data-tab-label="Permits" id="tabTruckBtn"><svg class="icon"><use href="#ic-file"/></svg>Permits</button>
     </div>
     <div class="spacer"></div>
     <button class="nav-link" id="signOutBtn"><svg class="icon"><use href="#ic-logout"/></svg>Sign out</button>
@@ -15744,7 +15782,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (kpCard) $('panelSlots').insertBefore(kpCard, $('rsCard'));
     var moved = document.createElement('div'); moved.className = 'card';
     moved.innerHTML = '<p class="hint" style="margin:0"><b>On Location</b> and <b>Pickup slots</b> are now under <b>Events</b>. <button type="button" class="btn-export btn-small" data-ev-go="onloc">On Location</button> <button type="button" class="btn-export btn-small" data-ev-go="slots">Pickup slots</button></p>';
-    $('panelStorehours').appendChild(moved);
+    // (the old "moved" note is gone: Pickup slots is now a tab next to Store hours)
 
     // ---- sub-tab bar at the top of each events panel ----
     Object.keys(EV_PANELS).forEach(function(k){
@@ -16305,8 +16343,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
    header, header line on scroll, pull down to refresh the page, install card. */
 (function(){
   var mq = window.matchMedia('(max-width: 899px)');
-  var PRI = ['home', 'kitchen', 'eventhub', 'clock', 'soldout', 'absence', 'dashboard', 'documents'];
-  var SHORT = { home: 'Today', kitchen: 'Kitchen', eventhub: 'Events', clock: 'Hours', soldout: 'Sold out', absence: 'Time off', dashboard: 'Stats', documents: 'Docs' };
+  var PRI = ['home', 'kitchen', 'checklists', 'alerts', 'clock', 'soldout', 'schedule', 'dashboard', 'documents'];
+  var SHORT = { home: 'Today', kitchen: 'Kitchen', checklists: 'Checks', alerts: 'Texting', clock: 'Hours', soldout: 'Sold out', schedule: 'Schedule', dashboard: 'Stats', documents: 'Docs' };
   var EVSUB = { onloc: 1, slots: 1, events: 1, corpevents: 1, nextdoor: 1, community: 1 };
   var MORE_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>';
   var bar, picked = '', drawer, backdrop;
@@ -16329,8 +16367,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function paint(){
     if (!bar) return;
     var act = document.querySelector('#tabs .nav-link.active'), at = act ? act.getAttribute('data-tab') : '';
-    if (EVSUB[at]) at = 'eventhub';
     var inBar = picked.split(','), sheetOpen = drawer && drawer.classList.contains('open');
+    // a page inside a group lights up the bar button of the same group (e.g. Time off -> Schedule)
+    var hubOf = window.navHubOf || function(){ return null; };
+    if (inBar.indexOf(at) < 0 && hubOf(at)) inBar.forEach(function(t){ if (hubOf(t) === hubOf(at)) at = t; });
     bar.querySelectorAll('button').forEach(function(b){
       var g = b.getAttribute('data-go'), on = sheetOpen ? g === '__more' : (g === at || (g === '__more' && inBar.indexOf(at) < 0));
       b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -16487,9 +16527,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var out = [];
     document.querySelectorAll('#tabs .nav-link[data-tab]').forEach(function(l){
       var t = l.getAttribute('data-tab'); if (!usable(l) || l.classList.contains('ev-sub')) return;
-      out.push({ kind: 'Pages', label: labelOf(l), sub: sectionOf(l), icon: iconOf(l), run: function(){ go(t); } });
+      var hid = l.getAttribute('data-hub'), hb = hid && document.getElementById('navHub_' + hid);
+      out.push({ kind: 'Pages', label: hb ? labelOf(hb) + ' · ' + (l.getAttribute('data-tab-label') || labelOf(l)) : labelOf(l), sub: hb ? sectionOf(hb) + ' › ' + labelOf(hb) : sectionOf(l), icon: iconOf(hb || l), run: function(){ go(t); } });
     });
-    evSubs().forEach(function(s){ if (s.hidden || s.tab === 'eventhub') return; out.push({ kind: 'Pages', label: s.label, sub: 'Events', icon: iconOf(document.querySelector('#tabs .nav-link[data-tab="eventhub"]')), run: function(){ go(s.tab); } }); });
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
     out.push({ kind: 'Actions', label: dark ? 'Switch to light theme' : 'Switch to dark theme', sub: 'Theme', icon: IC.theme, run: function(){ if (window.ds) ds.setTheme(dark ? 'light' : 'dark'); } });
     alerts().forEach(function(a){ out.push({ kind: 'Needs attention', label: a.label + ' (' + a.n + ')', sub: 'Open', icon: a.icon, run: function(){ go(a.tab); } }); });
@@ -24000,6 +24040,145 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var pn = $('panelAlerts'), was = false;
     try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
   };
+})();
+</script>
+<script id="nav-hubs-js">/* Sidebar groups ("hubs"), the page bar and pins (Dec 14 reorganization).
+   - A hub is one sidebar item for several related pages (Menu = Items, Secret menu,
+     Add-ons). Its pages stay real nav buttons (.nav-member, data-hub) so every
+     showTab('x'), alert link and permission rule keeps working; they're just not
+     listed in the sidebar. The hub shows when its person can use any of its pages.
+   - The page bar at the top of each page: section name, the hub's tabs, and a pin.
+   - Pinned pages appear in a "Pinned" section at the top of the sidebar.
+   - A section heading hides when nothing under it is usable. */
+(function(){
+  var PIN_KEY = 'navPins', LAST_KEY = 'navHubLast';
+  var tabsEl, bar, pinLabel;
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function load(k, d){ try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function usable(b){ return b && !b.classList.contains('hidden'); }
+  function textOf(b){ return Array.prototype.filter.call(b.childNodes, function(n){ return n.nodeType === 3; }).map(function(n){ return n.textContent; }).join('').trim(); }
+  function members(hid){ return Array.prototype.slice.call(tabsEl.querySelectorAll('.nav-member[data-hub="' + hid + '"]')); }
+  function hubBtn(hid){ return $('navHub_' + hid); }
+  function sectionOf(el){ var p = el.previousElementSibling; while (p && !p.classList.contains('nav-section-label')) p = p.previousElementSibling; return p ? (p.getAttribute('data-sec') || p.textContent.trim()) : ''; }
+  function activeTabBtn(){ return tabsEl.querySelector('.nav-link.active[data-tab]:not([data-tab="eventhub"])') || tabsEl.querySelector('.nav-link.active[data-tab]'); }
+  function hubOf(tab){ var b = tab && tabsEl.querySelector('.nav-link[data-tab="' + tab + '"]'); return b ? b.getAttribute('data-hub') : null; }
+  window.navHubOf = function(tab){ return tabsEl ? hubOf(tab) : null; };
+  function go(tab){ var b = tabsEl.querySelector('.nav-link[data-tab="' + tab + '"]'); if (b) b.click(); }
+  function openHub(hid){
+    var ms = members(hid).filter(usable); if (!ms.length) return;
+    var last = load(LAST_KEY, {})[hid], pick = ms.filter(function(m){ return m.getAttribute('data-tab') === last; })[0] || ms[0];
+    pick.click();
+  }
+  function badgeOf(b){ var bd = b.querySelector('.nav-badge'); return bd && !bd.classList.contains('hidden') ? { soft: bd.classList.contains('nav-badge-soft'), t: (bd.textContent || '').trim() } : null; }
+
+  // ---- paint everything from the current state of the nav buttons ----
+  var painting = false;
+  function paint(){
+    if (painting) return; painting = true;
+    var act = activeTabBtn(), actHub = act ? act.getAttribute('data-hub') : null;
+    tabsEl.querySelectorAll('.nav-hub').forEach(function(h){
+      var hid = h.getAttribute('data-hub-id'), ms = members(hid), us = ms.filter(usable);
+      h.classList.toggle('hidden', !us.length);
+      h.classList.toggle('active', hid === actHub);
+      // badge: add up the pages' alert counts (soft badges only if nothing urgent)
+      var hard = 0, soft = 0, hardAny = false, softAny = false;
+      us.forEach(function(m){ var b = badgeOf(m); if (!b || !b.t) return; var n = parseInt(b.t, 10); if (b.soft) { softAny = true; soft += isNaN(n) ? 0 : n; } else { hardAny = true; hard += isNaN(n) ? 1 : n; } });
+      var hb = h.querySelector('.nav-badge');
+      var cls = hardAny ? 'nav-badge' : (softAny && soft ? 'nav-badge nav-badge-soft' : 'nav-badge hidden'), txt = hardAny ? String(hard) : (softAny && soft ? String(soft) : '');
+      if (hb.className !== cls) hb.className = cls;
+      if (hb.textContent !== txt) hb.textContent = txt;
+    });
+    // section headings: hide when nothing under them is usable
+    tabsEl.querySelectorAll('.nav-section-label').forEach(function(l){
+      if (l.id === 'navPinSection' || l.id === 'navHqSection') return;
+      var el = l.nextElementSibling, any = false;
+      while (el && !el.classList.contains('nav-section-label')) { if (el.classList.contains('nav-link') && !el.classList.contains('nav-member') && usable(el)) any = true; el = el.nextElementSibling; }
+      l.classList.toggle('nav-empty', !any);
+    });
+    paintPins(act);
+    paintBar(act);
+    painting = false;
+  }
+
+  // ---- the page bar ----
+  function paintBar(act){
+    if (!bar) return;
+    if (!act) { bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+    var tab = act.getAttribute('data-tab'), hid = act.getAttribute('data-hub'), key = hid ? 'h:' + hid : 't:' + tab;
+    var title = hid ? textOf(hubBtn(hid)) : textOf(act), sec = sectionOf(hid ? hubBtn(hid) : act);
+    var tabs = hid ? members(hid).filter(usable) : [];
+    var pinned = load(PIN_KEY, []).indexOf(key) >= 0;
+    var sig = [key, sec, title, pinned, tabs.map(function(m){ return m.getAttribute('data-tab') + (m === act ? '*' : ''); }).join(',')].join('|');
+    if (bar.getAttribute('data-sig') === sig) return;
+    bar.setAttribute('data-sig', sig);
+    bar.innerHTML = '<div class="nv-head"><div class="nv-crumb"><span>' + esc(sec) + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>' + esc(title) + '</b></div>' +
+      '<button type="button" class="nv-pin" data-pin="' + esc(key) + '" aria-pressed="' + pinned + '" title="' + (pinned ? 'Unpin from the sidebar' : 'Pin to the top of the sidebar') + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="' + (pinned ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>' + (pinned ? 'Pinned' : 'Pin') + '</span></button></div>' +
+      (tabs.length > 1 ? '<div class="nv-tabs" role="tablist" aria-label="' + esc(title) + '">' + tabs.map(function(m){
+        var on = m === act, b = badgeOf(m);
+        return '<button type="button" role="tab" data-nv-go="' + esc(m.getAttribute('data-tab')) + '" aria-selected="' + on + '"' + (on ? ' class="on"' : '') + '>' + esc(m.getAttribute('data-tab-label') || textOf(m)) +
+          (b && b.t ? '<span class="nv-tb' + (b.soft ? ' soft' : '') + '">' + esc(b.t) + '</span>' : '') + '</button>';
+      }).join('') + '</div>' : '');
+  }
+
+  // ---- pins ----
+  function pinTarget(key){
+    if (key.indexOf('h:') === 0) { var h = hubBtn(key.slice(2)); return h && usable(h) ? { label: textOf(h), icon: h.querySelector('svg use'), run: function(){ openHub(key.slice(2)); }, on: function(a){ return a && a.getAttribute('data-hub') === key.slice(2); } } : null; }
+    var b = tabsEl.querySelector('.nav-link[data-tab="' + key.slice(2) + '"]');
+    return b && usable(b) ? { label: textOf(b), icon: b.querySelector('svg use'), run: function(){ b.click(); }, on: function(a){ return a === b; } } : null;
+  }
+  function paintPins(act){
+    var pins = load(PIN_KEY, []), sec = $('navPinSection'); if (!sec) return;
+    var shown = pins.map(function(k){ return [k, pinTarget(k)]; }).filter(function(x){ return x[1]; });
+    var sig = shown.map(function(x){ return x[0] + (x[1].on(act) ? '*' : ''); }).join(',');
+    if (sec.getAttribute('data-sig') === sig) return;
+    sec.setAttribute('data-sig', sig);
+    tabsEl.querySelectorAll('.nav-pin-item').forEach(function(x){ x.remove(); });
+    sec.classList.toggle('hidden', !shown.length);
+    var after = sec;
+    shown.forEach(function(x){
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'nav-link nav-pin-item' + (x[1].on(act) ? ' pin-on' : ''); b.setAttribute('data-pin-go', x[0]);
+      b.innerHTML = '<svg class="icon"><use href="' + esc(x[1].icon ? x[1].icon.getAttribute('href') : '#ic-file') + '"/></svg>' + esc(x[1].label);
+      after.insertAdjacentElement('afterend', b); after = b;
+    });
+  }
+
+  function boot(){
+    tabsEl = $('tabs'); var main = $('mainContent'); if (!tabsEl || !main) return;
+    bar = document.createElement('div'); bar.className = 'nv-bar hidden'; bar.id = 'navPageBar';
+    main.insertBefore(bar, main.firstChild);
+    tabsEl.addEventListener('click', function(e){
+      var h = e.target.closest('.nav-hub'); if (h) { openHub(h.getAttribute('data-hub-id')); return; }
+      var p = e.target.closest('[data-pin-go]'); if (p) { var t = pinTarget(p.getAttribute('data-pin-go')); if (t) t.run(); }
+    });
+    bar.addEventListener('click', function(e){
+      var g = e.target.closest('[data-nv-go]'); if (g) { go(g.getAttribute('data-nv-go')); return; }
+      var p = e.target.closest('[data-pin]'); if (!p) return;
+      var pins = load(PIN_KEY, []), k = p.getAttribute('data-pin'), i = pins.indexOf(k);
+      if (i >= 0) pins.splice(i, 1); else pins.push(k);
+      save(PIN_KEY, pins.slice(-12)); bar.removeAttribute('data-sig'); paint();
+    });
+    // keyboard: left/right between a hub's tabs
+    bar.addEventListener('keydown', function(e){
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var t = e.target.closest('[data-nv-go]'); if (!t) return;
+      var all = Array.prototype.slice.call(bar.querySelectorAll('[data-nv-go]')), i = all.indexOf(t) + (e.key === 'ArrowRight' ? 1 : -1);
+      if (all[i]) { all[i].focus(); e.preventDefault(); }
+    });
+    // remember the last page used in each hub
+    tabsEl.addEventListener('click', function(e){
+      var m = e.target.closest('.nav-member'); if (!m) return;
+      var last = load(LAST_KEY, {}); last[m.getAttribute('data-hub')] = m.getAttribute('data-tab'); save(LAST_KEY, last);
+    }, true);
+    var q = false;
+    try { new MutationObserver(function(){ if (q) return; q = true; requestAnimationFrame(function(){ q = false; paint(); }); })
+      .observe(tabsEl, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true, characterData: true }); } catch (e) {}
+    paint();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
 <script id="rollin-ux">/* Staff portal UX pass (Dec 1).
