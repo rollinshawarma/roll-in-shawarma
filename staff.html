@@ -4479,6 +4479,20 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 .al-news-form{ grid-template-columns:repeat(2, minmax(0,1fr)); }
 .al-news-form input{ width:100%; min-width:0; box-sizing:border-box; }
 @media (max-width:640px){ .al-news-form{ grid-template-columns:minmax(0,1fr); } .tx-m{ max-width:88%; } .tx-th small{ max-width:none; white-space:normal; } }
+
+/* Twilio charges (28-order-alerts.js) */
+.al-cost-head{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+.al-cost-head h3{ margin:0; }
+.al-cost-range{ display:inline-flex; border:1px solid var(--line); border-radius:999px; padding:3px; background:var(--panel); }
+.al-cost-range button{ all:unset; cursor:pointer; padding:6px 12px; border-radius:999px; font-size:13.5px; font-weight:600; color:var(--ds-text-2); }
+.al-cost-range button[aria-pressed="true"]{ background:var(--ds-text); color:var(--panel); }
+.al-cost-range button:focus-visible{ box-shadow:var(--ds-ring); }
+.al-cost-kpis{ margin-bottom:12px; }
+.al-cost-table td:nth-child(n+2), .al-cost-table th:nth-child(n+2){ text-align:right; font-variant-numeric:tabular-nums; }
+.al-cost-table tr.al-cost-zero td{ color:var(--ds-text-3); }
+.al-cost-barcell{ width:22%; min-width:60px; }
+.al-cost-bar{ display:block; height:8px; border-radius:4px; background:var(--ds-accent); margin-left:auto; max-width:100%; }
+@media (max-width:640px){ .al-cost-barcell, .al-cost-table th:last-child{ display:none; } .al-cost-table td:nth-child(3), .al-cost-table th:nth-child(3){ display:none; } }
 </style>
 </head>
 <body>
@@ -6687,6 +6701,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     <div class="card"><h3>What it says</h3><div id="alWords"></div></div>
     <div class="card"><h3>Send a push to everyone who said yes to news</h3><div id="alNews"></div></div>
     <div class="card"><h3>Latest</h3><div id="alRecent"></div></div>
+    <!-- Twilio charges per day (order-alerts "costs") -->
+    <div class="card" id="alCostCard"><div class="al-cost-head"><h3>Twilio charges</h3><div class="al-cost-range" role="group" aria-label="Days shown"><button type="button" data-cost-days="7">7 days</button><button type="button" data-cost-days="30" aria-pressed="true">30 days</button><button type="button" data-cost-days="90">90 days</button></div></div><div id="alCost"><p class="hint">Loading…</p></div></div>
     <!-- Order by text (sms-order.sql, 30-text-orders.js) -->
     <div class="card tx-card" id="txCard"><h3>Order by text</h3><div id="txBody"><p class="hint">Loading…</p></div></div>
   </div>
@@ -23366,9 +23382,35 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function sw(on, attr, label, dis){ return '<button type="button" class="switch" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" ' + attr + ' aria-label="' + e(label) + '"' + (dis ? ' disabled' : '') + '></button>'; }
   function kpi(label, big, sub){ return '<div class="card gg-kpi"><small>' + e(label) + '</small><b>' + big + '</b><span>' + (sub || '') + '</span></div>'; }
   var A = null, ST = null;
+  // ---- Twilio charges per day ----
+  var costDays = 30, costBusy = false;
+  function money(v, dp){ return v == null ? '—' : '$' + Number(v).toFixed(dp == null ? 2 : dp); }
+  function loadCosts(){
+    if (costBusy || !$('alCost')) return; costBusy = true;
+    $('alCost').innerHTML = '<p class="hint">Loading…</p>';
+    fn({ action: 'costs', days: costDays }).then(function(c){ costBusy = false; paintCosts(c); }, function(er){ costBusy = false; $('alCost').innerHTML = '<p class="hint">' + e(er.message) + '</p>'; });
+  }
+  function paintCosts(c){
+    var rows = c.days || [], max = Math.max.apply(null, rows.map(function(r){ return r.total; }).concat([0.01]));
+    var sent = rows.reduce(function(t, r){ return t + r.sent; }, 0), got = rows.reduce(function(t, r){ return t + r.received; }, 0);
+    var h = '<div class="gg-kpis al-cost-kpis">' +
+      kpi('Balance', money(c.balance), 'left on your Twilio account') +
+      kpi('This month', money(c.month_total), 'so far') +
+      kpi('Last ' + costDays + ' days', money(c.period_total), sent + ' sent · ' + got + ' received') +
+      kpi('Average day', money(rows.length ? c.period_total / rows.length : 0), 'number, fees and texts') + '</div>';
+    h += '<div class="gg-table-wrap"><table class="gg-table al-cost-table"><thead><tr><th>Day</th><th>Sent</th><th>Received</th><th>Carrier fees</th><th>Total</th><th aria-hidden="true"></th></tr></thead><tbody>' +
+      rows.map(function(r){
+        var d = new Date(r.date + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+        var w = Math.round(r.total / max * 100);
+        return '<tr' + (r.total ? '' : ' class="al-cost-zero"') + '><td>' + e(d) + '</td><td>' + r.sent + (r.mms ? ' <small>+' + r.mms + ' pic</small>' : '') + '</td><td>' + r.received + '</td><td>' + money(r.carrier, 3) + '</td><td><b>' + money(r.total, 2) + '</b></td><td class="al-cost-barcell"><span class="al-cost-bar" style="width:' + w + '%"></span></td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="hint" style="margin-top:8px">Straight from Twilio. Days are in UTC, and Twilio can take a few hours to add the latest charges. Totals include the phone number and registration fees on the days they were charged.</p>';
+    $('alCost').innerHTML = h;
+  }
   function load(){
     rpc('alerts_admin').then(function(d){ A = d; paint(); }, function(er){ $('alWays').innerHTML = '<p class="hint">' + e(er.message) + '</p>'; });
     fn({ action: 'status' }).then(function(s){ ST = s; if (A) paint(); }, function(er){ ST = { error: er.message }; if (A) paint(); });
+    loadCosts();
   }
   function paint(){
     var s = A.settings, w = A.week, tw = ST && ST.twilio;
@@ -23398,6 +23440,13 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function save(p, note){ return rpc('alerts_settings_save', { p: p }).then(function(d){ A = d; paint(); if (note) msg(note); }, function(er){ msg(er.message, 'error'); }); }
   function key64(s){ var p = s.replace(/-/g, '+').replace(/_/g, '/'); p += '==='.slice((p.length + 3) % 4); var r = atob(p), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
   function wire(){
+    var cr = document.querySelector('.al-cost-range');
+    if (cr) cr.addEventListener('click', function(ev){
+      var b = ev.target.closest('[data-cost-days]'); if (!b) return;
+      costDays = Number(b.getAttribute('data-cost-days'));
+      cr.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      loadCosts();
+    });
     $('panelAlerts').addEventListener('click', function(ev){
       var t = ev.target, b;
       if ((b = t.closest('[data-al]'))) { var k = b.getAttribute('data-al'), p = {}; p[k] = !A.settings[k]; save(p, 'Saved.'); return; }
