@@ -13,11 +13,20 @@
   var dev = /iPad|Tablet/i.test(navigator.userAgent) || (w >= 600 && w < 1024 && 'ontouchstart' in window) ? 'tablet' : w < 600 ? 'phone' : 'desktop';
   var body = JSON.stringify({ p_path: location.pathname || '/', p_ref: ref || null, p_utm: q.get('utm_source'), p_medium: q.get('utm_medium'),
     p_campaign: q.get('utm_campaign'), p_device: dev });
-  function send(){
+  // web-hit (edge function) counts the visit and finds the visitor's town once a day.
+  // Until it's deployed, the visit is counted directly (no town).
+  var BASE = 'https://njcmcaoyzujijiyfardx.supabase.co';
+  function direct(){
     try {
-      fetch('https://njcmcaoyzujijiyfardx.supabase.co/rest/v1/rpc/web_hit', { method: 'POST', keepalive: true,
+      fetch(BASE + '/rest/v1/rpc/web_hit', { method: 'POST', keepalive: true,
         headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_', Authorization: 'Bearer sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_' }, body: body }).catch(function(){});
     } catch (e) {}
+  }
+  function send(){
+    try {
+      fetch(BASE + '/functions/v1/web-hit', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: body })
+        .then(function(r){ if (r.status === 404) direct(); }, direct);
+    } catch (e) { direct(); }
   }
   // only count pages people actually look at (not prerendered/background tabs)
   if (document.visibilityState === 'prerender' || document.visibilityState === 'hidden') {
