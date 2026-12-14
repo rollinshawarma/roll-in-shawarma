@@ -471,7 +471,7 @@
           if (!(digits.length === 10 || (digits.length === 11 && digits[0] === '1'))) { say('Enter a 10-digit mobile number.', true); return; }
           if (!$('smsOk').checked) { say('Tick the box so we’re allowed to text you.', true); return; }
           var b = $('smsGo'); b.disabled = true;
-          call({ action: 'subscribe', order_id: orderId, kind: 'sms', phone: digits, consent: true }).then(function(r2){
+          call({ action: 'subscribe', order_id: orderId, kind: 'sms', phone: digits, consent: true, consent_text: (document.querySelector('.al-consent') || {}).textContent ? document.querySelector('.al-consent').textContent.replace(/\s+/g, ' ').trim() : undefined }).then(function(r2){
             b.disabled = false;
             if (!r2.ok) { say(r2.d.error || 'Couldn’t set that up.', true); return; }
             $('smsForm').classList.add('hidden');
