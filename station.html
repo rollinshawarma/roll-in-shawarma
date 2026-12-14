@@ -218,8 +218,9 @@
     0%, 49%{ opacity:1; }
     50%, 100%{ opacity:0.25; }
   }
-  .wait-time.caution{ color:var(--gold); animation:waitTimeBlink 1s step-start infinite; }
-  .wait-time.warn{ color:var(--red); animation:waitTimeBlink 1s step-start infinite; }
+  /* steady colours (no blinking): a late ticket gets one short pulse instead (12-polish.js) */
+  .wait-time.caution{ color:var(--gold); }
+  .wait-time.warn{ color:var(--red); }
   .order-pills{ display:flex; flex-wrap:wrap; gap:6px; }
   .item-pill{
     font-size:17px; font-weight:700; padding:6px 11px; border-radius:100px;
@@ -708,14 +709,16 @@
      c1 tighter padding · c2 status chips drop to their own line · c3 smaller tabs · c4 smaller buttons
      · c5 no clock · c6 icons only (last resort). */
   .kh.c1 .kh-grp, .kh.c1 .kh-tools > button, .kh.c1 .tb-tools > button{ padding-left:9px !important; padding-right:9px !important; }
-  .kh.c2{ flex-wrap:wrap !important; row-gap:6px !important; }
-  .kh.c2 .kh-status{ order:9; flex:1 0 100%; justify-content:flex-start; }
+  /* c2: menu badges go back to a number ("8 to restock" -> 1); the words are in the menu */
+  .kh.c2 .grp-badge.word{ min-width:22px; max-width:22px; padding:0; overflow:hidden; text-indent:-999px; position:relative; }
+  .kh.c2 .grp-badge.word::after{ content:"1"; position:absolute; inset:0; text-indent:0; display:flex; align-items:center; justify-content:center; }
   .kh.c3 .st-tabs .st-tab{ padding-left:6px !important; padding-right:6px !important; font-size:13px !important; }
   .kh.c3 #calEventName{ max-width:70px; }
-  .kh.c3 #boardClock{ font-size:17px !important; }
   .kh.c4 .kh-tools > button, .kh.c4 .kh-grp, .kh.c4 .tb-tools > button{ font-size:12.5px !important; padding-left:7px !important; padding-right:7px !important; }
   .kh.c4 .st-tabs .st-tab{ font-size:12px !important; padding-left:5px !important; padding-right:5px !important; }
-  .kh.c5 .kh-id{ display:none !important; }
+  /* c5: two rows (clock + boards, then the buttons) instead of losing words */
+  .kh.c5{ flex-wrap:wrap !important; row-gap:8px !important; }
+  .kh.c5 .kh-tools{ order:9; flex:1 0 100% !important; justify-content:flex-end; }
   .kh.c6 .kh-grp .gl, .kh.c6 .kh-lock .gl{ display:none; }
   /* ---- One top bar on every board: status chips, shared switcher (11-topbar.js) ---- */
   .kh .kh-orig{ display:none !important; }
@@ -814,9 +817,9 @@
   @media (prefers-reduced-motion: reduce){ .ft li.fx.queued, .fs-chip.drop, .ft.todo{ animation:none; } }
 
   /* ---------- Pause online orders (kitchen) ---------- */
-  #pauseOnlineBtn{ color:#ffb340 !important; border:1.5px solid rgba(255,179,64,.7) !important; border-radius:100px; padding:9px 15px !important; font-size:15px !important; font-weight:800; white-space:nowrap; }
-  #pauseOnlineBtn.is-paused{ background:#ff453a; border-color:#ff453a !important; color:#fff !important; animation:pmPulse 1.6s ease-in-out infinite; }
-  #pauseOnlineBtn.is-event{ color:#ffd479 !important; border-color:rgba(255,212,121,.5) !important; }
+  #pauseOnlineBtn, .kh .tb-pause{ color:#ffb340 !important; border:1.5px solid rgba(255,179,64,.7) !important; border-radius:100px; padding:9px 15px !important; font-size:15px !important; font-weight:800; white-space:nowrap; }
+  #pauseOnlineBtn.is-paused, .kh .tb-pause.is-paused{ background:#ff453a; border-color:#ff453a !important; color:#fff !important; animation:pmPulse 1.6s ease-in-out infinite; }
+  #pauseOnlineBtn.is-event, .kh .tb-pause.is-event{ color:#ffd479 !important; border-color:rgba(255,212,121,.5) !important; }
   @keyframes pmPulse{ 50%{ box-shadow:0 0 0 6px rgba(255,69,58,.25); } }
   #lastOrdersBtn{ color:#ffd479 !important; border:1.5px solid rgba(255,212,121,.45) !important; border-radius:100px; padding:9px 14px !important; font-size:15px !important; font-weight:800; white-space:nowrap; font-variant-numeric:tabular-nums; }
   #lastOrdersBtn.soon{ background:#ffb340; border-color:#ffb340 !important; color:#241600 !important; }
@@ -1045,6 +1048,50 @@
 .gt-card{ width:min(520px, 100%); max-width:none; text-align:left; }
 .gt-send{ min-height:56px; border-radius:14px; border:0; background:#30d158; color:#05210d; font-size:18px; font-weight:800; }
 .gt-send:disabled{ opacity:.6; }
+
+/* ===== Kitchen screen polish (Dec 14 2026, 12-polish.js) ===== */
+/* clock, average and status chips stacked on the left */
+.kh .kh-id{ flex-direction:column; align-items:flex-start !important; gap:3px !important; }
+.kh-id .kh-clockrow{ display:flex; align-items:baseline; gap:10px; }
+.kh-status{ gap:4px; flex-wrap:nowrap; }
+.kh-status .tb-chip{ font-size:11.5px; padding:2px 8px 2px 7px; gap:5px; }
+.kh-status .tb-chip::before{ width:7px; height:7px; }
+.kh-avg{ font-size:13px; font-weight:800; color:#30d158; background:rgba(48,209,88,.14); padding:2px 8px; border-radius:100px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.kh-avg.mid{ color:#ffd479; background:rgba(255,214,10,.14); }
+.kh-avg.slow{ color:#ff8a80; background:rgba(255,69,58,.16); }
+.kh-avg.hidden{ display:none; }
+body.kds-light .kh-avg{ color:#166534; background:#dcfce7; }
+body.kds-light .kh-avg.mid{ color:#7a5b00; background:#fef3c7; }
+body.kds-light .kh-avg.slow{ color:#b3261e; background:#ffe5e3; }
+/* drawn icons (emoji pause glyph didn't render on iPad fonts) */
+.kh-ic{ width:14px; height:14px; fill:currentColor; flex:none; }
+#pauseOnlineBtn, .tb-pause{ display:inline-flex; align-items:center; gap:7px; }
+/* Lock: a normal button, not a greyed-out one */
+.kh .kh-lock{ color:var(--cream, #f5f5f7) !important; opacity:1 !important; border:1px solid var(--line, #3a3a3c) !important; border-radius:100px !important; background:transparent; font-weight:700; }
+/* badge says what needs a look */
+.grp-badge.word{ min-width:0; padding:0 8px; font-size:12px; white-space:nowrap; }
+/* connection bar */
+.net-bar{ position:fixed; z-index:950; left:0; right:0; top:0; display:flex; align-items:center; gap:12px; padding:10px max(16px, env(safe-area-inset-left, 0px)); padding-top:calc(10px + env(safe-area-inset-top, 0px));
+  background:#c4271b; color:#fff; font-size:16px; box-shadow:0 6px 20px rgba(0,0,0,.4); }
+.net-bar.hidden, .net-ok.hidden, .undo-toast.hidden{ display:none; }
+.net-ic{ width:28px; height:28px; border-radius:50%; background:#fff; color:#c4271b; font-weight:900; display:flex; align-items:center; justify-content:center; flex:none; }
+.net-tx{ flex:1; min-width:0; }
+.net-bar button{ min-height:44px; padding:8px 18px; border-radius:100px; border:2px solid #fff; background:transparent; color:#fff; font:inherit; font-weight:800; }
+body.net-down .kh{ margin-top:58px; }
+.net-ok{ position:fixed; z-index:950; top:calc(12px + env(safe-area-inset-top, 0px)); left:50%; transform:translateX(-50%); background:#30d158; color:#05210d; font-weight:800; padding:10px 20px; border-radius:100px; }
+/* undo */
+.undo-toast{ position:fixed; z-index:940; left:50%; bottom:calc(20px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); display:flex; align-items:center; gap:16px;
+  background:#f5f5f7; color:#1d1d1f; padding:8px 8px 8px 20px; border-radius:100px; font-size:17px; box-shadow:0 10px 30px rgba(0,0,0,.45); max-width:calc(100% - 32px); }
+.undo-toast button{ min-height:48px; padding:8px 22px; border-radius:100px; border:0; background:#0a5fc2; color:#fff; font:inherit; font-weight:800; }
+.undo-toast button.hidden{ display:none; }
+/* a ticket that just went late: one short pulse */
+@keyframes latePulse{ 0%{ box-shadow:0 0 0 0 rgba(255,69,58,.9); } 70%{ box-shadow:0 0 0 14px rgba(255,69,58,0); } 100%{ box-shadow:0 0 0 0 rgba(255,69,58,0); } }
+.order-card.late-pulse{ animation:latePulse 1s ease-out 3; }
+@media (prefers-reduced-motion: reduce){ .order-card.late-pulse{ animation:none; outline:4px solid #ff453a; } }
+/* tick off item lines (this screen only) */
+#queueList .tk-items li{ cursor:pointer; -webkit-tap-highlight-color:transparent; min-height:32px; }
+#queueList .tk-items li.ck > span{ color:#8e8e93; text-decoration:line-through; text-decoration-thickness:2px; }
+#queueList .tk-items li.ck::before{ content:"\2713"; color:#1f8a4c; font-weight:900; margin-right:-4px; }
 </style>
 <style>/* ==========================================================================
    Staff-portal look for the station (Dec 2). Same cream / espresso / saffron
@@ -1428,7 +1475,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     </nav>
     <div class="kh-status" id="khStatus" role="status" aria-live="polite"></div>
     <div class="kh-tools">
-      <button type="button" id="pauseOnlineBtn" title="Pause or resume online orders: website, drive-up and Next Door. The kiosk keeps going. (Needs your PIN)">&#9208; Pause</button>
+      <button type="button" id="pauseOnlineBtn" title="Pause or resume online orders: website, drive-up and Next Door. The kiosk keeps going. (Needs your PIN)"><svg class="kh-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg> Pause</button>
       <button type="button" id="lastOrdersBtn" class="hidden" title="Last online orders tonight. Change it with a manager PIN.">&#9201; Last orders</button>
       <button type="button" class="kh-grp" id="grpOrders" data-grp="orders" aria-haspopup="dialog" aria-controls="grpSlide" aria-label="Orders">&#129534;<span class="gl"> Orders</span><span class="grp-badge zero" id="grpOrdersN">0</span></button>
       <button type="button" class="kh-grp" id="grpTruck" data-grp="truck" aria-haspopup="dialog" aria-controls="grpSlide" aria-label="Truck">&#128666;<span class="gl"> Truck</span><span class="grp-badge zero" id="grpTruckN">0</span></button>
@@ -2059,6 +2106,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         ringBell(349, t + 0.4, 0.36);
       }
     };
+    // A ticket just went late (kds-polish): two low notes, unlike any new-order sound.
+    SOUNDS.late = function(){ var t = audioCtx.currentTime; ringBell(392, t, 0.4); ringBell(330, t + 0.28, 0.5); };
+    // Lost the connection: falling three notes, played again every 2 minutes while it lasts.
+    SOUNDS.offline = function(){ var t = audioCtx.currentTime; ringBell(660, t, 0.3); ringBell(494, t + 0.25, 0.3); ringBell(330, t + 0.5, 0.5); };
     SOUNDS.qr_scan = SOUNDS.qr; // in case order_source is ever stored with an underscore variant
     // Event order waiting: bright triple strike, played twice, so it cuts
     // through a busy event.
@@ -2535,14 +2586,17 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         var m = Math.floor(elapsedSeconds / 60);
         var s = elapsedSeconds % 60;
         el.textContent = m + ':' + (s < 10 ? '0' : '') + s;
-        // Orange from 8 minutes, red from 12 -- ahead of the 15-20 minutes
-        // customers are told, so red means "this one is about to be late".
-        el.classList.toggle('caution', elapsedSeconds >= 480 && elapsedSeconds < 720);
-        el.classList.toggle('warn', elapsedSeconds >= 720);
+        // Gold from "getting late", red from "late" (default 8 and 12 min; managers
+        // set them in the staff portal: Kitchen -> Ticket timing, kds-polish.sql).
+        var TM = window.kdsTiming || { caution_s: 480, late_s: 720 };
+        el.classList.toggle('caution', elapsedSeconds >= TM.caution_s && elapsedSeconds < TM.late_s);
+        el.classList.toggle('warn', elapsedSeconds >= TM.late_s);
+        if (elapsedSeconds >= TM.late_s && window.kdsLateTicket) window.kdsLateTicket(el);
       });
     }
 
     window.__kdsMainRefresh = function(){ fetchAndRender(); };
+    window.kdsBoardOk = function(){ return lastFetchAt; };
     function fetchAndRender(){
       sb.rpc('get_kds_board_state').then(function(res){
         if (res.error) {
@@ -3023,7 +3077,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       var b = document.getElementById('pauseOnlineBtn'), d = orderPause; if (!b) return;
       var manual = !!(d && d.manual), ev = !!(d && d.event && !d.manual);
       b.classList.toggle('is-paused', manual); b.classList.toggle('is-event', ev);
-      b.innerHTML = manual ? '&#9654; Resume' : ev ? '&#128197; Event pause' : '&#9208; Pause';
+      var PAUSE_SVG = '<svg class="kh-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg>';
+      var PLAY_SVG = '<svg class="kh-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.2v11.6c0 .7.8 1.1 1.4.7l8.6-5.8c.5-.4.5-1.1 0-1.4L5.4 1.5C4.8 1.1 4 1.5 4 2.2z"/></svg>';
+      b.innerHTML = manual ? PLAY_SVG + ' Resume' : ev ? '&#128197; Event pause' : PAUSE_SVG + ' Pause';
       b.title = manual ? 'Website orders are paused' + (d.manual.until ? ' until ' + fmtTime(d.manual.until) : '') + '. Tap to turn them back on.'
         : ev ? 'Website orders are paused for ' + d.event.name + '. You can still pause from here after it.' : 'Pause website orders (needs your PIN)';
     }
@@ -3723,6 +3779,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
             // delivery apps), so it leaves the POS open-orders list. Orders
             // with no Square order (company tab) are skipped by the server.
             pushCompletedToSquare(orderId, btn.getAttribute('data-ref') || 'This order');
+            if (window.kdsBumped) { var cd = btn.closest('.order-card'), nm = cd && cd.querySelector('.order-name'), rf = cd && cd.querySelector('.order-ref');
+              window.kdsBumped(orderId, rf ? rf.textContent : (btn.getAttribute('data-ref') || ''), nm ? nm.textContent : '', isDelivery); }
             fetchAndRender();
           }).catch(function(err){
             console.error('kds_complete_order threw:', err);
@@ -4640,14 +4698,32 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         return { key: 'kdsThemeBtn', ic: light ? '☀' : '☾', label: 'Colours: ' + (light ? 'Light' : 'Dark'), sub: 'Tap for ' + (light ? 'dark' : 'light') + ' · this screen only' }; }
     ] }
   };
+  function hintOf(o){
+    switch (o.key) {
+      case 'scheduledBtn': return num('scheduledCount') + ' scheduled';
+      case 'lastOrdersBtn': return o.attn ? 'closing soon' : 'last orders';
+      case 'rushBtn': return 'rush on';
+      case 'custInfoBtn': return 'cust. info on';
+      case 'kioskOrdersBtn': return 'kiosk off';
+      case 'popupBtn': return 'On Location';
+      case 'spotsBtn': var d = ($('spotsDots') || {}).textContent || ''; return (d.match(/●/g) || []).length + ' parked';
+      case 'kioskHealthBtn': return 'kiosk issue';
+      case 'checksBtn': return 'check due';
+      case 'suppliesBtn': return num('suppliesCount') + ' to restock';
+      default: return '1';
+    }
+  }
   var openGrp = null;
   function list(g){ return OPTIONS[g].items.map(function(f){ return f(); }).filter(Boolean); }
   function badges(){
     var BADGE = { orders: 'grpOrdersN', truck: 'grpTruckN', shift: 'grpShiftN', screen: 'grpScreenN' };
     Object.keys(BADGE).forEach(function(g){
-      var n = g === 'screen' ? 0 : list(g).filter(function(o){ return o.attn || o.on; }).length;
+      var hits = g === 'screen' ? [] : list(g).filter(function(o){ return o.attn || o.on; }), n = hits.length;
+      // Say what needs a look ("2 scheduled", "check due"), not just a number. Two or more: the count.
+      var txt = n === 1 ? hintOf(hits[0]) : String(n);
       document.querySelectorAll('[data-grp-badge="' + g + '"], #' + BADGE[g]).forEach(function(el){
-        if (el.textContent !== String(n)) el.textContent = n; el.classList.toggle('zero', !n); });
+        if (el.textContent !== txt) el.textContent = txt; el.classList.toggle('zero', !n); el.classList.toggle('word', n === 1);
+        var btn = el.closest('.kh-grp'); if (btn) { var lbl = OPTIONS[g].title + (n ? ': ' + hits.map(hintOf).join(', ') : ''); if (btn.getAttribute('aria-label') !== lbl) btn.setAttribute('aria-label', lbl); } });
     });
     if (window.rollinTopbar) window.rollinTopbar.paint();
     if (openGrp) paint(openGrp);
@@ -5384,7 +5460,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       col.querySelectorAll('.wait-time[data-created-at]').forEach(function(w){
         if (w.hasAttribute('data-due-at')) { if (Date.parse(w.getAttribute('data-due-at')) < Date.now()) late++; return; }
         var a = (Date.now() - Date.parse(w.getAttribute('data-created-at'))) / 1000;
-        if (a > oldest) oldest = a; if (a >= 720) late++;
+        if (a > oldest) oldest = a; if (a >= (window.kdsTiming ? window.kdsTiming.late_s : 720)) late++;
       });
       var head = col.querySelector('.tk-col-head'); if (!head || col.getAttribute('data-col') === 'ready') return;
       var sm = head.querySelector('small'); if (!sm) { sm = document.createElement('small'); head.firstChild.after(sm); }
@@ -5727,7 +5803,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     head.insertBefore(status, head.querySelector('.kh-tools'));
     var tools = head.querySelector('.kh-tools'), lock = tools && tools.querySelector('.kh-lock');
     if (tools) {
-      var html = '<button type="button" class="tb-pause" title="Pause or resume online orders (needs your PIN)">&#9208; Pause</button>' +
+      var html = '<button type="button" class="tb-pause" title="Pause or resume online orders (needs your PIN)">Pause</button>' +
         '<button type="button" class="kh-grp tb-grp" data-grp="shift" aria-haspopup="dialog" aria-controls="grpSlide" aria-label="Shift">&#9989;<span class="gl"> Shift</span><span class="grp-badge zero" data-grp-badge="shift">0</span></button>' +
         '<button type="button" class="kh-grp tb-grp" data-grp="screen" aria-haspopup="dialog" aria-controls="grpSlide" aria-label="Screen">&#128262;<span class="gl"> Screen</span><span class="grp-badge zero" data-grp-badge="screen">0</span></button>';
       var wrap = document.createElement('span'); wrap.className = 'tb-tools'; wrap.innerHTML = html;
@@ -5739,6 +5815,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       });
     }
   });
+  // Status chips sit under the clock (no extra header row)
+  document.querySelectorAll('.kh').forEach(function(h){ var st = h.querySelector('.kh-status'), id = h.querySelector('.kh-id'); if (st && id) id.appendChild(st); });
   var mainLock = $('lockBtn'); if (mainLock) { mainLock.innerHTML = '&#128274;<span class="gl"> Lock</span>'; }
 
   function paintTabs(){
@@ -5761,16 +5839,16 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var out = [], p = $('pauseOnlineBtn');
     if (p) {
       var paused = p.classList.contains('is-paused'), ev = p.classList.contains('is-event');
-      out.push(paused || ev ? '<span class="tb-chip bad" title="' + esc(p.title) + '">Online: paused</span>' : '<span class="tb-chip ok">Online: open</span>');
+      out.push(paused || ev ? '<span class="tb-chip bad" title="' + esc(p.title) + '">Online paused</span>' : '<span class="tb-chip ok" title="Website, drive-up and Next Door orders are on">Online</span>');
     }
     var k = window.kdsKioskSwitch ? window.kdsKioskSwitch.state() : null;
-    if (k) out.push(k.accepting ? '<span class="tb-chip ok">Kiosk: on</span>' : '<span class="tb-chip bad">Kiosk: off</span>');
+    if (k) out.push(k.accepting ? '<span class="tb-chip ok" title="Kiosk is taking orders">Kiosk</span>' : '<span class="tb-chip bad" title="Kiosk orders are off">Kiosk off</span>');
     var pc = window.kdsPace ? window.kdsPace.state() : null;
-    if (pc && pc.ready && pc.on) out.push('<span class="tb-chip warn">' + (pc.active ? 'Rush on' : 'Slots on') + '</span>');
+    if (pc && pc.ready && pc.on) out.push('<span class="tb-chip warn" title="Every order takes a pickup slot">' + (pc.active ? 'Rush' : 'Slots') + '</span>');
     var lo = window.kdsLastOrders ? window.kdsLastOrders.state() : null, lb = $('lastOrdersBtn');
     if (lo && lo.last_order != null && lo.label) {
       var passed = lb && lb.classList.contains('passed'), soon = lb && lb.classList.contains('soon');
-      out.push('<span class="tb-chip' + (passed ? ' bad' : soon ? ' warn' : '') + '">' + (passed ? 'Online closed' : 'Last orders ' + esc(lo.label)) + '</span>');
+      out.push('<span class="tb-chip' + (passed ? ' bad' : soon ? ' warn' : '') + '" title="Last online orders tonight">' + (passed ? 'Online closed' : 'Last ' + esc(String(lo.label).replace(/\s?(AM|PM)$/i, function(m){ return m.trim().toLowerCase().charAt(0); }))) + '</span>');
     }
     return out.join('');
   }
@@ -5833,6 +5911,155 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   $('gtClose').addEventListener('click', close);
   sheet.addEventListener('click', function(e){ if (e.target === sheet) close(); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !sheet.classList.contains('hidden')) close(); });
+})();
+</script>
+<script id="polish-js">// ---- Kitchen screen polish (Dec 14 2026, kds-polish.sql) ----
+// 1) Connection: a red bar across the top when the screen can't reach the
+//    server, with a sound after a minute (again every 2 min). Green "Back
+//    online" when it returns, and the board reloads.
+// 2) Today's average ticket time next to the clock (everyone can see it).
+// 3) Ticket timing from the staff portal (gold / late minutes) and one chime
+//    when a ticket goes late, with a short pulse on that ticket.
+// 4) "Picked up · Undo" for 6 seconds after a ticket is finished.
+// 5) Tap an item line on a ticket to tick it off (this screen only).
+(function(){
+  function $(id){ return document.getElementById(id); }
+  if (typeof sb === 'undefined' || !$('board')) return;
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function mmss(s){ s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  var BOARDS = ['board', 'fryerBoard', 'doorBoard', 'calBoard', 'lunchBoard'];
+  function onBoard(){ return BOARDS.some(function(id){ var b = $(id); return b && !b.classList.contains('hidden'); }); }
+  function play(n){ if (window.playOrderSound) window.playOrderSound(n); }
+
+  // ---------- page parts ----------
+  document.body.insertAdjacentHTML('beforeend',
+    '<div id="netBar" class="net-bar hidden" role="alert" aria-live="assertive"><span class="net-ic" aria-hidden="true">!</span>' +
+      '<span class="net-tx"><b>Not connected.</b> <span id="netWhy">New orders may not show.</span></span>' +
+      '<button type="button" id="netRetry">Try again</button></div>' +
+    '<div id="netOk" class="net-ok hidden" role="status">Back online</div>' +
+    '<div id="undoToast" class="undo-toast hidden" role="status" aria-live="polite"><span id="undoTx"></span><button type="button" id="undoBtn">Undo</button></div>');
+  document.querySelectorAll('.kh-id').forEach(function(id){
+    var clock = id.querySelector('[id$="Clock"]'); if (!clock) return;
+    var row = document.createElement('div'); row.className = 'kh-clockrow';
+    clock.parentNode.insertBefore(row, clock); row.appendChild(clock);
+    var a = document.createElement('span'); a.className = 'kh-avg hidden'; a.setAttribute('role', 'status');
+    row.appendChild(a);
+  });
+
+  // ---------- pulse: timing, average, heartbeat ----------
+  var pulse = null, fails = 0, badSince = null, lastSound = 0, lastOk = Date.now();
+  function netError(err){ var m = String((err && (err.message || err)) || ''); return /fetch|network|load failed|timeout|offline|abort/i.test(m) || (err && err.status === 0); }
+  function paintAvg(){
+    var p = pulse, T = window.kdsTiming;
+    document.querySelectorAll('.kh-avg').forEach(function(a){
+      if (!p || p.avg_s == null) { a.classList.add('hidden'); return; }
+      var s = p.hour_n >= 3 && p.hour_avg_s != null ? p.hour_avg_s : p.avg_s;
+      a.classList.remove('hidden');
+      a.classList.toggle('slow', !!T && s >= T.late_s); a.classList.toggle('mid', !!T && s >= T.caution_s && s < T.late_s);
+      a.textContent = 'Avg ' + mmss(s);
+      a.title = 'Average time from order to ready: ' + mmss(p.avg_s) + ' today (' + p.n + ' orders)' + (p.hour_n ? ', ' + mmss(p.hour_avg_s) + ' in the last hour (' + p.hour_n + ')' : '') + '. Scheduled orders aren’t counted.';
+    });
+  }
+  function beat(){
+    if (!onBoard()) return;
+    if (navigator.onLine === false) { fail('This screen has no internet.'); return; }
+    var done = false, timer = setTimeout(function(){ if (!done) { done = true; fail(); } }, 12000);
+    sb.rpc('kds_pulse').then(function(r){
+      if (done) return; done = true; clearTimeout(timer);
+      if (r && r.error) { if (netError(r.error)) return fail(); ok(); return; }   // reachable (e.g. not set up yet)
+      ok();
+      if (r && r.data) { pulse = r.data; window.kdsTiming = { caution_s: r.data.caution_s, late_s: r.data.late_s, late_sound: r.data.late_sound !== false }; paintAvg(); }
+    }, function(e){ if (done) return; done = true; clearTimeout(timer); fail(); });
+  }
+  function fail(why){
+    fails++;
+    if (fails < 2 && !why) { setTimeout(beat, 5000); return; }   // one miss can be a blip
+    if (!badSince) badSince = Date.now();
+    paintNet(why);
+  }
+  function ok(){
+    fails = 0; lastOk = Date.now();
+    if (badSince) {
+      badSince = null; $('netBar').classList.add('hidden'); document.body.classList.remove('net-down');
+      var g = $('netOk'); g.classList.remove('hidden'); clearTimeout(g.t); g.t = setTimeout(function(){ g.classList.add('hidden'); }, 3000);
+      if (window.__kdsMainRefresh && !$('board').classList.contains('hidden')) window.__kdsMainRefresh();
+    }
+  }
+  function ago(ms){ var s = Math.round(ms / 1000); return s < 60 ? s + ' sec' : Math.round(s / 60) + ' min'; }
+  function paintNet(why){
+    if (!badSince) return;
+    var last = Math.max(lastOk, (window.kdsBoardOk && window.kdsBoardOk()) || 0);
+    $('netWhy').textContent = (why || 'New orders may not show.') + ' Last update ' + ago(Date.now() - last) + ' ago. Check the Wi-Fi or hotspot.';
+    $('netBar').classList.remove('hidden'); document.body.classList.add('net-down');
+    if (Date.now() - badSince > 60000 && Date.now() - lastSound > 120000) { lastSound = Date.now(); play('offline'); }
+  }
+  // The main board's own refresh is a second signal: no fresh data for 45 s while it's showing.
+  setInterval(function(){
+    if (!onBoard()) return;
+    if (badSince) { paintNet(); return; }
+    var main = $('board'), t = window.kdsBoardOk ? window.kdsBoardOk() : null;
+    if (main && !main.classList.contains('hidden') && t && Date.now() - t > 45000) beat();
+  }, 5000);
+  window.addEventListener('offline', function(){ if (onBoard()) fail('This screen has no internet.'); });
+  window.addEventListener('online', function(){ setTimeout(beat, 800); });
+  $('netRetry').addEventListener('click', function(){ $('netRetry').textContent = 'Checking…'; fails = 1; beat(); setTimeout(function(){ $('netRetry').textContent = 'Try again'; }, 2500); });
+  setInterval(beat, 30000);
+  BOARDS.forEach(function(id){ var b = $(id); if (!b) return; var was = !b.classList.contains('hidden');
+    new MutationObserver(function(){ var now = !b.classList.contains('hidden'); if (now && !was) { shownAt = Date.now(); setTimeout(beat, 300); } was = now; }).observe(b, { attributes: true, attributeFilter: ['class'] }); });
+
+  // ---------- late tickets: one chime + pulse ----------
+  var lateSeen = {}, shownAt = Date.now(), lastLate = 0;
+  window.kdsLateTicket = function(el){
+    var card = el.closest('.order-card[data-order-id]'); if (!card || el.hasAttribute('data-due-at')) return;
+    if (card.getAttribute('data-stage') === 'ready' || card.classList.contains('order-complete')) return;
+    var id = card.getAttribute('data-order-id'); if (lateSeen[id]) return;
+    lateSeen[id] = Date.now();
+    if (Date.now() - shownAt < 15000) return;   // already late when the board opened: no noise
+    card.classList.remove('late-pulse'); void card.offsetWidth; card.classList.add('late-pulse');
+    setTimeout(function(){ var c = document.querySelector('.order-card[data-order-id="' + id + '"]'); if (c) c.classList.remove('late-pulse'); }, 3200);
+    var T = window.kdsTiming; if (T && T.late_sound === false) return;
+    if (Date.now() - lastLate > 20000) { lastLate = Date.now(); play('late'); }
+  };
+  setInterval(function(){ var cut = Date.now() - 6 * 3600e3; Object.keys(lateSeen).forEach(function(k){ if (lateSeen[k] < cut) delete lateSeen[k]; }); }, 600000);
+
+  // ---------- Undo after "picked up" / "delivered" ----------
+  var undo = null;
+  window.kdsBumped = function(orderId, ref, name, delivery){
+    var t = $('undoToast'); clearTimeout(t.t);
+    undo = orderId;
+    $('undoTx').innerHTML = '✓ <b>' + esc(String(ref).trim()) + '</b> ' + esc(String(name || '').trim()) + ' ' + (delivery ? 'delivered' : 'picked up');
+    $('undoBtn').disabled = false; $('undoBtn').textContent = 'Undo';
+    t.classList.remove('hidden');
+    t.t = setTimeout(function(){ t.classList.add('hidden'); undo = null; }, 6000);
+  };
+  $('undoBtn').addEventListener('click', function(){
+    if (!undo) return; var id = undo, t = $('undoToast'), b = $('undoBtn');
+    b.disabled = true; b.textContent = 'Bringing back…'; clearTimeout(t.t);
+    sb.rpc('kds_recall_order', { p_order_id: id }).then(function(r){
+      if (r && r.error) { $('undoTx').textContent = 'Couldn’t undo: ' + (r.error.message || 'try Orders → Recall'); b.classList.add('hidden'); }
+      else { $('undoTx').textContent = 'Brought back. It’s on the board again.'; b.classList.add('hidden'); if (window.__kdsMainRefresh) window.__kdsMainRefresh(); }
+      t.t = setTimeout(function(){ t.classList.add('hidden'); b.classList.remove('hidden'); undo = null; }, 2500);
+    }, function(){ $('undoTx').textContent = 'Couldn’t reach the server. Use Orders → Recall.'; b.classList.add('hidden'); t.t = setTimeout(function(){ t.classList.add('hidden'); b.classList.remove('hidden'); undo = null; }, 3000); });
+  });
+
+  // ---------- Tick off item lines (this screen only) ----------
+  var CK = 'kdsTicks';
+  function ticks(){ try { var o = JSON.parse(localStorage.getItem(CK) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function saveTicks(o){ var cut = Date.now() - 8 * 3600e3; Object.keys(o).forEach(function(k){ if (o[k] < cut) delete o[k]; }); try { localStorage.setItem(CK, JSON.stringify(o)); } catch (e) {} }
+  function keyOf(li){ var c = li.closest('.order-card[data-order-id]'); var sp = li.querySelector('span'); return c && sp ? c.getAttribute('data-order-id') + '|' + sp.textContent.replace(/\s+/g, ' ').trim() : null; }
+  function applyTicks(root){
+    var o = ticks();
+    (root || document).querySelectorAll('#queueList .tk-items li').forEach(function(li){
+      var k = keyOf(li); li.classList.toggle('ck', !!(k && o[k])); li.setAttribute('role', 'button'); li.setAttribute('tabindex', '0');
+      li.setAttribute('aria-pressed', k && o[k] ? 'true' : 'false');
+    });
+  }
+  function toggle(li){ var k = keyOf(li); if (!k) return; var o = ticks(); if (o[k]) delete o[k]; else o[k] = Date.now(); saveTicks(o); applyTicks(); }
+  document.addEventListener('click', function(e){ var li = e.target.closest('#queueList .tk-items li'); if (li && !e.target.closest('button, a')) toggle(li); });
+  document.addEventListener('keydown', function(e){ if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('#queueList .tk-items li')) { e.preventDefault(); toggle(e.target); } });
+  if (window.kdsTk && window.kdsTk.after) { var orig = window.kdsTk.after; window.kdsTk.after = function(l){ orig(l); applyTicks(l); }; }
+
+  beat();
 })();
 </script>
 </body>
