@@ -4493,6 +4493,12 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 .al-cost-barcell{ width:22%; min-width:60px; }
 .al-cost-bar{ display:block; height:8px; border-radius:4px; background:var(--ds-accent); margin-left:auto; max-width:100%; }
 @media (max-width:640px){ .al-cost-barcell, .al-cost-table th:last-child{ display:none; } .al-cost-table td:nth-child(3), .al-cost-table th:nth-child(3){ display:none; } }
+
+.tx-consent{ margin-top:10px; font-size:13.5px; }
+.tx-consent summary{ cursor:pointer; color:var(--ds-text-2); font-weight:600; }
+.tx-consent ul{ list-style:none; margin:6px 0 0; padding:0; }
+.tx-consent li{ padding:6px 0; border-top:1px solid var(--line); }
+.tx-consent small{ display:block; color:var(--ds-text-3); margin-top:2px; }
 </style>
 </head>
 <body>
@@ -23953,12 +23959,19 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (t.cart && t.cart.length) h += '<p class="hint">In their order so far: ' + t.cart.map(function(l){ return l.qty + '× ' + e(l.name); }).join(', ') + '</p>';
     if (t.opted_out) h += '<p class="hint">They replied STOP, so we can’t text them.</p>';
     else h += '<div class="tx-reply"><textarea id="txText" rows="2" maxlength="600" placeholder="Type a reply… (sent from the truck’s number)"></textarea><button type="button" class="btn-primary btn-small" id="txSend">Send</button></div>';
+    var cs = T.consents || [];
+    if (cs.length) {
+      var KIND = { texted_first: 'Texted us first', checkbox: 'Ticked “Text me” on the tracking page', start: 'Texted START', opt_out: 'Opted out' };
+      h += '<details class="tx-consent"><summary>Consent record (' + cs.length + ')</summary><ul>' + cs.map(function(c){
+        return '<li><b>' + e(KIND[c.kind] || c.kind) + '</b> · ' + e(when(c.at)) + (c.wording ? '<small>“' + e(c.wording) + '”</small>' : '') + '</li>'; }).join('') + '</ul></details>';
+    }
     h += '<div class="tx-act">' + (t.flagged ? '<button type="button" class="btn-ghost btn-small" data-unflag="1">Mark handled (AI answers again)</button>' : '<button type="button" class="btn-ghost btn-small" data-flagme="1">I’ll take this one (AI stops)</button>') + '</div></div>';
     return h;
   }
   function open(phone){
     if (T.open === phone) { T.open = null; T.view = null; paint(); return; }
-    T.open = phone; T.view = null; paint();
+    T.open = phone; T.view = null; T.consents = null; paint();
+    sb.rpc('sms_consent_history', { p_phone: phone }).then(function(r){ if (!r.error && T.open === phone) { T.consents = r.data || []; if (T.view) paint(); } });
     rpc('sms_thread_view', { p_phone: phone }).then(function(v){ T.view = v; paint(); }, function(er){ msg(er.message, 'error'); });
   }
   function send(btn){
