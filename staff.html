@@ -4785,6 +4785,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <button class="nav-link nav-member hidden" data-tab="studio" data-hub="website" data-tab-label="Site Studio" id="tabStudioBtn"><svg class="icon"><use href="#ic-heart"/></svg>Site Studio</button>
       <button class="nav-link nav-member hidden" data-tab="brand" data-hub="website" data-tab-label="Brand" id="tabBrandBtn"><svg class="icon"><use href="#ic-tag"/></svg>Brand</button>
       <button class="nav-link nav-member hidden" data-tab="banner" data-hub="website" data-tab-label="Banner" id="tabBannerBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Banner</button>
+      <button class="nav-link nav-member hidden" data-tab="visitors" data-hub="website" data-tab-label="Visitors" id="tabVisitorsBtn"><svg class="icon"><use href="#ic-chart"/></svg>Visitors</button>
       <button class="nav-link hidden" data-tab="sign" id="tabSignBtn"><svg class="icon"><use href="#ic-flame"/></svg>LED signs</button>
       <div class="nav-section-label">Money</div>
       <button class="nav-link hidden" data-tab="salesreport" id="tabSalesBtn"><svg class="icon"><use href="#ic-chart"/></svg>Sales</button>
@@ -7399,6 +7400,127 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     </div>
     <p class="hint">Customers see changes the next time a page loads. Google search results and link previews keep the built-in name until the site is rebuilt from <code>truck.config.json</code>.</p>
     </div>
+
+  <div class="tab-panel hidden" id="panelVisitors">
+    <style>
+      #panelVisitors .wv-bar{ display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 16px; }
+      #panelVisitors .wv-bar button{ min-height:40px; padding:8px 14px; border-radius:999px; border:1px solid var(--ds-border, #ddd4c6); background:var(--ds-surface, #fff); color:var(--ds-text, #2b2118); font:inherit; font-weight:600; cursor:pointer; }
+      #panelVisitors .wv-bar button[aria-pressed="true"]{ background:var(--ds-text, #2b2118); color:#fff; border-color:var(--ds-text, #2b2118); }
+      #panelVisitors .wv-kpis{ display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-bottom:16px; }
+      #panelVisitors .wv-kpi{ background:var(--ds-surface, #fff); border:1px solid var(--ds-border, #e6ddd0); border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:4px; min-width:0; }
+      #panelVisitors .wv-kpi b{ font-size:26px; line-height:1.1; font-variant-numeric:tabular-nums; }
+      #panelVisitors .wv-kpi span{ font-size:13px; color:var(--ds-text-2, #5d5246); }
+      #panelVisitors .wv-kpi small{ font-size:12.5px; color:var(--ds-text-3, #6f6457); }
+      #panelVisitors .wv-up{ color:#1f7a45 !important; } #panelVisitors .wv-down{ color:#b3261e !important; }
+      #panelVisitors .wv-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:14px; }
+      #panelVisitors .wv-card{ background:var(--ds-surface, #fff); border:1px solid var(--ds-border, #e6ddd0); border-radius:14px; padding:16px 18px; min-width:0; }
+      #panelVisitors .wv-card.wide{ grid-column:1 / -1; }
+      #panelVisitors .wv-card h3{ margin:0 0 4px; font-size:16px; }
+      #panelVisitors .wv-card .hint{ margin:0 0 12px; }
+      #panelVisitors .wv-days{ display:flex; align-items:flex-end; gap:3px; height:150px; padding-top:8px; overflow-x:auto; }
+      #panelVisitors .wv-day{ flex:1 0 8px; display:flex; flex-direction:column; justify-content:flex-end; align-items:stretch; height:100%; position:relative; min-width:8px; }
+      #panelVisitors .wv-day i{ display:block; background:#c77c00; border-radius:4px 4px 0 0; min-height:2px; }
+      #panelVisitors .wv-day em{ position:absolute; left:50%; transform:translate(-50%, 50%); width:7px; height:7px; border-radius:50%; background:#0a5fc2; border:2px solid #fff; }
+      #panelVisitors .wv-axis{ display:flex; justify-content:space-between; font-size:12px; color:var(--ds-text-3, #6f6457); margin-top:6px; }
+      #panelVisitors .wv-legend{ display:flex; gap:16px; font-size:13px; color:var(--ds-text-2, #5d5246); margin-top:8px; flex-wrap:wrap; }
+      #panelVisitors .wv-legend span::before{ content:""; display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; background:#c77c00; }
+      #panelVisitors .wv-legend span.o::before{ border-radius:50%; background:#0a5fc2; }
+      #panelVisitors .wv-rows{ display:flex; flex-direction:column; gap:8px; }
+      #panelVisitors .wv-row{ display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:4px 12px; font-size:14px; align-items:center; }
+      #panelVisitors .wv-row .t{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+      #panelVisitors .wv-row b{ font-variant-numeric:tabular-nums; }
+      #panelVisitors .wv-row .m{ grid-column:1 / -1; height:6px; border-radius:6px; background:var(--ds-subtle, #f1ebe2); overflow:hidden; }
+      #panelVisitors .wv-row .m i{ display:block; height:100%; background:#c77c00; border-radius:6px; }
+      #panelVisitors .wv-hours{ display:grid; grid-template-columns:repeat(24, minmax(0, 1fr)); gap:2px; align-items:end; height:90px; }
+      #panelVisitors .wv-hours i{ display:block; background:#0a5fc2; border-radius:3px 3px 0 0; min-height:2px; }
+      #panelVisitors .wv-hlab{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); font-size:12px; color:var(--ds-text-3, #6f6457); margin-top:6px; }
+      #panelVisitors .wv-link{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+      #panelVisitors .wv-link label{ display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:600; color:var(--ds-text-2, #5d5246); margin:0; }
+      #panelVisitors .wv-out{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; align-items:center; }
+      #panelVisitors .wv-out code{ flex:1 1 280px; min-width:0; overflow-wrap:anywhere; background:var(--ds-subtle, #f1ebe2); padding:10px 12px; border-radius:10px; font-size:13px; }
+      #panelVisitors .wv-out .btn-primary{ width:auto; flex:0 0 auto; }
+      #panelVisitors .wv-empty{ font-size:14px; color:var(--ds-text-3, #6f6457); }
+      @media (max-width: 760px){ #panelVisitors .wv-grid{ grid-template-columns:1fr; } #panelVisitors .wv-link{ grid-template-columns:1fr; } }
+    </style>
+    <div class="page-head">
+      <h2>Website visitors</h2>
+      <p class="hint">How many people visit rollinshawarma.com, where they come from and which pages they open. Counted without cookies and without names. Staff devices, bots and "Do Not Track" browsers aren't counted.</p>
+    </div>
+    <div class="wv-bar" role="group" aria-label="Period" id="wvRange">
+      <button type="button" data-d="0" aria-pressed="false">Today</button>
+      <button type="button" data-d="6" aria-pressed="true">Last 7 days</button>
+      <button type="button" data-d="29" aria-pressed="false">Last 30 days</button>
+      <button type="button" data-d="89" aria-pressed="false">Last 90 days</button>
+    </div>
+    <div id="wvMsg" role="alert"></div>
+    <div id="wvBody" class="hidden">
+      <div class="wv-kpis">
+        <div class="wv-kpi"><span>Visitors</span><b id="wvVisitors">0</b><small id="wvVisitorsCmp"></small></div>
+        <div class="wv-kpi"><span>Page views</span><b id="wvViews">0</b><small id="wvPerVisit"></small></div>
+        <div class="wv-kpi"><span>Online orders</span><b id="wvOrders">0</b><small>Website and table QR, paid</small></div>
+        <div class="wv-kpi"><span>Visitors who ordered</span><b id="wvRate">–</b><small>Online orders ÷ visitors</small></div>
+        <div class="wv-kpi"><span>Right now</span><b id="wvNow">0</b><small id="wvToday"></small></div>
+      </div>
+      <div class="wv-grid">
+        <div class="wv-card wide">
+          <h3>By day</h3>
+          <div class="wv-days" id="wvDays" role="img" aria-label="Visitors and online orders by day"></div>
+          <div class="wv-axis"><span id="wvAx1"></span><span id="wvAx2"></span></div>
+          <div class="wv-legend"><span>Visitors</span><span class="o">Online orders</span></div>
+        </div>
+        <div class="wv-card">
+          <h3>Where they come from</h3>
+          <p class="hint">Where each visitor's first page of the day came from.</p>
+          <div class="wv-rows" id="wvSources"></div>
+        </div>
+        <div class="wv-card">
+          <h3>Pages</h3>
+          <p class="hint">Most viewed pages.</p>
+          <div class="wv-rows" id="wvPages"></div>
+        </div>
+        <div class="wv-card">
+          <h3>Devices</h3>
+          <div class="wv-rows" id="wvDevices"></div>
+        </div>
+        <div class="wv-card">
+          <h3>Busiest hours</h3>
+          <p class="hint">When people browse the site. Good times for posts and ads.</p>
+          <div class="wv-hours" id="wvHours" role="img" aria-label="Visitors by hour of day"></div>
+          <div class="wv-hlab"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span></div>
+        </div>
+        <div class="wv-card wide">
+          <h3>Tracking links</h3>
+          <p class="hint">Use a tracking link on a sign, flyer, QR code, post or ad, and its visitors show up under its own name below and under "Where they come from".</p>
+          <div class="wv-link">
+            <label for="wvSrc">Where it's posted
+              <select id="wvSrc">
+                <option value="qr">QR code (sign, flyer, truck)</option>
+                <option value="instagram">Instagram</option>
+                <option value="facebook">Facebook</option>
+                <option value="tiktok">TikTok</option>
+                <option value="google">Google Business Profile</option>
+                <option value="sms">Text message</option>
+                <option value="email">Email</option>
+              </select>
+            </label>
+            <label for="wvCamp">Name it<input type="text" id="wvCamp" maxlength="40" placeholder="e.g. window-sign, holiday-post"></label>
+            <label for="wvPage">Opens
+              <select id="wvPage">
+                <option value="/">Home page</option>
+                <option value="/#menu">Menu</option>
+                <option value="/text.html">Text to order</option>
+                <option value="/jobs.html">Jobs</option>
+              </select>
+            </label>
+          </div>
+          <div class="wv-out"><code id="wvUrl"></code><button type="button" class="btn-primary btn-small" id="wvCopy">Copy link</button></div>
+          <h3 style="margin-top:18px">Your tracking links this period</h3>
+          <div class="wv-rows" id="wvCampaigns"></div>
+        </div>
+      </div>
+      <p class="hint" id="wvNote" style="margin-top:12px"></p>
+    </div>
+  </div>
 
     <div class="tab-panel hidden" id="panelPosts">
     <div class="page-head">
@@ -24111,6 +24233,124 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   if (tab) tab.addEventListener('click', function(){ if (!loaded) load(); });
   var panel = $('panelKitchen');
   if (panel) new MutationObserver(function(){ if (!panel.classList.contains('hidden') && !loaded) load(); }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
+<script id="visitors-js">/* Website visitors (web-visits.sql): Marketing -> Website -> Visitors, managers.
+   Also marks every staff device so the website doesn't count staff visits. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function me(){ return window.currentEmployee || (typeof currentEmployee !== 'undefined' ? currentEmployee : null); }
+  function fmt(n){ return Number(n || 0).toLocaleString('en-US'); }
+  var SITE = 'https://rollinshawarma.com', started = false, days = 6, loading = false;
+
+  function iso(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function msg(t, kind){ $('wvMsg').innerHTML = t ? '<div class="msg ' + (kind || 'error') + '">' + esc(t) + '</div>' : ''; }
+  var PAGES = { '/': 'Home page', '/order.html': 'Order page', '/pay.html': 'Pay page', '/track.html': 'Order tracking', '/thank-you.html': 'Thank you (after ordering)',
+    '/text.html': 'Text to order', '/jobs.html': 'Jobs', '/privacy.html': 'Privacy policy', '/terms.html': 'Terms', '/other': 'Other' };
+  var DEV = { phone: 'Phone', tablet: 'Tablet', desktop: 'Computer' };
+
+  function rows(el, list, key, label, val){
+    if (!list || !list.length) { el.innerHTML = '<p class="wv-empty">No visits yet.</p>'; return; }
+    var max = Math.max.apply(null, list.map(function(x){ return x[val] || 0; })) || 1, tot = list.reduce(function(a, x){ return a + (x[val] || 0); }, 0) || 1;
+    el.innerHTML = list.map(function(x){
+      var v = x[val] || 0;
+      return '<div class="wv-row"><span class="t">' + esc(label(x[key])) + '</span><b>' + fmt(v) + ' <small style="font-weight:400;color:var(--ds-text-3,#6f6457)">' + Math.round(v / tot * 100) + '%</small></b>' +
+        '<span class="m"><i style="width:' + Math.max(2, Math.round(v / max * 100)) + '%"></i></span></div>';
+    }).join('');
+  }
+  function cmp(now, before){
+    if (!before) return now ? 'New this period' : '';
+    var p = Math.round((now - before) / before * 100);
+    return '<span class="' + (p >= 0 ? 'wv-up' : 'wv-down') + '">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '%</span> vs the ' + (days ? (days + 1) + ' days before' : 'day before');
+  }
+  function paint(d){
+    $('wvBody').classList.remove('hidden');
+    $('wvVisitors').textContent = fmt(d.visitors);
+    $('wvVisitorsCmp').innerHTML = cmp(d.visitors, d.prev_visitors);
+    $('wvViews').textContent = fmt(d.views);
+    $('wvPerVisit').textContent = d.visitors ? (d.views / d.visitors).toFixed(1) + ' pages per visitor' : '';
+    $('wvOrders').textContent = fmt(d.orders);
+    $('wvRate').textContent = d.visitors ? Math.min(100, d.orders / d.visitors * 100).toFixed(1) + '%' : '–';
+    $('wvNow').textContent = fmt(d.now_visitors);
+    $('wvToday').textContent = 'in the last 30 min · ' + fmt(d.today_visitors) + ' today';
+    var by = d.by_day || [], max = Math.max.apply(null, by.map(function(x){ return Math.max(x.visitors, x.orders); }).concat([1]));
+    $('wvDays').innerHTML = by.map(function(x){
+      var lab = new Date(x.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      return '<div class="wv-day" title="' + esc(lab + ': ' + x.visitors + ' visitors, ' + x.views + ' views, ' + x.orders + ' online orders') + '">' +
+        '<i style="height:' + Math.round(x.visitors / max * 100) + '%"></i>' + (x.orders ? '<em style="bottom:' + Math.round(x.orders / max * 100) + '%"></em>' : '') + '</div>';
+    }).join('');
+    function short(s){ return new Date(s + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); }
+    $('wvAx1').textContent = by.length ? short(by[0].day) : ''; $('wvAx2').textContent = by.length > 1 ? short(by[by.length - 1].day) : '';
+    rows($('wvSources'), d.sources, 'source', function(s){ return s; }, 'visitors');
+    rows($('wvPages'), d.pages, 'path', function(p){ return PAGES[p] || p; }, 'views');
+    rows($('wvDevices'), d.devices, 'device', function(v){ return DEV[v] || v; }, 'visitors');
+    rows($('wvCampaigns'), d.campaigns, 'campaign', function(c){ return c; }, 'visitors');
+    if (!d.campaigns || !d.campaigns.length) $('wvCampaigns').innerHTML = '<p class="wv-empty">None yet. Make one above.</p>';
+    var hrs = d.hours || [], hm = Math.max.apply(null, hrs.map(function(x){ return x.visitors; }).concat([1]));
+    $('wvHours').innerHTML = hrs.map(function(x){
+      var h = x.hour % 12 || 12, ap = x.hour < 12 ? 'am' : 'pm';
+      return '<i title="' + h + ' ' + ap + ': ' + x.visitors + ' visitors" style="height:' + Math.round(x.visitors / hm * 100) + '%"></i>';
+    }).join('');
+    $('wvNote').textContent = (d.since ? 'Counting since ' + new Date(d.since + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '. ' : 'Counting starts once the website update is live. ') +
+      'A visitor who comes back on another day counts again that day.';
+  }
+  function load(){
+    if (loading) return; loading = true;
+    var to = new Date(), from = new Date(); from.setDate(from.getDate() - days);
+    sb.rpc('web_stats', { p_from: iso(from), p_to: iso(to) }).then(function(r){
+      loading = false;
+      if (r.error) {
+        if (/managers only/i.test(r.error.message)) { msg('Only managers can see website visitors.'); return; }
+        msg(/does not exist|schema cache|could not find/i.test(r.error.message) ? 'Run web-visits.sql in Supabase to start counting visitors.' : r.error.message); return;
+      }
+      msg(''); paint(r.data || {});
+    }, function(){ loading = false; msg('Couldn’t reach the server. Try again.'); });
+  }
+
+  // tracking link maker
+  function slug(s){ return String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40); }
+  function link(){
+    var src = $('wvSrc').value, camp = slug($('wvCamp').value) || src, page = $('wvPage').value, hash = '';
+    if (page.indexOf('#') >= 0) { hash = page.slice(page.indexOf('#')); page = page.slice(0, page.indexOf('#')); }
+    var medium = { qr: 'qr', sms: 'sms', email: 'email', google: 'profile' }[src] || 'social';
+    return SITE + page + '?utm_source=' + encodeURIComponent(src) + '&utm_medium=' + medium + '&utm_campaign=' + encodeURIComponent(camp) + hash;
+  }
+  function showLink(){ $('wvUrl').textContent = link(); }
+
+  function start(){
+    if (started) return; started = true;
+    $('tabVisitorsBtn').classList.remove('hidden');
+    $('wvRange').addEventListener('click', function(e){
+      var b = e.target.closest('[data-d]'); if (!b) return;
+      days = Number(b.getAttribute('data-d'));
+      Array.prototype.forEach.call(this.querySelectorAll('[data-d]'), function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      load();
+    });
+    ['wvSrc', 'wvCamp', 'wvPage'].forEach(function(id){ $(id).addEventListener('input', showLink); $(id).addEventListener('change', showLink); });
+    $('wvCopy').addEventListener('click', function(){
+      var t = link(), b = this;
+      function done(){ b.textContent = 'Copied'; setTimeout(function(){ b.textContent = 'Copy link'; }, 1500); }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){ selectIt(); });
+      else selectIt();
+      function selectIt(){ var r = document.createRange(); r.selectNodeContents($('wvUrl')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+    });
+    showLink();
+    document.querySelector('.nav-link[data-tab="visitors"]').addEventListener('click', load);
+    var panel = $('panelVisitors');
+    new MutationObserver(function(){ if (!panel.classList.contains('hidden')) load(); }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    setInterval(function(){ if (!panel.classList.contains('hidden') && !document.hidden) load(); }, 60000);
+  }
+
+  // Wait for sign-in: every staff device stops being counted; managers get the page.
+  var tries = 0, t = setInterval(function(){
+    var e = me();
+    if (e && e.role) {
+      clearInterval(t);
+      try { localStorage.setItem('rlNoCount', '1'); } catch (x) {}
+      if (e.role === 'manager' || e.role === 'admin') start();
+    } else if (++tries > 600) clearInterval(t);
+  }, 500);
 })();
 </script>
 <script id="nav-hubs-js">/* Sidebar groups ("hubs"), the page bar and pins (Dec 14 reorganization).
