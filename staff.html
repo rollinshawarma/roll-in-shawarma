@@ -7439,6 +7439,13 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       #panelVisitors .wv-out{ display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; align-items:center; }
       #panelVisitors .wv-out code{ flex:1 1 280px; min-width:0; overflow-wrap:anywhere; background:var(--ds-subtle, #f1ebe2); padding:10px 12px; border-radius:10px; font-size:13px; }
       #panelVisitors .wv-out .btn-primary{ width:auto; flex:0 0 auto; }
+      #panelVisitors .wv-mapwrap{ position:relative; }
+      #panelVisitors .wv-map{ height:380px; border-radius:12px; overflow:hidden; background:#e9eef3; z-index:0; }
+      #panelVisitors .wv-mapmsg{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:20px; font-size:14px; color:var(--ds-text-2, #5d5246); background:rgba(255,255,255,.85); border-radius:12px; }
+      #panelVisitors .wv-geo{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:18px; margin-top:16px; }
+      #panelVisitors .wv-geo h4{ margin:0 0 8px; font-size:14px; }
+      #panelVisitors .leaflet-tooltip.wv-tip{ font:inherit; font-size:13px; padding:6px 10px; border-radius:8px; }
+      @media (max-width: 760px){ #panelVisitors .wv-geo{ grid-template-columns:1fr; } #panelVisitors .wv-map{ height:300px; } }
       #panelVisitors .wv-empty{ font-size:14px; color:var(--ds-text-3, #6f6457); }
       @media (max-width: 760px){ #panelVisitors .wv-grid{ grid-template-columns:1fr; } #panelVisitors .wv-link{ grid-template-columns:1fr; } }
     </style>
@@ -7467,6 +7474,17 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           <div class="wv-days" id="wvDays" role="img" aria-label="Visitors and online orders by day"></div>
           <div class="wv-axis"><span id="wvAx1"></span><span id="wvAx2"></span></div>
           <div class="wv-legend"><span>Visitors</span><span class="o">Online orders</span></div>
+        </div>
+        <div class="wv-card wide">
+          <h3>Where visitors are</h3>
+          <p class="hint">Each dot is a town; bigger dots mean more visitors. Point at a dot (or tap it) for the number. Towns are approximate, from the visitor's internet connection.</p>
+          <div class="wv-mapwrap"><div id="wvMap" class="wv-map" role="img" aria-label="Map of where website visitors are"></div><div class="wv-mapmsg hidden" id="wvMapMsg"></div></div>
+          <div class="wv-geo">
+            <div><h4>States</h4><div class="wv-rows" id="wvRegions"></div></div>
+            <div><h4>Towns</h4><div class="wv-rows" id="wvCities"></div></div>
+            <div><h4>Countries</h4><div class="wv-rows" id="wvCountries"></div></div>
+          </div>
+          <p class="hint" id="wvGeoNote" style="margin:10px 0 0"></p>
         </div>
         <div class="wv-card">
           <h3>Where they come from</h3>
@@ -24295,6 +24313,65 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     $('wvNote').textContent = (d.since ? 'Counting since ' + new Date(d.since + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) + '. ' : 'Counting starts once the website update is live. ') +
       'A visitor who comes back on another day counts again that day.';
   }
+  // ---- map (Leaflet + OpenStreetMap, loaded the first time the page opens) ----
+  var LJS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js', LCSS = 'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+  var LJS_SRI = 'sha512-BwHfrr4c9kmRkLw6iXFdzcdWV/PGkVgiIyIWLLlTSXzWQzxuSg4DiQUCpauz/EWjgk5TYQqX/kvn9pG1NpYfqg==';
+  var LCSS_SRI = 'sha512-Zcn6bjR/8RZbLEpLIeOwNtzREBAJnUKESxces60Mpoj+2okopSAcSUIUOseddDm0cxnGQzxIR7vJgsLZbdLE3w==';
+  var leaflet = null, map = null, layer = null, lastPlaces = null;
+  function loadLeaflet(){
+    if (leaflet) return leaflet;
+    leaflet = new Promise(function(res, rej){
+      if (window.L && window.L.map) { res(window.L); return; }
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = LCSS; l.integrity = LCSS_SRI; l.crossOrigin = 'anonymous'; document.head.appendChild(l);
+      var sc = document.createElement('script'); sc.src = LJS; sc.integrity = LJS_SRI; sc.crossOrigin = 'anonymous';
+      sc.onload = function(){ window.L ? res(window.L) : rej(); }; sc.onerror = function(){ leaflet = null; rej(); };
+      document.head.appendChild(sc);
+    });
+    return leaflet;
+  }
+  var CN = { US: 'United States', CA: 'Canada', MX: 'Mexico', IN: 'India', GB: 'United Kingdom', DE: 'Germany', FR: 'France', PK: 'Pakistan', AE: 'United Arab Emirates', AU: 'Australia', PH: 'Philippines', NL: 'Netherlands', IE: 'Ireland', SG: 'Singapore' };
+  function cname(c){ try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(c) || c; } catch (e) { return CN[c] || c; } }
+  function place(x){ return [x.city, x.region, x.country === 'US' ? '' : cname(x.country)].filter(Boolean).join(', '); }
+  function mapMsg(t){ var m = $('wvMapMsg'); m.textContent = t || ''; m.classList.toggle('hidden', !t); }
+  function paintMap(d){
+    var pts = (d && d.points) || [];
+    if (!pts.length) mapMsg(d && d.total ? 'No towns found yet for this period. Towns show up once the web-hit update is live.' : 'No visitors yet in this period.');
+    else mapMsg('');
+    loadLeaflet().then(function(L){
+      if (!map) {
+        map = L.map('wvMap', { scrollWheelZoom: false, worldCopyJump: true, attributionControl: true }).setView([40.9, -81.5], 7);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 12, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+        layer = L.layerGroup().addTo(map);
+      }
+      layer.clearLayers();
+      var max = Math.max.apply(null, pts.map(function(p){ return p.visitors; }).concat([1])), b = [];
+      pts.forEach(function(p){
+        var r = 5 + Math.round(Math.sqrt(p.visitors / max) * 18);
+        L.circleMarker([p.lat, p.lon], { radius: r, color: '#ffffff', weight: 2, fillColor: '#c77c00', fillOpacity: 0.85 })
+          .bindTooltip('<b>' + esc(place(p) || 'Unknown') + '</b><br>' + fmt(p.visitors) + ' visitor' + (p.visitors === 1 ? '' : 's'), { className: 'wv-tip', direction: 'top', offset: [0, -r] })
+          .addTo(layer);
+        b.push([p.lat, p.lon]);
+      });
+      setTimeout(function(){ map.invalidateSize(); if (b.length === 1) map.setView(b[0], 9); else if (b.length) map.fitBounds(b, { padding: [30, 30], maxZoom: 9 }); }, 50);
+    }, function(){ if (pts.length) mapMsg('The map couldn’t load on this connection. The lists below show the same places.'); });
+  }
+  function paintPlaces(d){
+    lastPlaces = d;
+    rows($('wvRegions'), (d.regions || []).map(function(x){ return { k: x.region + (x.country !== 'US' ? ', ' + cname(x.country) : ''), visitors: x.visitors }; }), 'k', function(k){ return k; }, 'visitors');
+    rows($('wvCities'), (d.cities || []).map(function(x){ return { k: place(x), visitors: x.visitors }; }), 'k', function(k){ return k; }, 'visitors');
+    rows($('wvCountries'), (d.countries || []).map(function(x){ return { k: cname(x.country), visitors: x.visitors }; }), 'k', function(k){ return k; }, 'visitors');
+    $('wvGeoNote').textContent = d.total ? (d.located < d.total ? fmt(d.total - d.located) + ' of ' + fmt(d.total) + ' visitors couldn’t be placed (for example, a private network).' : '') : '';
+    paintMap(d);
+  }
+  function loadPlaces(from, to){
+    sb.rpc('web_places', { p_from: from, p_to: to }).then(function(r){
+      if (r.error) {
+        var m = /does not exist|schema cache|could not find/i.test(r.error.message) ? 'Run web-geo.sql in Supabase to see where visitors are.' : r.error.message;
+        ['wvRegions', 'wvCities', 'wvCountries'].forEach(function(id){ $(id).innerHTML = ''; }); mapMsg(m); return;
+      }
+      paintPlaces(r.data || {});
+    });
+  }
   function load(){
     if (loading) return; loading = true;
     var to = new Date(), from = new Date(); from.setDate(from.getDate() - days);
@@ -24304,7 +24381,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         if (/managers only/i.test(r.error.message)) { msg('Only managers can see website visitors.'); return; }
         msg(/does not exist|schema cache|could not find/i.test(r.error.message) ? 'Run web-visits.sql in Supabase to start counting visitors.' : r.error.message); return;
       }
-      msg(''); paint(r.data || {});
+      msg(''); paint(r.data || {}); loadPlaces(iso(from), iso(to));
     }, function(){ loading = false; msg('Couldn’t reach the server. Try again.'); });
   }
 
