@@ -2,9 +2,11 @@
  *
  *  - The member deals (one list for every platform) and what each one
  *    includes / lets you pick.
- *  - Taco Tuesday: every taco order is $6.99 on Tuesdays
- *    (truck time, America/New_York). The server applies the same price,
- *    so what the page shows is what gets charged.
+ *  - Taco Day: every taco order drops to the deal price on the day the
+ *    staff portal sets (Offers -> Taco Day; default the 2nd Tuesday of the
+ *    month, truck time America/New_York). The rule comes from
+ *    taco_deal_config() (taco-day.sql); the checkout servers read the same
+ *    rule, so what the page shows is what gets charged.
  *  - A small step-by-step picker for the deals (website + QR page;
  *    the kiosk keeps its own big-screen picker but uses this list).
  *
@@ -58,21 +60,64 @@
   };
   var ORDER = ['Treat Yourself', 'Flavor Fiesta', 'Family Deal', 'Dinner Party Deal'];
 
-  var TACO_PRICE = 6.99;
-  function truckWeekday(d){
-    try { return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long' }).format(d || new Date()); }
-    catch (e) { return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][(d || new Date()).getDay()]; }
+  // ---- Taco Day rule (taco-day.sql). Until the server answers we use the last rule
+  // this device saw, else the default (2nd Tuesday, $6.99). Pages wait for `ready`
+  // (at most ~2.5 s) before pricing the menu.
+  var CFG = { enabled: true, week: 2, weekday: 2, price: 6.99, skip: [] };
+  try { var cached = JSON.parse(localStorage.getItem('rlTacoCfg') || 'null'); if (cached && typeof cached.weekday === 'number') CFG = cached; } catch (e) {}
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var ORD = ['', '1st', '2nd', '3rd', '4th', 'last'];
+  var ready = new Promise(function(res){
+    var done = false, t = setTimeout(function(){ if (!done) { done = true; res(CFG); } }, 2500);
+    try {
+      fetch('https://njcmcaoyzujijiyfardx.supabase.co/rest/v1/rpc/taco_deal_config', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_', Authorization: 'Bearer sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_' }, body: '{}' })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(c){
+          if (c && typeof c.weekday === 'number') { CFG = { enabled: !!c.enabled, week: Number(c.week), weekday: Number(c.weekday), price: Number(c.price), skip: c.skip || [] }; if (window.RollinDeals) window.RollinDeals.tacoPrice = CFG.price; try { localStorage.setItem('rlTacoCfg', JSON.stringify(CFG)); } catch (e) {} }
+        }, function(){})
+        .then(function(){ if (!done) { done = true; clearTimeout(t); res(CFG); } });
+    } catch (e) { done = true; clearTimeout(t); res(CFG); }
+  });
+  // truck-time date parts for a moment
+  function truckParts(d){
+    try {
+      var f = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'long' }).formatToParts(d || new Date());
+      var o = {}; f.forEach(function(x){ o[x.type] = x.value; });
+      return { y: Number(o.year), m: Number(o.month), d: Number(o.day), w: DAYS.indexOf(o.weekday) };
+    } catch (e) { d = d || new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate(), w: d.getDay() }; }
   }
-  function tacoDay(d){ var w = truckWeekday(d); return w === 'Tuesday' ? w : null; }
-  // Menu rows from get_public_menu: on Taco Tuesday every taco
-  // order drops to $6.99. The regular price is kept for a strike-through.
+  function iso(p){ return p.y + '-' + ('0' + p.m).slice(-2) + '-' + ('0' + p.d).slice(-2); }
+  function isTacoParts(p, c){
+    c = c || CFG;
+    if (!c.enabled || p.w !== c.weekday || (c.skip || []).indexOf(iso(p)) >= 0) return false;
+    if (c.week === 0) return true;
+    if (c.week >= 1 && c.week <= 4) return Math.floor((p.d - 1) / 7) + 1 === c.week;
+    var dim = new Date(p.y, p.m, 0).getDate();   // last one of the month
+    return p.d + 7 > dim;
+  }
+  // "Tuesday" on a taco day (truck time), else null
+  function tacoDay(d){ var p = truckParts(d); return isTacoParts(p) ? DAYS[p.w] : null; }
+  // the next taco day from today (Date at truck noon) or null if switched off
+  function nextTacoDay(from){
+    if (!CFG.enabled) return null;
+    var p = truckParts(from), base = new Date(Date.UTC(p.y, p.m - 1, p.d, 12));
+    for (var i = 0; i < 400; i++) {
+      var dt = new Date(base.getTime() + i * 86400000), q = { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate(), w: dt.getUTCDay() };
+      if (isTacoParts(q)) return dt;
+    }
+    return null;
+  }
+  // "2nd Tuesday of every month" / "every Tuesday" / "last Tuesday of every month"
+  function tacoRule(){ return CFG.week === 0 ? 'every ' + DAYS[CFG.weekday] : 'the ' + ORD[CFG.week] + ' ' + DAYS[CFG.weekday] + ' of every month'; }
+  // Menu rows from get_public_menu: on a taco day every taco order drops to the
+  // deal price. The regular price is kept for a strike-through.
   function applyTacoPricing(items){
-    var day = tacoDay();
+    var day = tacoDay(), price = CFG.price; if (window.RollinDeals) window.RollinDeals.tacoPrice = price;
     (items || []).forEach(function(it){
       if (it.category !== 'Tacos') return;
       if (it.regular_price == null) it.regular_price = Number(it.price);
-      it.price = day ? Math.min(Number(it.regular_price), TACO_PRICE) : Number(it.regular_price);
-      it.taco_deal = !!day && Number(it.regular_price) > TACO_PRICE;
+      it.price = day ? Math.min(Number(it.regular_price), price) : Number(it.regular_price);
+      it.taco_deal = !!day && Number(it.regular_price) > price;
     });
     return day;
   }
@@ -260,8 +305,13 @@
   window.RollinDeals = {
     specs: SPECS,
     order: ORDER,
-    tacoPrice: TACO_PRICE,
+    tacoPrice: CFG.price,
     tacoDay: tacoDay,
+    nextTacoDay: nextTacoDay,
+    tacoRule: tacoRule,
+    tacoConfig: function(){ return CFG; },
+    isTacoDate: function(isoDate, c){ var p = isoDate.split('-').map(Number), w = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)).getUTCDay(); return isTacoParts({ y: p[0], m: p[1], d: p[2], w: w }, c); },
+    ready: ready,
     applyTacoPricing: applyTacoPricing,
     shortName: shortName,
     openPicker: openPicker
