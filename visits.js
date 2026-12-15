@@ -14,7 +14,8 @@
   var body = JSON.stringify({ p_path: location.pathname || '/', p_ref: ref || null, p_utm: q.get('utm_source'), p_medium: q.get('utm_medium'),
     p_campaign: q.get('utm_campaign'), p_device: dev });
   // web-hit (edge function) counts the visit and finds the visitor's town once a day.
-  // Until it's deployed, the visit is counted directly (no town).
+  // If it isn't deployed, or answers with an error (e.g. Verify JWT left on), the visit
+  // is counted directly instead (no town). A visit is never counted twice (30-min rule).
   var BASE = 'https://njcmcaoyzujijiyfardx.supabase.co';
   function direct(){
     try {
@@ -25,7 +26,7 @@
   function send(){
     try {
       fetch(BASE + '/functions/v1/web-hit', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: body })
-        .then(function(r){ if (r.status === 404) direct(); }, direct);
+        .then(function(r){ if (!r.ok) direct(); }, direct);
     } catch (e) { direct(); }
   }
   // only count pages people actually look at (not prerendered/background tabs)
