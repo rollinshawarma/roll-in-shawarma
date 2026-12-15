@@ -1574,7 +1574,7 @@ body.onloc-now .drive-up-only{ display:none !important; }
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
-<script src="deals.js?v=20261215b"></script>
+<script src="deals.js?v=20261215c"></script>
 <script src="ingredients.js?v=20261113b"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
 <!-- Meta Pixel -->
@@ -4098,13 +4098,28 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
     // ---- Day deals (day-deals.sql): Frankie Friday, Taco Trio... a card under the
     // Taco Day banner on their day, for everyone. Same picker as the member deals.
     function wsDayDealOn(n){ return !!(window.RollinDeals && window.RollinDeals.isDayDealToday && window.RollinDeals.isDayDealToday(n)); }
-    var WS_DD_IMG = { 'Frankie Friday': 'tikka-wrap.webp', 'Taco Trio': 'tacos.webp' };
+    // Photos made for these deals (Higgsfield, from the real menu photos). A photo set in Menu wins.
+    var WS_DD_IMG = { 'Frankie Friday': 'https://d8j0ntlcm91z4.cloudfront.net/user_3LAc4Lr2YTQxUUBoOiaG2LYUeWC/hf_20261215_204757_fc7a0693-f663-4e42-b321-10bc5c433e46.png', 'Taco Trio': 'https://d8j0ntlcm91z4.cloudfront.net/user_3LAc4Lr2YTQxUUBoOiaG2LYUeWC/hf_20261215_204756_a87a4653-5898-4af5-9f15-eb5e8aa85ab9.png' };
+    var WS_DD_FB = { 'Frankie Friday': 'tikka-wrap.webp', 'Taco Trio': 'tacos.webp' };
     function wsDayDealList(){
       if (!window.RollinDeals || !window.RollinDeals.todayDeals) return [];
       return window.RollinDeals.todayDeals().map(function(n){ return wsDeals[n]; })
         .filter(function(d){ return d && d.category === 'Day Deals' && wsAvail(d) && window.RollinDeals.specs[d.name]; });
     }
     window.rollinDayDeals = function(){ return wsDayDealList(); };
+    // What the same food costs on its own today (cheapest of each part), for "Save $x".
+    function wsDealValue(sp, items){
+      if (!sp || !sp.value) return 0;
+      var total = 0;
+      for (var i = 0; i < sp.value.length; i++) {
+        var v = sp.value[i], best = null;
+        items.forEach(function(it){ if (it.category === v.cat && (!v.name || it.name === v.name) && wsAvail(it) && Number(it.price) > 0) best = best == null ? Number(it.price) : Math.min(best, Number(it.price)); });
+        if (best == null) return 0;
+        total += best * (v.n || 1);
+      }
+      return Math.round(total * 100) / 100;
+    }
+    var wsDdItems = [];
     function wsPaintDayDeals(){
       var box = document.getElementById('dayDealBox');
       if (!box) {
@@ -4119,14 +4134,21 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       }
       var list = wsDayDealList();
       box.innerHTML = list.map(function(d){
-        var sp = window.RollinDeals.specs[d.name] || {};
-        return '<div class="taco-banner tc-on dd-banner" role="status">' +
-          '<img class="tc-img" src="' + escHtml(WS_DD_IMG[d.name] || 'menu-deals.jpg') + '" alt="" loading="lazy" onerror="this.remove()">' +
-          '<div class="tc-body"><span class="tc-kicker">Today only<span class="tc-k2"> \u00b7 ' + escHtml(window.RollinDeals.dealRule(d.name)) + '</span></span>' +
-          '<h3 class="tc-title">' + escHtml(d.name) + '</h3>' +
-          '<p class="tc-deal">' + escHtml(sp.blurb || d.description || '') + ' <b>' + wsMoney(d.price) + '</b></p>' +
-          '<p class="tc-note">For everyone. Pick what goes in it.</p></div>' +
-          '<button type="button" class="tc-go" data-day-deal="' + escHtml(d.name) + '">Choose <span aria-hidden="true">\u2192</span></button></div>';
+        var sp = window.RollinDeals.specs[d.name] || {}, price = Number(d.price);
+        var worth = wsDealValue(sp, wsDdItems), save = worth - price;
+        var img = d.image_url || WS_DD_IMG[d.name] || 'menu-deals.jpg';
+        return '<article class="dd2" aria-labelledby="dd2-' + escHtml(d.id) + '">' +
+          '<div class="dd2-photo"><img src="' + escHtml(img) + '" alt="' + escHtml(d.name + ': ' + (sp.blurb || '')) + '" loading="lazy" data-fb="' + escHtml(WS_DD_FB[d.name] || '') + '" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\');}else{this.remove();}">' +
+            '<span class="dd2-ribbon"><span class="dd2-dot" aria-hidden="true"></span>Today only</span></div>' +
+          '<div class="dd2-body">' +
+            '<p class="dd2-when">' + escHtml(window.RollinDeals.dealRule(d.name).replace(/^the /, '').replace(/^./, function(c){ return c.toUpperCase(); })) + '</p>' +
+            '<h3 class="dd2-title" id="dd2-' + escHtml(d.id) + '">' + escHtml(d.name) + '</h3>' +
+            (sp.parts ? '<ul class="dd2-parts">' + sp.parts.map(function(t){ return '<li>' + escHtml(t) + '</li>'; }).join('') + '</ul>' : '<p class="dd2-blurb">' + escHtml(sp.blurb || d.description || '') + '</p>') +
+            '<div class="dd2-price"><span class="dd2-now">' + wsMoney(price) + '</span>' +
+              (save >= 0.5 ? '<s class="dd2-was">' + wsMoney(worth) + '</s><span class="dd2-save">Save ' + wsMoney(save) + '</span>' : '') + '</div>' +
+            '<button type="button" class="dd2-go" data-day-deal="' + escHtml(d.name) + '">' + escHtml(sp.cta || 'Choose') + '</button>' +
+            '<p class="dd2-note">For everyone today. You pick the flavors next.</p>' +
+          '</div></article>';
       }).join('');
       box.classList.toggle('hidden', !list.length);
     }
@@ -4138,6 +4160,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
         if (it.category === 'Deals' || it.category === 'Day Deals') wsDeals[it.name] = it;
         if (it.category === 'Deal Selections') wsDealPicks[it.name] = it;
       });
+      wsDdItems = items;
       wsPaintDayDeals();
       var tb = document.getElementById('tacoBanner');
       if (tb) {
@@ -10752,6 +10775,43 @@ body.grp-open{ overflow:hidden; }
 .tx-note svg{ flex:none; margin-top:1px; }
 .tx-note b{ font-weight:650; }
 @media (prefers-color-scheme: dark){ .tx-note{ background:#3a2a12; color:#ffe2b8; } }
+</style>
+<style id="dayDealsCss">/* Day deals (Frankie Friday, Taco Trio...): the "Today only" card under the Taco Day banner. */
+.dd-box{ display:flex; flex-direction:column; gap:18px; max-width:1080px; margin:0 auto 28px; }
+.dd-box.hidden{ display:none; }
+.dd2{ display:grid; grid-template-columns:minmax(0, 1.05fr) minmax(0, 1fr); background:var(--card, #fff); border-radius:28px; overflow:hidden;
+  box-shadow:0 0 0 1px rgba(42,31,22,.07), 0 18px 40px -22px rgba(42,31,22,.35); color:var(--ink, #241A12); text-align:left; }
+.dd2-photo{ position:relative; min-height:320px; background:var(--panel, #F3EADB); }
+.dd2-photo img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+.dd2-ribbon{ position:absolute; left:16px; top:16px; display:inline-flex; align-items:center; gap:8px; padding:8px 14px 8px 12px; border-radius:999px;
+  background:var(--espresso, #2A1F16); color:#FBF6EC; font-size:13px; font-weight:700; letter-spacing:.02em; }
+.dd2-dot{ width:8px; height:8px; border-radius:50%; background:var(--saffron, #E39B17); box-shadow:0 0 0 0 rgba(227,155,23,.7); animation:dd2pulse 2s ease-out infinite; }
+@keyframes dd2pulse{ 0%{ box-shadow:0 0 0 0 rgba(227,155,23,.65); } 70%{ box-shadow:0 0 0 9px rgba(227,155,23,0); } 100%{ box-shadow:0 0 0 0 rgba(227,155,23,0); } }
+@media (prefers-reduced-motion: reduce){ .dd2-dot{ animation:none; } }
+.dd2-body{ display:flex; flex-direction:column; justify-content:center; padding:28px 30px 26px; min-width:0; }
+.dd2-when{ margin:0; font-size:14px; font-weight:600; color:var(--accent, #B4532A); }
+.dd2-title{ margin:4px 0 12px; font-family:var(--display, Georgia, serif); font-weight:500; font-size:44px; line-height:1.02; letter-spacing:-.03em; color:var(--ink, #241A12); text-wrap:balance; }
+.dd2-parts{ list-style:none; margin:0 0 18px; padding:0; display:flex; flex-wrap:wrap; gap:8px; }
+.dd2-parts li{ padding:6px 12px; border-radius:999px; background:var(--saffron-soft, #FDF0D5); color:var(--saffron-ink, #3a2600); font-size:14px; font-weight:600; }
+.dd2-blurb{ margin:0 0 18px; color:var(--ink-2, #4A3D31); font-size:16px; }
+.dd2-price{ display:flex; align-items:baseline; flex-wrap:wrap; gap:6px 12px; margin:0 0 18px; }
+.dd2-now{ font-family:var(--display, Georgia, serif); font-size:40px; font-weight:600; letter-spacing:-.02em; line-height:1; color:var(--ink, #241A12); }
+.dd2-was{ font-size:17px; color:var(--muted, #8B7E6E); }
+.dd2-save{ align-self:center; padding:5px 11px; border-radius:999px; background:#E4F2E1; color:#1E5A26; font-size:13.5px; font-weight:700; }
+.dd2-go{ appearance:none; border:0; cursor:pointer; width:100%; min-height:54px; border-radius:16px; background:var(--espresso, #2A1F16); color:#FBF6EC;
+  font:inherit; font-size:17px; font-weight:700; letter-spacing:.005em; transition:background .15s ease, transform .15s ease; }
+.dd2-go:hover{ background:#3B2C20; }
+.dd2-go:active{ transform:scale(.99); }
+.dd2-go:focus-visible{ outline:3px solid var(--saffron, #E39B17); outline-offset:3px; }
+.dd2-note{ margin:10px 0 0; font-size:13.5px; color:var(--muted, #8B7E6E); text-align:center; }
+@media (max-width:720px){
+  .dd-box{ margin:0 auto 24px; }
+  .dd2{ grid-template-columns:1fr; border-radius:24px; }
+  .dd2-photo{ min-height:0; aspect-ratio:3 / 2; }
+  .dd2-body{ padding:20px 20px 20px; }
+  .dd2-title{ font-size:34px; }
+  .dd2-now{ font-size:34px; }
+}
 </style>
 <script id="textLinkJs">/* Tap to order (sms-link.sql): a guest who texted the truck opens
    rollinshawarma.com/?tx=TOKEN#menu. We fill in their name and phone, show a
