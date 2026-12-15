@@ -4808,6 +4808,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <button class="nav-link hidden" data-tab="invoices" id="tabInvoicesBtn"><svg class="icon"><use href="#ic-file"/></svg>Invoices<span class="nav-badge hidden" id="navInvBadge"></span></button>
       <div class="nav-section-label">Marketing</div>
       <button type="button" class="nav-link nav-hub hidden" data-hub-id="offers" id="navHub_offers"><svg class="icon"><use href="#ic-tag"/></svg>Offers<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="tacoday" data-hub="offers" data-tab-label="Taco Day" id="tabTacodayBtn"><svg class="icon"><use href="#ic-tag"/></svg>Taco Day</button>
       <button class="nav-link nav-member hidden" data-tab="promotions" data-hub="offers" data-tab-label="Promo codes" id="tabPromotionsBtn"><svg class="icon"><use href="#ic-tag"/></svg>Promo codes</button>
       <button class="nav-link nav-member hidden" data-tab="offers" data-hub="offers" data-tab-label="Member offers" id="tabOffersBtn"><svg class="icon"><use href="#ic-mail"/></svg>Member offers</button>
       <button class="nav-link nav-member hidden" data-tab="referrals" data-hub="offers" data-tab-label="Refer a friend" id="tabReferralsBtn"><svg class="icon"><use href="#ic-heart"/></svg>Refer a friend</button>
@@ -7581,6 +7582,58 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         </div>
       </div>
       <p class="hint" id="wvNote" style="margin-top:12px"></p>
+    </div>
+  </div>
+
+  <div class="tab-panel hidden" id="panelTacoday">
+    <style>
+      #panelTacoday .td-card{ max-width:760px; }
+      #panelTacoday .td-switch{ display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:14px; border:1px solid var(--ds-border, #e6ddd0); background:var(--ds-surface, #fff); margin-bottom:16px; }
+      #panelTacoday .td-switch b{ font-size:17px; } #panelTacoday .td-switch span{ font-size:14px; color:var(--ds-text-2, #5d5246); }
+      #panelTacoday .td-switch input{ width:22px; height:22px; flex:none; }
+      #panelTacoday .td-grid{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+      #panelTacoday .td-grid label{ display:flex; flex-direction:column; gap:6px; font-weight:600; font-size:14px; margin:0; }
+      #panelTacoday .td-money{ display:flex; align-items:center; gap:6px; } #panelTacoday .td-money input{ width:110px; }
+      #panelTacoday .td-rule{ margin:16px 0 8px; padding:12px 16px; border-radius:12px; background:#fff4d6; color:#5a3e00; font-size:15px; }
+      #panelTacoday .td-next{ display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 16px; }
+      #panelTacoday .td-next span{ padding:6px 12px; border-radius:999px; background:var(--ds-subtle, #f1ebe2); font-size:14px; font-weight:600; }
+      #panelTacoday .td-next span.skip{ text-decoration:line-through; opacity:.6; }
+      #panelTacoday .td-skip{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+      #panelTacoday .td-skiplist{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+      #panelTacoday .td-skiplist button{ display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; border:1px solid var(--ds-border, #e6ddd0); background:var(--ds-surface, #fff); font:inherit; font-size:14px; cursor:pointer; min-height:36px; }
+      #panelTacoday .td-by{ font-size:13px; color:var(--ds-text-3, #6f6457); align-self:center; }
+      @media (max-width: 700px){ #panelTacoday .td-grid{ grid-template-columns:1fr; } }
+    </style>
+    <div class="page-head">
+      <h2>Taco Day</h2>
+      <p class="hint">Every taco order drops to the deal price on this day, on the website, QR page and kiosk, and at checkout. Goes by the pickup day. Turning it off takes effect within a minute.</p>
+    </div>
+    <div class="card td-card">
+      <div id="tdMsg"></div>
+      <label class="td-switch" for="tdOn"><input type="checkbox" id="tdOn"><span><b>Taco Day is on</b><br><span id="tdOnSub">Untick to pause it. Nothing else changes.</span></span></label>
+      <div class="td-grid">
+        <label for="tdWeek">Which week
+          <select id="tdWeek">
+            <option value="1">1st of the month</option><option value="2">2nd of the month</option><option value="3">3rd of the month</option><option value="4">4th of the month</option><option value="5">Last of the month</option><option value="0">Every week</option>
+          </select>
+        </label>
+        <label for="tdDay">Day
+          <select id="tdDay">
+            <option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option>
+          </select>
+        </label>
+        <label for="tdPrice">Deal price per taco order
+          <span class="td-money">$<input type="number" id="tdPrice" min="0.01" max="99.99" step="0.01" inputmode="decimal"></span>
+        </label>
+      </div>
+      <div class="td-rule" id="tdRule"></div>
+      <h3 style="margin:8px 0 4px;font-size:15px">Next Taco Days</h3>
+      <div class="td-next" id="tdNext"></div>
+      <h3 style="margin:12px 0 4px;font-size:15px">Skip a date</h3>
+      <p class="hint" style="margin:0 0 8px">For a holiday, an event day or a day the truck is closed. The deal doesn't run that day.</p>
+      <div class="td-skip"><input type="date" id="tdSkipDate" aria-label="Date to skip"><button type="button" class="btn-secondary btn-small" id="tdSkipAdd">Skip this date</button></div>
+      <div class="td-skiplist" id="tdSkips"></div>
+      <div class="ad-actions" style="margin-top:18px"><button type="button" class="btn-primary" id="tdSave">Save Taco Day</button><span class="td-by" id="tdBy"></span></div>
     </div>
   </div>
 
@@ -24646,6 +24699,78 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       try { if (localStorage.getItem('rlNoCountChoice') !== 'count') localStorage.setItem('rlNoCount', '1'); } catch (x) {}
       if (e.role === 'manager' || e.role === 'admin') start();
     } else if (++tries > 600) clearInterval(t);
+  }, 500);
+})();
+</script>
+<script id="tacoday-js">/* Taco Day (taco-day.sql): Marketing -> Offers -> Taco Day, managers. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  if (!$('panelTacoday') || typeof sb === 'undefined') return;
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], ORD = ['', '1st', '2nd', '3rd', '4th', 'last'];
+  var skips = [], loaded = false, started = false;
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function msg(t, k){ if (typeof showMsg === 'function') showMsg('tdMsg', t, k || 'ok'); else $('tdMsg').textContent = t; }
+  function nice(iso){ var p = iso.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }); }
+  // the same rule as deals.js and the checkout servers
+  function isDay(y, m, d, c){
+    var w = new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay(), iso = y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+    if (!c.enabled || w !== c.weekday || c.skip.indexOf(iso) >= 0) return false;
+    if (c.week === 0) return true;
+    if (c.week >= 1 && c.week <= 4) return Math.floor((d - 1) / 7) + 1 === c.week;
+    return d + 7 > new Date(y, m, 0).getDate();
+  }
+  function cfg(){ return { enabled: $('tdOn').checked, week: Number($('tdWeek').value), weekday: Number($('tdDay').value), price: Number($('tdPrice').value), skip: skips.slice() }; }
+  function preview(){
+    var c = cfg(), rule = c.week === 0 ? 'every ' + DAYS[c.weekday] : 'the ' + ORD[c.week] + ' ' + DAYS[c.weekday] + ' of every month';
+    $('tdOnSub').textContent = c.enabled ? 'Untick to pause it. Nothing else changes.' : 'Paused: tacos are their regular price every day.';
+    $('tdRule').innerHTML = c.enabled ? 'Taco orders are <b>$' + (c.price > 0 ? c.price.toFixed(2) : '–') + '</b> on <b>' + esc(rule) + '</b>, by pickup day.' : '<b>Taco Day is paused.</b> No taco deal on any day until you turn it back on.';
+    var out = [], all = Object.assign({}, c, { skip: [] }), t = new Date();
+    for (var i = 0; i < 420 && out.length < 6; i++) {
+      var dt = new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate() + i, 12)), y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate();
+      if (isDay(y, m, d, all)) { var iso = y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2); out.push('<span' + (skips.indexOf(iso) >= 0 ? ' class="skip" title="Skipped"' : '') + '>' + esc(nice(iso)) + '</span>'); }
+    }
+    $('tdNext').innerHTML = c.enabled ? (out.join('') || '<span>None in the next year</span>') : '<span>None while paused</span>';
+    $('tdSkips').innerHTML = skips.map(function(s){ return '<button type="button" data-unskip="' + esc(s) + '" aria-label="Stop skipping ' + esc(nice(s)) + '">' + esc(nice(s)) + ' <b aria-hidden="true">×</b></button>'; }).join('');
+  }
+  function fill(d){
+    $('tdOn').checked = !!d.enabled; $('tdWeek').value = String(d.week); $('tdDay').value = String(d.weekday); $('tdPrice').value = Number(d.price).toFixed(2);
+    skips = (d.skip || []).slice();
+    $('tdBy').textContent = d.updated_by ? 'Last changed by ' + d.updated_by + ', ' + new Date(d.updated_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+    preview();
+  }
+  function load(){
+    sb.rpc('taco_day_get').then(function(r){
+      if (r.error) { msg(/does not exist|schema cache|could not find/i.test(r.error.message) ? 'Run taco-day.sql in Supabase → SQL Editor first.' : r.error.message, 'error'); return; }
+      loaded = true; fill(r.data);
+    });
+  }
+  function save(extra){
+    var c = cfg(); if (!(c.price > 0 && c.price < 100)) { msg('Enter a deal price between $0.01 and $99.99.', 'error'); return; }
+    $('tdSave').disabled = true;
+    sb.rpc('taco_day_save', { p: c }).then(function(r){
+      $('tdSave').disabled = false;
+      if (r.error) { msg(r.error.message, 'error'); return; }
+      fill(r.data); msg(extra || (r.data.enabled ? 'Saved. The website, QR page and kiosk pick it up within a minute.' : 'Saved. Taco Day is paused.'), 'ok');
+    }, function(){ $('tdSave').disabled = false; msg('Couldn’t reach the server. Try again.', 'error'); });
+  }
+  function start(){
+    if (started) return; started = true;
+    $('tabTacodayBtn').classList.remove('hidden');
+    ['tdWeek', 'tdDay', 'tdPrice'].forEach(function(id){ $(id).addEventListener('input', preview); $(id).addEventListener('change', preview); });
+    $('tdOn').addEventListener('change', function(){ preview(); save(); });   // the switch saves right away
+    $('tdSave').addEventListener('click', function(){ save(); });
+    $('tdSkipAdd').addEventListener('click', function(){
+      var v = $('tdSkipDate').value; if (!v) { $('tdSkipDate').focus(); return; }
+      if (skips.indexOf(v) < 0) skips.push(v); skips.sort(); $('tdSkipDate').value = ''; preview(); save('Saved. ' + nice(v) + ' is skipped.');
+    });
+    $('tdSkips').addEventListener('click', function(e){ var b = e.target.closest('[data-unskip]'); if (!b) return; var v = b.getAttribute('data-unskip'); skips = skips.filter(function(s){ return s !== v; }); preview(); save('Saved. ' + nice(v) + ' is back on.'); });
+    var panel = $('panelTacoday');
+    new MutationObserver(function(){ if (!panel.classList.contains('hidden') && !loaded) load(); }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+  }
+  var tries = 0, t = setInterval(function(){
+    var e = window.currentEmployee || (typeof currentEmployee !== 'undefined' ? currentEmployee : null);
+    if (e && e.role) { clearInterval(t); if (e.role === 'manager' || e.role === 'admin') start(); }
+    else if (++tries > 600) clearInterval(t);
   }, 500);
 })();
 </script>
