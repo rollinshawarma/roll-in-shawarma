@@ -1543,6 +1543,8 @@ body.onloc-now .drive-up-only{ display:none !important; }
   .foot-powered b{ font-weight:800; letter-spacing:.02em; }
   .co-ready{ border:1px solid #cfe3f7; background:#f2f8fe; color:#1d1d1f; border-radius:12px; padding:10px 12px; margin:8px 0 12px; font-size:14px; line-height:1.4; }
   .co-ready b{ font-size:15px; }
+.fb-modal .fb-google-row{ margin-top:18px; padding-top:14px; border-top:1px solid rgba(0,0,0,.08); }
+.fb-modal .fb-google-row .fb-small{ margin-top:0; }
 </style>
 <script type="application/ld+json">
 {
@@ -7001,12 +7003,12 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
         var good = r >= 4, name = d && d.first ? ', ' + escHtml(d.first) : '';
         box.innerHTML = '<button type="button" class="fb-x" aria-label="Close">×</button>' +
           '<h3>' + (good ? 'Thank you' + name + '!' : 'Sorry it wasn’t great' + name + '.') + '</h3>' + stars(r) +
-          (good && d && d.review_url
-            ? '<p>Would you say it on Google too? It’s the biggest help a small truck can get.</p><a class="btn btn-dark fb-google" href="' + escHtml(d.review_url) + '" target="_blank" rel="noopener">Leave a Google review</a>' +
-              '<p class="fb-small">Anything else to tell us?</p>'
-            : '<p>' + (good ? 'Anything to tell us?' : 'What went wrong? This goes straight to the owner, not online.') + '</p>') +
-          '<textarea class="fb-text" rows="3" maxlength="1000" placeholder="' + (good ? 'Optional' : 'The order, the wait, the taste…') + '"></textarea>' +
+          // Same choices for every rating (Google doesn't allow asking only happy guests for reviews):
+          // a note to the owner, and the Google review link.
+          '<p>' + (good ? 'Anything to tell us?' : 'What went wrong? This goes straight to the owner, and we’ll make it right.') + '</p>' +          '<textarea class="fb-text" rows="3" maxlength="1000" placeholder="' + (good ? 'Optional' : 'The order, the wait, the taste…') + '"></textarea>' +
           '<button type="button" class="btn ' + (good ? 'btn-outline' : 'btn-dark') + ' fb-send">' + (good ? 'Send' : 'Send to the owner') + '</button>';
+        if (d && d.review_url) box.insertAdjacentHTML('beforeend', '<div class="fb-google-row"><p class="fb-small">' + (good ? 'Would you say it on Google too? It’s the biggest help a small truck can get.' : 'You can also review us on Google.') + '</p>' +
+          '<a class="btn ' + (good ? 'btn-dark' : 'btn-outline') + ' fb-google" href="' + escHtml(d.review_url) + '" target="_blank" rel="noopener">Leave a Google review</a></div>');
         box.querySelector('.fb-x').onclick = close;
         box.querySelectorAll('[data-fb-r]').forEach(function(b){ b.onclick = function(){ var n = Number(b.getAttribute('data-fb-r')); send(n).then(function(d2){ show(n, d2 && d2.ok ? d2 : d); }); }; });
         box.querySelector('.fb-send').onclick = function(){
