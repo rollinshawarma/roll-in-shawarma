@@ -7,6 +7,8 @@
  *    month, truck time America/New_York). The rule comes from
  *    taco_deal_config() (taco-day.sql); the checkout servers read the same
  *    rule, so what the page shows is what gets charged.
+ *  - Day deals (day-deals.sql): Frankie Friday, Taco Trio... bundles for
+ *    everyone, only on their day (Offers -> Day offers). Same config call.
  *  - A small step-by-step picker for the deals (website + QR page;
  *    the kiosk keeps its own big-screen picker but uses this list).
  *
@@ -59,12 +61,33 @@
     }
   };
   var ORDER = ['Treat Yourself', 'Flavor Fiesta', 'Family Deal', 'Dinner Party Deal'];
+  // Day deals (day-deals.sql): for everyone, only on their day (Offers -> Day offers).
+  // Menu category "Day Deals"; same picker and $0 picks as the member deals.
+  SPECS['Frankie Friday'] = {
+    blurb: '2 Frankie Rolls, your choice',
+    fixed: [],
+    steps: [ { label: 'Choose 2 Frankie Rolls', count: 2, options: FRANKIES } ]
+  };
+  SPECS['Taco Trio'] = {
+    blurb: 'A taco order (3 tacos), fries and a soda',
+    fixed: ['Fries'],
+    steps: [
+      { label: 'Choose 1 taco order', count: 1, options: TACOS },
+      { label: 'Choose 1 soda', count: 1, options: SODAS }
+    ]
+  };
+  var DAY_ORDER = ['Taco Trio', 'Frankie Friday'];
 
   // ---- Taco Day rule (taco-day.sql). Until the server answers we use the last rule
   // this device saw, else the default (2nd Tuesday, $6.99). Pages wait for `ready`
   // (at most ~2.5 s) before pricing the menu.
-  var CFG = { enabled: true, week: 2, weekday: 2, price: 6.99, skip: [] };
-  try { var cached = JSON.parse(localStorage.getItem('rlTacoCfg') || 'null'); if (cached && typeof cached.weekday === 'number') CFG = cached; } catch (e) {}
+  var DEFAULT_DEALS = [
+    { name: 'Frankie Friday', enabled: true, follow_taco: false, week: 1, weekday: 5, skip: [], price: 14.99 },
+    { name: 'Taco Trio', enabled: true, follow_taco: true, week: 2, weekday: 2, skip: [], price: 12.99 }
+  ];
+  function normDeal(d){ return { name: String(d.name), enabled: !!d.enabled, follow_taco: !!d.follow_taco, week: Number(d.week), weekday: Number(d.weekday), skip: d.skip || [], price: d.price == null ? null : Number(d.price) }; }
+  var CFG = { enabled: true, week: 2, weekday: 2, price: 6.99, skip: [], deals: DEFAULT_DEALS };
+  try { var cached = JSON.parse(localStorage.getItem('rlTacoCfg') || 'null'); if (cached && typeof cached.weekday === 'number') { CFG = cached; if (!CFG.deals) CFG.deals = DEFAULT_DEALS; } } catch (e) {}
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   var ORD = ['', '1st', '2nd', '3rd', '4th', 'last'];
   var ready = new Promise(function(res){
@@ -73,7 +96,7 @@
       fetch('https://njcmcaoyzujijiyfardx.supabase.co/rest/v1/rpc/taco_deal_config', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: 'sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_', Authorization: 'Bearer sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_' }, body: '{}' })
         .then(function(r){ return r.ok ? r.json() : null; })
         .then(function(c){
-          if (c && typeof c.weekday === 'number') { CFG = { enabled: !!c.enabled, week: Number(c.week), weekday: Number(c.weekday), price: Number(c.price), skip: c.skip || [] }; if (window.RollinDeals) window.RollinDeals.tacoPrice = CFG.price; try { localStorage.setItem('rlTacoCfg', JSON.stringify(CFG)); } catch (e) {} }
+          if (c && typeof c.weekday === 'number') { CFG = { enabled: !!c.enabled, week: Number(c.week), weekday: Number(c.weekday), price: Number(c.price), skip: c.skip || [], deals: (c.deals || []).map(normDeal) }; if (window.RollinDeals) window.RollinDeals.tacoPrice = CFG.price; try { localStorage.setItem('rlTacoCfg', JSON.stringify(CFG)); } catch (e) {} }
         }, function(){})
         .then(function(){ if (!done) { done = true; clearTimeout(t); res(CFG); } });
     } catch (e) { done = true; clearTimeout(t); res(CFG); }
@@ -108,7 +131,36 @@
     return null;
   }
   // "2nd Tuesday of every month" / "every Tuesday" / "last Tuesday of every month"
-  function tacoRule(){ return CFG.week === 0 ? 'every ' + DAYS[CFG.weekday] : 'the ' + ORD[CFG.week] + ' ' + DAYS[CFG.weekday] + ' of every month'; }
+  function ruleText(c){ return c.week === 0 ? 'every ' + DAYS[c.weekday] : 'the ' + ORD[c.week] + ' ' + DAYS[c.weekday] + ' of every month'; }
+  function tacoRule(){ return ruleText(CFG); }
+
+  // ---- Day deals: same rule shape as Taco Day, or "on Taco Day" ----
+  function dealCfg(name){ var l = CFG.deals || []; for (var i = 0; i < l.length; i++) if (l[i].name === name) return l[i]; return null; }
+  function isDealParts(p, name, cfg){
+    cfg = cfg || CFG;
+    var l = cfg.deals || [], d = null;
+    for (var i = 0; i < l.length; i++) if (l[i].name === name) d = l[i];
+    if (!d || !d.enabled || (d.skip || []).indexOf(iso(p)) >= 0) return false;
+    if (d.follow_taco) return isTacoParts(p, cfg);
+    return isTacoParts(p, { enabled: true, week: d.week, weekday: d.weekday, skip: [] });
+  }
+  function isoParts(isoDate){ var p = isoDate.split('-').map(Number); return { y: p[0], m: p[1], d: p[2], w: new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)).getUTCDay() }; }
+  // Names of the day deals on today (truck time), in display order.
+  function todayDeals(d){ var p = truckParts(d); return DAY_ORDER.filter(function(n){ return isDealParts(p, n); }); }
+  function isDayDealToday(name, d){ return isDealParts(truckParts(d), name); }
+  function nextDealDay(name, from){
+    var c = dealCfg(name); if (!c || !c.enabled) return null;
+    var p = truckParts(from), base = new Date(Date.UTC(p.y, p.m - 1, p.d, 12));
+    for (var i = 0; i < 400; i++) {
+      var dt = new Date(base.getTime() + i * 86400000), q = { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1, d: dt.getUTCDate(), w: dt.getUTCDay() };
+      if (isDealParts(q, name)) return dt;
+    }
+    return null;
+  }
+  // "on Taco Day" / "the 1st Friday of every month"
+  function dealRule(name){ var c = dealCfg(name); if (!c) return ''; return c.follow_taco ? 'on Taco Day (' + tacoRule() + ')' : ruleText(c); }
+  // A day deal with the price from the settings (the menu item carries the same price).
+  function dealPrice(name, fallback){ var c = dealCfg(name); return c && c.price != null ? c.price : fallback; }
   // Menu rows from get_public_menu: on a taco day every taco order drops to the
   // deal price. The regular price is kept for a strike-through.
   function applyTacoPricing(items){
@@ -305,12 +357,19 @@
   window.RollinDeals = {
     specs: SPECS,
     order: ORDER,
+    dayOrder: DAY_ORDER,
+    todayDeals: todayDeals,
+    isDayDealToday: isDayDealToday,
+    nextDealDay: nextDealDay,
+    dealRule: dealRule,
+    dealPrice: dealPrice,
+    isDealDate: function(name, isoDate, c){ return isDealParts(isoParts(isoDate), name, c); },
     tacoPrice: CFG.price,
     tacoDay: tacoDay,
     nextTacoDay: nextTacoDay,
     tacoRule: tacoRule,
     tacoConfig: function(){ return CFG; },
-    isTacoDate: function(isoDate, c){ var p = isoDate.split('-').map(Number), w = new Date(Date.UTC(p[0], p[1] - 1, p[2], 12)).getUTCDay(); return isTacoParts({ y: p[0], m: p[1], d: p[2], w: w }, c); },
+    isTacoDate: function(isoDate, c){ return isTacoParts(isoParts(isoDate), c); },
     ready: ready,
     applyTacoPricing: applyTacoPricing,
     shortName: shortName,
