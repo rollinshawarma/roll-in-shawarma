@@ -1574,7 +1574,7 @@ body.onloc-now .drive-up-only{ display:none !important; }
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
-<script src="deals.js?v=20261022"></script>
+<script src="deals.js?v=20261215"></script>
 <script src="ingredients.js?v=20261113b"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
 <!-- Meta Pixel -->
@@ -2183,7 +2183,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   <li><b>Redeeming.</b> Rewards are redeemed from your account and make one listed item free on a later order. Redeeming is final: points can&rsquo;t be returned or exchanged, and a reward can&rsquo;t be split, swapped for cash or combined with another reward on the same item.</li>
   <li><b>Canceled or refunded orders.</b> Points earned on an order that is canceled or refunded are removed from your account (partly refunded orders lose the matching share).</li>
   <li><b>No cash value.</b> Points and rewards have no cash value, can&rsquo;t be sold or transferred, and aren&rsquo;t property of the member.</li>
-  <li><b>Deals and offers.</b> Member deals, Taco Tuesday and the welcome free roll are subject to availability and may change. One welcome free roll per member: a Frankie Roll on the member&rsquo;s first order of $15 or more (before tax, not counting the free roll), online, at drive-up or at the kiosk. It can&rsquo;t be combined with WELCOME10.</li>
+  <li><b>Deals and offers.</b> Member deals, Taco Day and the welcome free roll are subject to availability and may change. One welcome free roll per member: a Frankie Roll on the member&rsquo;s first order of $15 or more (before tax, not counting the free roll), online, at drive-up or at the kiosk. It can&rsquo;t be combined with WELCOME10.</li>
   <li><b>Fair use.</b> We may suspend an account or remove points gained by mistake, fraud or misuse of the program.</li>
   <li><b>Changes.</b> We may change or end the program, point values or rewards at any time. Changes are posted on this website; continuing to use your account means you accept them.</li>
   <li><b>Your information.</b> We use your name, email and birthday only to run your account, send receipts and your birthday treat. We never sell your information. You can ask us to close your account at any time.</li>
@@ -4084,16 +4084,16 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       var reg = regs.length ? Math.min.apply(null, regs) : null;
       if (wsTacoDay) {
         return '<img class="tc-img" src="tacos.webp" alt="" loading="lazy" onerror="this.remove()">' +
-          '<div class="tc-body"><span class="tc-kicker">Today only<span class="tc-k2"> \u00b7 every Tuesday</span></span>' +
+          '<div class="tc-body"><span class="tc-kicker">Today only<span class="tc-k2"> \u00b7 ' + escHtml(window.RollinDeals && window.RollinDeals.tacoRule ? window.RollinDeals.tacoRule() : 'every Tuesday') + '</span></span>' +
           '<h3 class="tc-title">Taco ' + escHtml(wsTacoDay) + '</h3>' +
           '<p class="tc-deal">Every taco order ' + (reg ? '<s>' + wsMoney(reg) + '</s> ' : '') + '<b>' + wsMoney(price) + '</b></p>' +
           '<p class="tc-note">Already applied at checkout. No code needed.</p></div>' +
           '<button type="button" class="tc-go" data-taco-go>Order tacos <span aria-hidden="true">\u2192</span></button>';
       }
-      var w = '';
-      try { w = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long' }).format(new Date()); } catch (e) {}
-      var next = w === 'Monday' ? 'tomorrow' : 'Tuesday';
-      return '<span class="tc-t-ico" aria-hidden="true">\uD83C\uDF2E</span><span><b>Tacos are ' + wsMoney(price) + ' every Tuesday.</b> Next Taco Tuesday: ' + next + '.</span>';
+      var nx = window.RollinDeals && window.RollinDeals.nextTacoDay ? window.RollinDeals.nextTacoDay() : null;
+      if (!nx) return '';
+      var next = nx.toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+      return '<span class="tc-t-ico" aria-hidden="true">\uD83C\uDF2E</span><span><b>Tacos are ' + wsMoney(price) + ' on ' + escHtml(window.RollinDeals.tacoRule()) + '.</b> Next Taco Day: ' + escHtml(next) + '.</span>';
     }
     function renderMenu(items){
       wsSections = []; wsGroups = {}; wsComboAddons = {};
@@ -4791,7 +4791,8 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
     })();
     // get_public_menu includes sold-out items so they show greyed out;
     // falls back to the table if that function isn't deployed yet.
-    sbShared.rpc('get_public_menu').then(function(res){
+    // wait for the Taco Day rule (deals.js, at most ~2.5 s) so the menu shows the right taco price
+    Promise.all([sbShared.rpc('get_public_menu'), (window.RollinDeals && window.RollinDeals.ready)]).then(function(pr){ var res = pr[0];
       if (res.error || !Array.isArray(res.data) || !res.data.length) return sbShared.from('menu_items').select('*').order('display_order');
       return res;
     }).then(function(res){
@@ -6900,9 +6901,9 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
 
       var nudge;
       // Taco Tuesday only, by truck time (deals.js), same rule as the menu and checkout.
-      var tacoToday = window.RollinDeals && window.RollinDeals.tacoDay ? !!window.RollinDeals.tacoDay() : day === 2;
+      var tacoToday = window.RollinDeals && window.RollinDeals.tacoDay ? !!window.RollinDeals.tacoDay() : false;
       if (tacoToday) {
-        nudge = '\uD83C\uDF2E It\u2019s Taco Tuesday \u2014 any taco is just $6.99.';
+        nudge = '\uD83C\uDF2E It\u2019s Taco ' + window.RollinDeals.tacoDay() + ' \u2014 any taco is just $' + Number(window.RollinDeals.tacoPrice).toFixed(2) + '.';
       } else if (hour >= 11 && hour < 15) {
         nudge = '\uD83C\uDF7D\uFE0F Perfect timing for our Lunch Combo \u2014 $9.99 + tax, weekdays only.';
       } else if (hour >= 17 && hour < 21) {
@@ -8099,10 +8100,10 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       var api = window.rollinDealsApi, list = api ? api.list() : [];
       var day = api && api.tacoDay();
       var cards = [];
-      // Taco Tuesday shows only on Tuesdays.
+      // Taco Day shows only on the day the staff portal sets (Offers -> Taco Day).
       if (day) cards.push('<div class="rw-item is-auto"><img src="item-signature-chicken-tacos.jpg" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
-        '<div class="rw-item-body"><div class="rw-item-title">Taco Tuesday</div>' +
-        '<div class="rw-item-sub">Every taco order is $6.99 on Tuesdays. Applied automatically.</div>' +
+        '<div class="rw-item-body"><div class="rw-item-title">Taco ' + day + '</div>' +
+        '<div class="rw-item-sub">Every taco order is $' + Number(window.RollinDeals ? window.RollinDeals.tacoPrice : 6.99).toFixed(2) + ' today (' + (window.RollinDeals && window.RollinDeals.tacoRule ? window.RollinDeals.tacoRule() : 'every Tuesday') + '). Applied automatically.</div>' +
         (day ? '<div class="rw-ready">&#10003; On today</div>' : '') + '</div>' +
         '<button type="button" class="rw-go" disabled>Auto</button></div>');
       list.forEach(function(d){
