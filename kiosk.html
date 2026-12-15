@@ -14,7 +14,7 @@
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
-<script src="deals.js?v=20261022"></script>
+<script src="deals.js?v=20261215"></script>
 <script src="ingredients.js?v=20261113b"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js" integrity="sha384-0RsG1yo/crf/1Qc14sho26SXXOTngNCjgJw7fuvXBt9W/OChF/Ijx+aUuBDqQwEk" crossorigin="anonymous"></script>
 <style>
@@ -940,6 +940,7 @@
     background:repeating-linear-gradient(-45deg, rgba(27,26,31,.03) 0 12px, transparent 12px 24px); }
   #secretNote.is-locked{ border-color:rgba(255,255,255,.2); }
 </style>
+<script src="brand.js" defer></script>
 </head>
 <body>
 
@@ -1405,7 +1406,7 @@
       // Event menu (events-pack.sql): items not on today's event menu show as
       // unavailable, same list the website and order page follow.
       var kAvail = sbShared.from('menu_item_availability').select('menu_item_id,is_available').then(function(r){ return r && !r.error ? r.data : null; }, function(){ return null; });
-      Promise.all([sbShared.from('menu_items').select('*').order('display_order'), kAvail]).then(function(pair){
+      Promise.all([sbShared.from('menu_items').select('*').order('display_order'), kAvail, (window.RollinDeals && window.RollinDeals.ready)]).then(function(pair){
         var res = pair[0], off = {};
         (pair[1] || []).forEach(function(a){ if (a && a.is_available === false) off[a.menu_item_id] = true; });
         if (res && !res.error && Array.isArray(res.data)) res.data.forEach(function(it){ if (off[it.id]) it.is_available = false; });
