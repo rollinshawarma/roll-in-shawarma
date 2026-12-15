@@ -14,7 +14,7 @@
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
-<script src="deals.js?v=20261215"></script>
+<script src="deals.js?v=20261215b"></script>
 <script src="ingredients.js?v=20261113b"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.4.4/build/qrcode.min.js" integrity="sha384-0RsG1yo/crf/1Qc14sho26SXXOTngNCjgJw7fuvXBt9W/OChF/Ijx+aUuBDqQwEk" crossorigin="anonymous"></script>
 <style>
@@ -1280,7 +1280,7 @@
     function itemPhotoHtml(item){
       var src = item.image_url || ('item-' + slugify(item.name) + '.jpg');
       // White Sauce: the sauce-cup picture until item-white-sauce.jpg is uploaded
-      var fb = item.name === 'White Sauce' ? 'ing-white-sauce.svg' : '';
+      var fb = item.name === 'White Sauce' ? 'ing-white-sauce.svg' : item.name === 'Frankie Friday' ? 'tikka-wrap.webp' : item.name === 'Taco Trio' ? 'tacos.webp' : '';
       return '<img class="item-tile-photo" src="' + escHtml(src) + '" alt="" loading="lazy"' + (fb ? ' data-fb="' + fb + '"' : '') + ' onerror="if(this.dataset.fb&&this.getAttribute(\'src\')!==this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\');}else{this.remove();}">';
     }
 
@@ -1401,7 +1401,7 @@
         if (t && Array.isArray(t.new_ids)) t.new_ids.forEach(function(id){ ids[id] = 1; });
         var changed = Object.keys(ids).sort().join() !== Object.keys(kioskNewIds).sort().join();
         kioskNewIds = ids;
-        if (changed && expandedCategory && expandedCategory !== '__deals' && typeof renderCategoryContent === 'function') renderCategoryContent(expandedCategory);
+        if (changed && expandedCategory && expandedCategory !== '__deals' && expandedCategory !== '__today' && typeof renderCategoryContent === 'function') renderCategoryContent(expandedCategory);
       }, function(){}); } catch (e) {}
       // Event menu (events-pack.sql): items not on today's event menu show as
       // unavailable, same list the website and order page follow.
@@ -1420,6 +1420,7 @@
         itemsById = {};
         comboAddonsByName = {};
         dealsByName = {};
+        dayDealsByName = {};
         dealSelectionsByName = {};
         categoryOrder = [];
         var byCategory = {};
@@ -1446,8 +1447,9 @@
           itemsById[item.id] = item;
           if (item.category === 'Combo Add-ons') comboAddonsByName[item.name] = item;
           if (item.category === 'Deals') dealsByName[item.name] = item;
+          if (item.category === 'Day Deals') dayDealsByName[item.name] = item;
           if (item.category === 'Deal Selections') dealSelectionsByName[item.name] = item;
-          if (item.category === 'Catering' || item.category === 'Combo Add-ons' || item.category === 'Deals' || item.category === 'Deal Selections') return;
+          if (item.category === 'Catering' || item.category === 'Combo Add-ons' || item.category === 'Deals' || item.category === 'Day Deals' || item.category === 'Deal Selections') return;
           if (!byCategory[item.category]) {
             byCategory[item.category] = [];
             categoryOrder.push(item.category);
@@ -1645,6 +1647,65 @@
       document.getElementById('orderScreen').classList.add('hidden');
       document.getElementById('memberDealsScreen').classList.remove('hidden');
     }
+
+    // ---------------- Today only: day deals (day-deals.sql) ----------------
+    // Frankie Friday, Taco Trio...: for everyone (no check-in), only on their day.
+    var dayDealsByName = {};
+    function todayList(){
+      if (!window.RollinDeals || !window.RollinDeals.todayDeals) return [];
+      return window.RollinDeals.todayDeals().map(function(n){ return dayDealsByName[n]; })
+        .filter(function(d){ return d && d.is_available !== false && DEAL_SPECS[d.name]; });
+    }
+    function paintTodayRail(){
+      var rail = document.getElementById('categoryRail'), list = document.getElementById('categoryList');
+      var rb = rail.querySelector('[data-cat="__today"]'), blk = list.querySelector('.category-block[data-cat="__today"]');
+      var deals = todayList();
+      if (!deals.length) {
+        if (rb) rb.remove(); if (blk) blk.remove();
+        if (expandedCategory === '__today') { expandedCategory = null; if (categoryOrder[0]) toggleCategory(categoryOrder[0]); }
+        return;
+      }
+      if (!rb) {
+        rb = document.createElement('button'); rb.type = 'button'; rb.className = 'category-row deals-row today-row'; rb.setAttribute('data-cat', '__today');
+        rb.addEventListener('click', function(){ toggleCategory('__today'); });
+        rail.insertBefore(rb, rail.firstChild);
+      }
+      rb.innerHTML = '<span class="cr-img">' + itemPhotoHtml(deals[0]).replace('item-tile-photo', 'dr-photo') + '</span>' +
+        '<span class="cr-name">Today only</span><span class="taco-tag dr-tag">' + escHtml(deals.map(function(d){ return d.name; }).join(' \u00b7 ')) + '</span>';
+      rb.classList.toggle('active', expandedCategory === '__today');
+      if (!blk) {
+        blk = document.createElement('div'); blk.className = 'category-block'; blk.setAttribute('data-cat', '__today');
+        blk.innerHTML = '<div class="category-expanded md-panel" data-cat="__today"></div>';
+        list.insertBefore(blk, list.firstChild);
+      }
+      if (expandedCategory === '__today') { blk.classList.add('expanded'); renderTodayPanel(); }
+    }
+    function renderTodayPanel(){
+      var el = document.querySelector('.category-expanded[data-cat="__today"]');
+      if (!el) return;
+      var inCart = {};
+      cart.forEach(function(c){ var d = dayDealsByName[c.name]; if (d && d.id === c.menu_item_id) inCart[c.name] = (inCart[c.name] || 0) + c.quantity; });
+      el.innerHTML = '<div class="md-head"><div class="md-head-text"><h3 class="cat-title">Today only</h3>' +
+          '<p class="md-sub">For everyone today. Pick a deal, then choose what goes in it.</p></div></div>' +
+        '<section class="md-group"><div class="md-grid">' + todayList().map(function(d){
+          var spec = DEAL_SPECS[d.name], n = inCart[d.name] || 0;
+          return '<article class="md-card' + (n ? ' in-order' : '') + '">' +
+            '<div class="md-photo-wrap">' + itemPhotoHtml(d).replace('item-tile-photo', 'md-photo') + (n ? '<span class="md-in">\u2713 ' + n + ' in your order</span>' : '') + '</div>' +
+            '<div class="md-body">' +
+              '<div class="md-top"><h5 class="md-name">' + escHtml(d.name) + '</h5><span class="md-serves">' + escHtml(window.RollinDeals.dealRule(d.name)) + '</span></div>' +
+              (spec.blurb ? '<p class="md-blurb">' + escHtml(spec.blurb) + '</p>' : '') +
+              dealIncludesHtml(spec) +
+              '<div class="md-foot"><span class="md-price">$' + Number(d.price).toFixed(2) + '</span>' +
+                '<button type="button" class="add-to-cart-btn deal-card-btn today-deal-btn" data-today-id="' + d.id + '">' + (n ? 'Add another' : 'Choose items') + '</button></div>' +
+            '</div></article>';
+        }).join('') + '</div></section>';
+    }
+    document.getElementById('categoryList').addEventListener('click', function(e){
+      var t = e.target.closest('[data-today-id]');
+      if (!t) return;
+      var deal = itemsById[t.getAttribute('data-today-id')];
+      if (deal) openDealPicker(deal);
+    });
 
     // ---------------- Member deals category ----------------
     var dealsAvailable = false, dealsWanted = false;
@@ -1955,6 +2016,11 @@
       });
       // Keep the open category across menu refreshes; start on the first.
       if (expandedCategory === '__deals') dealsWanted = true;
+      // Day deals (Today only) sit first on the rail; on a deal day the kiosk opens on them.
+      var startToday = expandedCategory === '__today' || !expandedCategory;
+      if (expandedCategory === '__today') expandedCategory = null;
+      paintTodayRail();
+      if (startToday && todayList().length) { expandedCategory = null; toggleCategory('__today'); return; }
       var keep = expandedCategory && categoryOrder.indexOf(expandedCategory) !== -1 ? expandedCategory : categoryOrder[0];
       expandedCategory = null;
       if (keep) toggleCategory(keep);
@@ -1979,7 +2045,7 @@
       expandedCategory = cat;
       var block = document.querySelector('.category-block[data-cat="' + cssEscape(cat) + '"]');
       if (block) block.classList.add('expanded');
-      if (cat === '__deals') renderDealsPanel(); else renderCategoryContent(cat);
+      if (cat === '__deals') renderDealsPanel(); else if (cat === '__today') renderTodayPanel(); else renderCategoryContent(cat);
       var wrap = document.querySelector('.menu-wrap'); if (wrap) wrap.scrollTop = 0;
     }
 
@@ -2604,6 +2670,7 @@
       if (window.__kLastCount != null && n > window.__kLastCount) { panel.classList.remove('bump'); void panel.offsetWidth; panel.classList.add('bump'); }
       window.__kLastCount = n;
       if (expandedCategory === '__deals') renderDealsPanel();
+      if (expandedCategory === '__today') renderTodayPanel();
     }
 
     // ---- Screen navigation ----
