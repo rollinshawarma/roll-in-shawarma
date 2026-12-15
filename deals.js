@@ -66,7 +66,11 @@
   SPECS['Frankie Friday'] = {
     blurb: '2 Frankie Rolls, your choice',
     fixed: [],
-    steps: [ { label: 'Choose 2 Frankie Rolls', count: 2, options: FRANKIES } ]
+    steps: [ { label: 'Choose 2 Frankie Rolls', count: 2, options: FRANKIES } ],
+    // what the same food costs on its own today (for "Save $x"), and the parts in words
+    value: [ { cat: 'Frankie Rolls', n: 2 } ],
+    parts: ['2 Frankie Rolls', 'Any flavors you like'],
+    cta: 'Build my Frankie Friday'
   };
   SPECS['Taco Trio'] = {
     blurb: 'A taco order (3 tacos), fries and a soda',
@@ -74,7 +78,10 @@
     steps: [
       { label: 'Choose 1 taco order', count: 1, options: TACOS },
       { label: 'Choose 1 soda', count: 1, options: SODAS }
-    ]
+    ],
+    value: [ { cat: 'Tacos', n: 1 }, { cat: 'Sides', name: 'Fries', n: 1 }, { cat: 'Drinks', name: 'Soda', n: 1 } ],
+    parts: ['3 tacos, your flavor', 'Fries', 'A soda'],
+    cta: 'Build my Taco Trio'
   };
   var DAY_ORDER = ['Taco Trio', 'Frankie Friday'];
 
