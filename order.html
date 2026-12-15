@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js" integrity="sha384-Rj26LVGvoeRVR6+mwQmFfcR3QOBEwT+ZmuCWpuiqeTzJpCs0ER4ITAWGb4Hiy3Ok" crossorigin="anonymous"></script>
-<script src="deals.js?v=20261215"></script>
+<script src="deals.js?v=20261215b"></script>
 <script src="ingredients.js?v=20261113b"></script>
 <script src="spot-picker.js"></script>
 <style>
@@ -1373,7 +1373,7 @@
     var PROMO_URL = 'https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/validate-promo-code';
     var ANON_KEY = 'sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_';
     var TAX_RATE = 0.0675;
-    var HIDDEN_CATEGORIES = { 'Catering': 1, 'Combo Add-ons': 1, 'Deals': 1, 'Deal Selections': 1 };
+    var HIDDEN_CATEGORIES = { 'Catering': 1, 'Combo Add-ons': 1, 'Deals': 1, 'Day Deals': 1, 'Deal Selections': 1 };
 
     // ---------- Next Door delivery (order.html?door=CODE) ----------
     // Same page as the drive-up link, but only the building's short menu
@@ -1718,7 +1718,7 @@
     if (DOOR_CODE) setInterval(function(){ if (doorProg) loadDoor().then(function(ok){ loadKitchenPulse(); if (ok && isComm() && !qrBaseRows) loadMenu(); }); }, 60000);   // cutoffs pass, runs fill up
     // A dish without its own photo yet: use this instead of its section's photo
     // (otherwise White Sauce would show the Sides photo, which is samosas).
-    var ITEM_FALLBACK_PHOTOS = { 'White Sauce': 'ing-white-sauce.svg' };
+    var ITEM_FALLBACK_PHOTOS = { 'White Sauce': 'ing-white-sauce.svg', 'Frankie Friday': 'item-signature-chicken-frankie.jpg', 'Taco Trio': 'item-signature-chicken-tacos.jpg' };
     var CATEGORY_IMAGES = {
       'Secret Menu': 'secret-menu.svg',
       'Shawarma': 'item-chicken-shawarma.jpg', 'Frankie Rolls': 'item-signature-chicken-frankie.jpg',
@@ -1919,7 +1919,7 @@
       tacoDay = window.RollinDeals && !DOOR_CODE ? window.RollinDeals.applyTacoPricing(rows) : null;
       dealsByName = {}; dealPicksByName = {};
       rows.forEach(function(it){
-        if (it.category === 'Deals') dealsByName[it.name] = it;
+        if (it.category === 'Deals' || it.category === 'Day Deals') dealsByName[it.name] = it;
         if (it.category === 'Deal Selections') dealPicksByName[it.name] = it;
       });
       var byCat = {};
@@ -1972,7 +1972,7 @@
         (tacoDay ? '<div class="taco-banner">\uD83C\uDF2E Taco ' + tacoDay + ': every taco order is ' + money(window.RollinDeals.tacoPrice) + ' today<small>Already applied to the menu. No code needed.</small></div>' : '') +
         reorderHtml() + '</div>' + popularHtml();
 
-      var dealHtml = memberDealsHtml();
+      var dealHtml = todayDealsHtml() + memberDealsHtml();
       var html = indexHtml + dealHtml +
         sections.map(function(s, i){
         return '<section class="section' + (s.cat === 'Secret Menu' ? ' sec-secret' : '') + '" id="sec-' + i + '" aria-labelledby="sec-' + i + '-t">' +
@@ -2079,7 +2079,7 @@
     });
     function saveReorder(){
       try {
-        var lines = cart.filter(function(c){ var it = itemsById[c.menu_item_id]; return it && !c.deal && !c.dealOf && it.category !== 'Combo Add-ons' && it.category !== 'Deal Selections' && it.category !== 'Deals'; })
+        var lines = cart.filter(function(c){ var it = itemsById[c.menu_item_id]; return it && !c.deal && !c.dealOf && it.category !== 'Combo Add-ons' && it.category !== 'Deal Selections' && it.category !== 'Deals' && it.category !== 'Day Deals'; })
           .map(function(c){ return { id: c.menu_item_id, qty: c.quantity, remove: c.remove || [], add: c.add || [], note: c.note || '', spice: c.spice || '', pick: c.pick || null }; });
         if (lines.length) localStorage.setItem(REORDER_KEY, JSON.stringify({ savedAt: Date.now(), lines: lines.slice(0, 20) }));
       } catch (e) {}
@@ -2218,6 +2218,29 @@
     function dealList(){
       if (!window.RollinDeals) return [];
       return window.RollinDeals.order.map(function(n){ return dealsByName[n]; }).filter(function(d){ return d && isAvailable(d); });
+    }
+    // Day deals (day-deals.sql): Frankie Friday, Taco Trio... for everyone, on their day only.
+    // Not on dedicated QR links (community events, Next Door), like Taco Day.
+    function todayDealList(){
+      if (!window.RollinDeals || !window.RollinDeals.todayDeals || DOOR_CODE) return [];
+      return window.RollinDeals.todayDeals().map(function(n){ return dealsByName[n]; })
+        .filter(function(d){ return d && d.category === 'Day Deals' && isAvailable(d) && window.RollinDeals.specs[d.name]; });
+    }
+    function todayDealsHtml(){
+      var deals = todayDealList();
+      if (!deals.length) return '';
+      return '<section class="section" id="sec-today" aria-labelledby="sec-today-t">' +
+        '<h2 class="section-title" id="sec-today-t">Today only</h2>' +
+        '<p class="section-desc">For everyone today. Pick what goes in it.</p>' +
+        '<div class="grid">' + deals.map(function(d){
+          var spec = window.RollinDeals.specs[d.name] || {};
+          return '<article class="tile deal-tile"><button type="button" class="tile-open" data-deal="' + escHtml(d.name) + '" aria-label="' + escHtml(d.name + ', ' + money(d.price)) + '">' +
+            '<span class="tile-photo">' + photoImg(d, 'Deals', d.name) + '</span>' +
+            '<span class="tile-body"><span class="tile-name">' + escHtml(d.name) + '</span>' +
+            '<span class="tile-sub">' + escHtml((spec.blurb || d.description || '') + ' \u00b7 ' + window.RollinDeals.dealRule(d.name)) + '</span>' +
+            '<span class="tile-price">' + money(d.price) + '</span></span></button>' +
+            '<div class="tile-actions-anchor"><button type="button" class="add-btn" data-deal="' + escHtml(d.name) + '" aria-label="Choose ' + escHtml(d.name) + '">+</button></div></article>';
+        }).join('') + '</div></section>';
     }
     function memberDealsHtml(){
       var deals = dealList();
@@ -2717,7 +2740,7 @@
       updateItemCta();
     }
     // Every dish gets a note for the kitchen.
-    function noteOk(item){ return item && ['Catering', 'Combo Add-ons', 'Deals', 'Deal Selections'].indexOf(item.category) === -1; }
+    function noteOk(item){ return item && ['Catering', 'Combo Add-ons', 'Deals', 'Day Deals', 'Deal Selections'].indexOf(item.category) === -1; }
     function itemUnitTotal(){
       var item = itemsById[sheet.itemId];
       var RI = window.RollinIngredients;
