@@ -3681,8 +3681,13 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         html = '<span class="ups-meal-tag">Goes great with</span>' +
           '<div class="ups-meal-head"><b>Goes great with your ' + escHtml(p.base.name) + '</b></div>' +
           '<span class="ups-meal-sub">' + (p.why === 'pin' ? 'Our pick to go with it.' : 'What people often add to it.') + '</span>' +
-          '<div class="ups-chips">' + p.items.map(function(it){
-            return '<button type="button" class="ups-chip" data-ups-add="' + escHtml(String(it.id)) + '">+ ' + escHtml(it.name + (it.variant_name ? ' (' + it.variant_name + ')' : '')) + ' \u00b7 $' + Number(it.price).toFixed(2) + '</button>';
+          // Photo cards (same photos as the menu tiles): picture, name, price and a + to add.
+          '<div class="ups-pics">' + p.items.map(function(it){
+            var nm = it.name + (it.variant_name ? ' (' + it.variant_name + ')' : '');
+            return '<button type="button" class="ups-pic" data-ups-add="' + escHtml(String(it.id)) + '" aria-label="Add ' + escHtml(nm) + ', $' + Number(it.price).toFixed(2) + '">' +
+              '<span class="ups-pic-img">' + wsPhoto(it, it.category, wsGrpName(it)) + '</span>' +
+              '<span class="ups-pic-name">' + escHtml(nm) + '</span>' +
+              '<span class="ups-pic-foot"><span class="ups-pic-price">$' + Number(it.price).toFixed(2) + '</span><span class="ups-pic-plus" aria-hidden="true">+</span></span></button>';
           }).join('') + '</div>';
       } else {
         var member = document.body.classList.contains('member-mode');
@@ -10263,10 +10268,24 @@ body.grp-open{ overflow:hidden; }
 /* outline buttons used here */
 .gg-ref .btn-outline, .grp-modal .btn-outline{ background:#fff; color:#2A1F16; border:1.5px solid #D9CFBF; border-radius:999px; }
 .gg-ref .btn-outline:hover, .grp-modal .btn-outline:hover{ border-color:#2A1F16; }
-/* "Goes great with" suggestion (no photo) */
+/* "Goes great with" suggestion: photo cards */
 .cart-upsell.ups-pair .ups-meal-tag{ color:#C8372D; }
 .cart-upsell.ups-pair .ups-meal-sub{ color:#6B5F52; }
 .cart-upsell.ups-pair .ups-meal-head b{ color:#2A1F16; }
+
+.ups-pics{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:10px; }
+.ups-pic{ display:flex; flex-direction:column; align-items:stretch; gap:5px; min-width:0; padding:6px 6px 8px; border:1px solid #E6DDD0; border-radius:14px; background:#fff; font:inherit; text-align:left; cursor:pointer; transition:border-color .15s ease, transform .15s ease; }
+.ups-pic:hover{ border-color:#2A1F16; }
+.ups-pic:active{ transform:scale(.98); }
+.ups-pic:focus-visible{ outline:3px solid #E39B17; outline-offset:2px; }
+.ups-pic-img{ display:block; aspect-ratio:4 / 3; border-radius:10px; overflow:hidden; background:#F3EADB; }
+.ups-pic-img img{ display:block; width:100%; height:100%; object-fit:cover; }
+.ups-pic-img img.fit-whole, .ups-pic-img img.fit-all{ object-fit:contain; }
+.ups-pic-name{ font-size:12.5px; font-weight:600; line-height:1.25; color:#2A1F16; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:2.5em; }
+.ups-pic-foot{ display:flex; align-items:center; justify-content:space-between; gap:4px; margin-top:auto; }
+.ups-pic-price{ font-size:12.5px; font-weight:700; color:#2A1F16; }
+.ups-pic-plus{ display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; border-radius:50%; background:#2A1F16; color:#fff; font-size:16px; font-weight:700; line-height:1; }
+.ups-pics:has(> .ups-pic:only-child){ grid-template-columns:minmax(0, 150px); }
 </style>
 <style id="faqCss">/* Questions & answers (#faq) */
 #faq .faq-wrap{ max-width:760px; }
