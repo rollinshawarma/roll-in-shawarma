@@ -2830,7 +2830,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <div class="cart-drawer-footer">
         <div class="cart-breakdown">
           <div class="cart-breakdown-row">Subtotal <span id="cartDrawerSubtotal">$0.00</span></div>
-          <div class="cart-breakdown-row">Tax and fees <span id="cartDrawerTax">$0.00</span></div>
+          <div class="cart-breakdown-row"><span id="cartDrawerTaxL">Tax and fees</span> <span id="cartDrawerTax">$0.00</span></div>
           <div class="cart-breakdown-row hidden">Online Processing Fee <span id="cartDrawerFee">$0.00</span></div>
         </div>
         <div class="cart-total-row">Total <span id="cartDrawerTotal">$0.00</span></div>
@@ -2976,12 +2976,16 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           <div class="cart-breakdown-row promo-discount-row hidden" id="firstRollRow">First order: free roll <span id="cartCheckoutFirstRoll">&minus;$0.00</span></div>
           <div class="cart-breakdown-row promo-discount-row hidden" id="passPerkRow">Roll-In Pass: free upgrade <span id="cartCheckoutPassPerk">&minus;$0.00</span></div>
           <div class="cart-breakdown-row promo-discount-row hidden" id="creditRow">Store credit <span id="cartCheckoutCredit">&minus;$0.00</span></div>
-          <div class="cart-breakdown-row">Tax and fees <span id="cartCheckoutTax">$0.00</span></div>
+          <div class="cart-breakdown-row"><span id="cartCheckoutTaxL">Tax and fees</span> <span id="cartCheckoutTax">$0.00</span></div>
           <div class="cart-breakdown-row hidden" id="passBuyRow">Roll-In Pass (30 days) <span id="cartCheckoutPass">$0.00</span></div>
           <div class="cart-breakdown-row hidden" id="giftCardTotalRow">Gift Cards <span id="cartCheckoutGiftCards">$0.00</span></div>
           <div class="cart-breakdown-row hidden">Online Processing Fee <span id="cartCheckoutFee">$0.00</span></div>
           <div class="cart-breakdown-row hidden" id="tipRow">Tip <span id="cartCheckoutTip">$0.00</span></div>
         </div>
+          </div>
+          <div class="co-pass-line hidden" id="coPassLine">
+            <span class="co-pass-t"><span aria-hidden="true">&#127903;&#65039;</span> <b id="coPassName">Roll-In Pass added</b> &middot; <span id="coPassAmt">$12.99</span></span>
+            <button type="button" class="co-pass-x" id="coPassRemove">Remove</button>
           </div>
           <div class="rw-earn hidden" id="coPointsLine"></div>
         </div>
@@ -3954,6 +3958,11 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 
       var count = cartCount() + giftCardCartCount();
       var totals = computeOrderTotals(cartTotal(), 0, giftCardCartTotal());
+      // Roll-In Pass members: no online fee on food (gift cards keep theirs), so the line is just sales tax.
+      var passNoFee = !!(window.__rpNoFee && window.__rpNoFee()) && !giftCardCartTotal();
+      if (passNoFee && totals.fee) { totals.total = Math.round((totals.total - totals.fee) * 100) / 100; totals.fee = 0; }
+      var taxL = document.getElementById('cartDrawerTaxL');
+      if (taxL) taxL.textContent = passNoFee ? 'Sales tax (6.75%)' : 'Tax and fees';
 
       if (fab) fab.classList.toggle('hidden', count === 0);
       document.body.classList.toggle('has-cart', count > 0);
@@ -5726,6 +5735,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       document.getElementById('cartCheckoutView').addEventListener('click', function(e){
         var r = e.target.closest && e.target.closest('[data-co-open], #coSumRow');
         if (r) { coFold(r.id === 'coSumRow' ? 'sum' : r.getAttribute('data-co-open')); return; }
+        if (e.target.closest && e.target.closest('#coPassRemove')) { if (window.__rpRemove) window.__rpRemove(); return; }
         setTimeout(function(){ coPaint(); }, 0);
       });
       document.getElementById('cartCheckoutView').addEventListener('change', function(){ setTimeout(function(){ coPaint(); }, 0); });
@@ -5767,7 +5777,6 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       if (totals.firstRoll > 0) on.push('Free first roll');
       if (totals.passPerk > 0) on.push('Free upgrade');
       if (totals.credit > 0) on.push('Store credit −$' + totals.credit.toFixed(2));
-      if (totals.pass > 0) on.push('Roll-In Pass added');
       var rwN = document.querySelectorAll('#rewardChoices .rw-co-opt').length;
       var xr = document.getElementById('coExtrasRow');
       xr.classList.toggle('hidden', !food && !giftCardCart.length);
@@ -5779,7 +5788,18 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       var n = cart.reduce(function(a, c){ return a + c.quantity; }, 0) + giftCardCart.length;
       var first = cart[0] ? cart[0].name : giftCardCart.length ? 'Gift card' : '';
       document.getElementById('coSumT').textContent = n + (n === 1 ? ' item' : ' items') + (first ? ' · ' + first + (n > 1 ? ' +' + (n - 1) : '') : '');
-      document.getElementById('coSumS').textContent = 'Tax and fees included · tap for details';
+      var noFee = totals.feeWaived > 0 && !totals.fee;
+      document.getElementById('coSumS').textContent = (noFee ? 'Sales tax included, no online fee' : 'Tax and fees included') + ' · tap for details';
+      // Roll-In Pass: with no online fee the line is just the sales tax
+      document.getElementById('cartCheckoutTaxL').textContent = noFee ? 'Sales tax (6.75%)' : 'Tax and fees';
+      // The pass on this order: its own line, with Remove (not a coupon in the extras row)
+      var pl = document.getElementById('coPassLine');
+      pl.classList.toggle('hidden', !(totals.pass > 0));
+      if (totals.pass > 0) {
+        var renew = window.__rpActive && window.__rpActive();
+        document.getElementById('coPassName').textContent = (window.__rpName ? window.__rpName() : 'Roll-In Pass') + (renew ? ' renewal added' : ' added');
+        document.getElementById('coPassAmt').textContent = '$' + totals.pass.toFixed(2);
+      }
       coItems();
     }
     function coItems(){
@@ -7000,6 +7020,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
         LME = r && !r.error ? r.data : null;
         rpPaintCard();
         if (typeof refreshCheckoutBreakdown === 'function') refreshCheckoutBreakdown();
+        if (typeof renderCartUI === 'function') { try { renderCartUI(); } catch (e) {} }
         return LME;
       }, function(){ return null; });
     }
@@ -7023,6 +7044,10 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       var t = LME && LME.pass && LME.pass.perk_next_at ? new Date(LME.pass.perk_next_at) : null;
       return t && t.getTime() > Date.now() ? t : null;
     }
+    window.__rpNoFee = function(){ try { return passNoFeeNow(); } catch (e) { return false; } };
+    window.__rpActive = function(){ return rpPassActive(); };
+    window.__rpName = function(){ return rpPassName(); };
+    window.__rpRemove = function(){ rpBuy = false; rpSet('rlWantPass', null); refreshCheckoutBreakdown(); };
     function rpClock(d){ try { return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
     // The free upgrade on this order (same rule as the server). roomCents = food left after promo/rewards/free roll.
     function passPerkCalc(roomCents){
@@ -12621,6 +12646,12 @@ body.mh-cater #catering{ display:block !important; }
 .cart-upsell.ups-sweet{ background:var(--panel, #F3EADB); border:0; padding:12px 40px 12px 14px; min-height:0; }
 .cart-upsell.ups-sweet b{ font-size:15px; margin-bottom:8px; }
 .cart-upsell.ups-sweet .ups-chip small{ margin-left:4px; color:var(--muted); font-weight:500; }
+/* Roll-In Pass on this order: its own line under the summary */
+.co-pass-line{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 14px 0; padding:12px 14px; border-radius:16px; background:#fff; border:1px solid var(--line); font-size:14.5px; }
+.co-pass-line.hidden{ display:none; }
+.co-pass-t{ min-width:0; }
+.co-pass-t b{ font-weight:700; }
+.co-pass-x{ flex:none; font-size:14px; font-weight:700; color:#B4532A; padding:6px 4px; }
 </style>
 <style id="memberViewsCss">/* Member pages (Dec 17): one page per tab, a compact order card, a 4-part home, fewer banners. */
 body.member-mode[data-mv="home"] #menu,
