@@ -1867,6 +1867,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     <div class="cz-diet-bar" id="czDiet" role="group" aria-label="Diet filters" hidden></div>
 
     <div class="mn" id="wsMenu" data-view="index">
+      <div class="mn-top" id="wsPop"></div>
       <div class="mn-index" id="wsIndex" aria-label="Menu categories"></div>
       <div class="mn-detail">
         <div class="mn-detail-top">
@@ -4409,7 +4410,9 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
         });
       }
       setTimeout(function(){ if (window.__wsApplyNew) window.__wsApplyNew(); if (window.__ntPaint) window.__ntPaint(); }, 0);
-      wsEl('wsIndex').innerHTML = wsIndexPopHtml() + wsSections.map(function(sec, i){
+      var popHtml = wsIndexPopHtml(), popBox = document.getElementById('wsPop');
+      if (popBox) popBox.innerHTML = popHtml;
+      wsEl('wsIndex').innerHTML = (popHtml ? '<h3 class="mn-pop-t mn-cats-t">Categories</h3>' : '') + wsSections.map(function(sec, i){
         var cut = categoryCutouts[sec.cat], img = cut || categoryImages[sec.cat] || '';
         var n = sec.groups.length;
         return '<button type="button" class="mn-row' + (sec.cat === 'Secret Menu' ? ' mn-secret' : '') + '" data-ws-cat="' + i + '">' +
@@ -4447,7 +4450,8 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       var all = Object.keys(wsGroups).map(function(k){ return wsGroups[k]; }).filter(function(g){ return g.items.some(wsAvail) && !wsSoon(g); });
       var ranked = wsRank && wsRank.length >= 5 ? all.filter(function(g){ return wsGroupRank(g) < Infinity; }).sort(function(a, b){ return wsGroupRank(a) - wsGroupRank(b); }) : [];
       if (ranked.length < 3) WS_POPULAR.forEach(function(n){ var low = n.toLowerCase(); all.forEach(function(g){ if (g.name.toLowerCase().indexOf(low) === 0 && ranked.indexOf(g) < 0) ranked.push(g); }); });
-      return ranked;
+      // Dishes only: no sauces, dips or small add-ons (a $1.39 White Sauce isn't a "most ordered" pick).
+      return ranked.filter(function(g){ var p = g.items.map(function(i){ return Number(i.price) || 0; }); return !/sauce|dip|chutney/i.test(g.name) && Math.max.apply(null, p) >= 3; });
     }
     window.__mfGroup = function(k){ var g = wsGroups[k]; if (!g) return null; var p = g.items.filter(wsAvail).map(function(i){ return Number(i.price); }); return { key: k, name: g.name, img: mfSrc(g), price: p.length ? Math.min.apply(null, p) : null }; };
     window.__mfPopularKeys = function(){ return mfPopular().map(function(g){ return g.key; }); };
@@ -4507,8 +4511,8 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       return '<section class="ws-popular mn-pop" aria-labelledby="mn-pop-t"><h3 class="mn-pop-t" id="mn-pop-t">Most ordered</h3><div class="mn-pop-row">' +
         picks.map(function(g){ var it = g.items.filter(wsAvail).map(function(i){ return Number(i.price); });
           return '<button type="button" class="mn-pop-card" data-mn-pop="' + escHtml(g.key) + '"><span class="mn-pop-img"><img src="' + escHtml(mfSrc(g)) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"></span>' +
-            '<span class="ws-name">' + escHtml(g.name) + '</span><span class="mn-pop-p">' + (it.length ? wsMoney(Math.min.apply(null, it)) : '') + '</span></button>'; }).join('') +
-        '</div><h3 class="mn-pop-t mn-cats-t">Categories</h3></section>';
+            '<span class="ws-name">' + escHtml(g.name) + '</span><span class="mn-pop-p">' + (it.length ? wsMenuMoney(Math.min.apply(null, it)) : '') + '</span></button>'; }).join('') +
+        '</div></section>';
     }
     // "Make it a combo" right on the dishes that can be one (fries + a drink).
     function wsComboHint(g){
@@ -4649,6 +4653,8 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       wsEl('wsMenu').setAttribute('data-view', 'index');
       wsScrollToMenu(false);
     }
+    var wsPopBox = document.getElementById('wsPop');
+    if (wsPopBox) wsPopBox.addEventListener('click', function(e){ var pp = e.target.closest('[data-mn-pop]'); if (pp) wsOpenSheet(pp.getAttribute('data-mn-pop')); });
     wsEl('wsIndex').addEventListener('click', function(e){
       var pp = e.target.closest('[data-mn-pop]');
       if (pp) { wsOpenSheet(pp.getAttribute('data-mn-pop')); return; }
@@ -12298,6 +12304,25 @@ body.mh-cater #catering{ display:block !important; }
 .rw-tile-bar i{ display:block; height:100%; border-radius:6px; background:#C8673A; }
 .rw-tile-go{ margin-top:5px; font-size:12px; color:var(--muted); }
 .rw-tile-btn{ margin-top:8px; width:100%; min-height:38px; border-radius:999px; background:#2A1F16; color:#FBF6EC; font-size:14px; font-weight:700; }
+
+/* Most ordered sits above the menu columns (Dec 17): a swipe row on phones, one tidy row of
+   six across the top on computers; the left column is then just the category list. */
+.mn-top:empty{ display:none; }
+.mn.mn-flow .mn-top{ display:none; }
+@media (max-width:979px){ .mn[data-view="detail"] .mn-top{ display:none; } }
+@media (min-width:980px){
+  .mn{ grid-template-columns:280px minmax(0, 1fr); column-gap:48px; row-gap:0; }
+  .mn-top{ grid-column:1 / -1; margin-bottom:34px; padding-bottom:30px; border-bottom:1px solid var(--line); }
+  .mn-pop-t{ font-size:26px; margin:0 0 14px; }
+  .mn-pop-row{ display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:18px; flex-wrap:nowrap; margin:0; padding:0; overflow:visible; }
+  .mn-pop-card{ flex-basis:auto; min-width:0; }
+  .mn-pop-img{ aspect-ratio:4/3; }
+  .mn-pop-card:hover .mn-pop-img img{ transform:scale(1.04); }
+  .mn-pop-img img{ transition:transform .4s ease; }
+  .mn-cats-t{ display:none; }
+  .mn-index{ padding-right:8px; border-right:1px solid var(--line); }
+  .mn-detail .ws-grid{ grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:34px 24px; }
+}
 </style>
 <script id="textLinkJs">/* Tap to order (sms-link.sql): a guest who texted the truck opens
    rollinshawarma.com/?tx=TOKEN#menu. We fill in their name and phone, show a
