@@ -2332,6 +2332,18 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   <div class="dl-head"><h3 id="mfReferTitle">Give $5, get $5</h3><button type="button" class="dl-x" id="mfReferClose" aria-label="Close">&times;</button></div>
   <div class="mf-refer" id="mfRefer"></div>
 </section>
+<!-- Your account (Dec 17): the extras that used to fill the member pages -->
+<div class="dl-scrim" id="acctScrim" hidden></div>
+<section class="dl-sheet acct-sheet" id="acctSheet" role="dialog" aria-modal="true" aria-labelledby="acctName" hidden>
+  <div class="dl-head"><div class="acct-who"><h3 id="acctName">Your account</h3><small id="acctEmail"></small></div><button type="button" class="dl-x" id="acctClose" aria-label="Close">&times;</button></div>
+  <div class="acct-rows">
+    <button type="button" class="mf-row" data-acct="qr"><span class="mf-row-ic" aria-hidden="true">&#9638;</span><span class="mf-row-t"><b>Member ID</b><small>Scan at the window to earn and redeem</small></span><span class="mf-row-go" aria-hidden="true">&rsaquo;</span></button>
+    <button type="button" class="mf-row" data-acct="refer" id="acctRefer" hidden><span class="mf-row-ic" aria-hidden="true">&#127873;</span><span class="mf-row-t"><b>Give $5, get $5</b><small>Share your code with a friend</small></span><span class="mf-row-go" aria-hidden="true">&rsaquo;</span></button>
+    <button type="button" class="mf-row" data-acct="gift"><span class="mf-row-ic" aria-hidden="true">&#128140;</span><span class="mf-row-t"><b>Gift cards</b><small>Send one in a minute</small></span><span class="mf-row-go" aria-hidden="true">&rsaquo;</span></button>
+  </div>
+  <div class="acct-more" id="mhRows"></div>
+  <button type="button" class="acct-out" data-acct="out">Sign out</button>
+</section>
 <!-- Redeem confirmation -->
 <div class="rw-scrim" id="rwConfirmScrim" hidden></div>
 <section class="rw-sheet rw-confirm" id="rwConfirm" role="alertdialog" aria-modal="true" aria-labelledby="rwConfirmTitle" hidden>
@@ -2817,8 +2829,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <div class="cart-drawer-footer">
         <div class="cart-breakdown">
           <div class="cart-breakdown-row">Subtotal <span id="cartDrawerSubtotal">$0.00</span></div>
-          <div class="cart-breakdown-row">Sales Tax (6.75%) <span id="cartDrawerTax">$0.00</span></div>
-          <div class="cart-breakdown-row">Online Processing Fee <span id="cartDrawerFee">$0.00</span></div>
+          <div class="cart-breakdown-row">Tax and fees <span id="cartDrawerTax">$0.00</span></div>
+          <div class="cart-breakdown-row hidden">Online Processing Fee <span id="cartDrawerFee">$0.00</span></div>
         </div>
         <div class="cart-total-row">Total <span id="cartDrawerTotal">$0.00</span></div>
         <button type="button" id="cartCheckoutBtn" class="btn btn-light">Checkout</button>
@@ -2829,7 +2841,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <!-- Step 1: details -->
       <div id="coStepDetails">
         <button type="button" id="cartBackToItemsBtn" class="cart-back-link">&larr; Back to order</button>
-      <div class="cform cart-checkout-form">
+      <!-- One-screen checkout (Dec 17): each choice is one row; tap it to change. -->
+      <button type="button" class="co-row" id="coPickRow" data-co-open="pick" aria-expanded="false" aria-controls="pickupTimeSection">
+        <span class="co-row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9h18"/><path d="M9 20v-6h6v6"/></svg></span><span class="co-row-t"><b id="coPickT">Pickup</b><small id="coPickS"></small></span><span class="co-row-go">Change</span>
+      </button>
+      <button type="button" class="co-row hidden" id="coWhoRow" data-co-open="who" aria-expanded="false">
+        <span class="co-row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="co-row-t"><b id="coWhoT"></b><small id="coWhoS"></small></span><span class="co-row-go">Edit</span>
+      </button>
+      <div class="cform cart-checkout-form" id="coWhoBox">
         <label>Name for the order*<input type="text" id="cartCustomerName" required autocomplete="name"></label>
         <label>Email for your receipt <span class="opt">(optional with Apple Pay / Google Pay)</span><input type="email" id="cartCustomerEmail" autocomplete="email"></label>
         <label class="notify-opt"><input type="checkbox" id="cartNotifyEmail"><span><b>Email me when my order is ready</b><small>One email when it&rsquo;s ready for pickup. Nothing else.</small></span></label>
@@ -2870,6 +2889,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         </div>
       </div>
 
+      <button type="button" class="co-row" id="coExtrasRow" data-co-open="extras" aria-expanded="false" aria-controls="coExtrasBody">
+        <span class="co-row-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><span class="co-row-t"><b id="coExtrasT">Add promo, gift card or reward</b><small id="coExtrasS"></small></span><span class="co-row-go" aria-hidden="true">&rsaquo;</span>
+      </button>
+      <div class="co-extras" id="coExtrasBody">
       <div id="promoSection">
         <div class="promo-row">
           <input type="text" id="promoCodeInput" placeholder="Promo code" autocapitalize="characters" aria-label="Promo code">
@@ -2911,23 +2934,23 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         </div>
       </div>
 
+      </div>
+
       <div id="tipSection" class="tip-section hidden">
-        <div class="pickup-time-label">Add a tip for the crew</div>
+        <div class="pickup-time-label">Tip for the crew</div>
         <div class="tip-choice" role="radiogroup" aria-label="Tip">
-          <button type="button" class="tip-opt" data-tip="0.10" role="radio" aria-checked="false">10%<span class="tip-amt"></span></button>
           <button type="button" class="tip-opt" data-tip="0.15" role="radio" aria-checked="false">15%<span class="tip-amt"></span></button>
+          <button type="button" class="tip-opt" data-tip="0.20" role="radio" aria-checked="false">20%<span class="tip-amt"></span></button>
           <button type="button" class="tip-opt" data-tip="0.25" role="radio" aria-checked="false">25%<span class="tip-amt"></span></button>
-          <button type="button" class="tip-opt" data-tip="0.30" role="radio" aria-checked="false">30%<span class="tip-amt"></span></button>
           <button type="button" class="tip-opt" data-tip="other" role="radio" aria-checked="false">Other<span class="tip-amt">Custom</span></button>
-          <button type="button" class="tip-opt" data-tip="round" role="radio" aria-checked="true">Round up<span class="tip-amt"></span></button>
-          <button type="button" class="tip-opt" data-tip="none" role="radio" aria-checked="false">No tip<span class="tip-amt">$0.00</span></button>
+          <button type="button" class="tip-opt" data-tip="none" role="radio" aria-checked="false">None<span class="tip-amt">$0.00</span></button>
         </div>
         <div class="tip-custom hidden" id="tipCustomWrap">
           <input type="number" id="tipCustomInput" min="0" step="0.01" inputmode="decimal" placeholder="Tip amount, e.g. 3.00" aria-label="Custom tip amount">
         </div>
       </div>
 
-        <div class="cart-drawer-footer checkout-foot">
+        <div class="cart-drawer-footer checkout-foot co-old-foot hidden">
           <div id="coDetailsMsg" class="square-pay-msg cart-checkout-msg"></div>
           <button type="button" id="coContinueBtn" class="btn btn-light">Review order <span id="coContinueAmt"></span></button>
         </div>
@@ -2940,8 +2963,11 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           <div class="co-for" id="coForLine"></div>
           <div class="pt-other-day hidden" id="coOtherDay" role="alert"></div>
           <div class="co-ready hidden" id="coReady" role="status"></div>
+          <button type="button" class="co-row co-sum-row" id="coSumRow" aria-expanded="false" aria-controls="coSumBody">
+            <span class="co-row-t"><b id="coSumT">Your order</b><small id="coSumS">Tax and fees included</small></span><span class="co-row-go co-chev" aria-hidden="true">&#8964;</span>
+          </button>
+          <div class="co-sum-body" id="coSumBody">
           <div class="co-items" id="coItemsList"></div>
-          <div class="rw-earn hidden" id="coPointsLine"></div>
         <div class="cart-breakdown">
           <div class="cart-breakdown-row">Subtotal <span id="cartCheckoutSubtotal">$0.00</span></div>
           <div class="cart-breakdown-row promo-discount-row hidden" id="promoDiscountRow">Discount <span id="cartCheckoutDiscount">&minus;$0.00</span></div>
@@ -2949,12 +2975,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           <div class="cart-breakdown-row promo-discount-row hidden" id="firstRollRow">First order: free roll <span id="cartCheckoutFirstRoll">&minus;$0.00</span></div>
           <div class="cart-breakdown-row promo-discount-row hidden" id="passPerkRow">Roll-In Pass: free upgrade <span id="cartCheckoutPassPerk">&minus;$0.00</span></div>
           <div class="cart-breakdown-row promo-discount-row hidden" id="creditRow">Store credit <span id="cartCheckoutCredit">&minus;$0.00</span></div>
-          <div class="cart-breakdown-row">Sales Tax (6.75%) <span id="cartCheckoutTax">$0.00</span></div>
+          <div class="cart-breakdown-row">Tax and fees <span id="cartCheckoutTax">$0.00</span></div>
           <div class="cart-breakdown-row hidden" id="passBuyRow">Roll-In Pass (30 days) <span id="cartCheckoutPass">$0.00</span></div>
           <div class="cart-breakdown-row hidden" id="giftCardTotalRow">Gift Cards <span id="cartCheckoutGiftCards">$0.00</span></div>
-          <div class="cart-breakdown-row">Online Processing Fee <span id="cartCheckoutFee">$0.00</span></div>
+          <div class="cart-breakdown-row hidden">Online Processing Fee <span id="cartCheckoutFee">$0.00</span></div>
           <div class="cart-breakdown-row hidden" id="tipRow">Tip <span id="cartCheckoutTip">$0.00</span></div>
         </div>
+          </div>
+          <div class="rw-earn hidden" id="coPointsLine"></div>
         </div>
 
         <div class="cart-drawer-footer checkout-foot">
@@ -3817,14 +3845,12 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       } else if (p.kind === 'sweet') {
         // Background photo: upload something-sweet.jpg (kulfi) next to index.html.
         var prices = p.items.map(function(it){ return Number(it.price); }), from = Math.min.apply(null, prices), to = Math.max.apply(null, prices);
-        html = '<span class="ups-meal-tag">Dessert</span>' +
-          '<div class="ups-meal-head"><b>Something sweet?</b><span class="ups-meal-price">' + (to > from ? 'from ' : '') + '$' + from.toFixed(2) + '</span></div>' +
-          '<span class="ups-meal-sub">' + (p.gulab ? 'Cold gulab jamun with ice cream, or a creamy kulfi.' : 'Creamy kulfi, the best way to finish.') + '</span>' +
-          '<span class="ups-meal-pick">Pick one</span>' +
+        // Dec 17: a slim row instead of the big photo card (it covered half the bag).
+        html = '<b>Add a dessert?</b>' +
           '<div class="ups-chips">' + p.items.map(function(it){
             var gj = /gulab jamun/i.test(it.name);
-            return '<button type="button" class="ups-chip' + (gj ? ' ups-chip-new' : '') + '" data-ups-add="' + escHtml(String(it.id)) + '">' +
-              escHtml(gj ? 'Gulab Jamun + Ice Cream \u00b7 $' + Number(it.price).toFixed(2) : it.name.replace(/\s*Kulfi$/i, '')) + '</button>';
+            return '<button type="button" class="ups-chip" data-ups-add="' + escHtml(String(it.id)) + '">' +
+              escHtml(gj ? 'Gulab Jamun + Ice Cream' : it.name.replace(/\s*Kulfi$/i, ' kulfi')) + ' <small>' + Number(it.price).toFixed(2) + '</small></button>';
           }).join('') + '</div>';
       } else if (p.kind === 'pair') {
         html = '<span class="ups-meal-tag">Goes great with</span>' +
@@ -3844,7 +3870,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           '<div class="ups-chips"><button type="button" class="ups-chip ups-go" data-ups-group="' + (member ? 'deals' : 'join') + '">' + (member ? 'See group deals' : 'Join free & see deals') + '</button></div>';
       }
       box.hidden = false;
-      box.className = 'cart-upsell ups-' + p.kind + (p.kind === 'meal' || p.kind === 'sweet' ? ' ups-photo' : '');
+      box.className = 'cart-upsell ups-' + p.kind + (p.kind === 'meal' ? ' ups-photo' : '');
       box.innerHTML = x + html;
     }
     document.addEventListener('click', function(e){
@@ -3938,7 +3964,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       var feeEl = document.getElementById('cartDrawerFee');
       var drawerTotalEl = document.getElementById('cartDrawerTotal');
       if (subtotalEl) subtotalEl.textContent = '$' + totals.subtotal.toFixed(2);
-      if (taxEl) taxEl.textContent = '$' + totals.tax.toFixed(2);
+      if (taxEl) taxEl.textContent = '$' + (totals.tax + totals.fee).toFixed(2);
       if (feeEl) feeEl.textContent = '$' + totals.fee.toFixed(2);
       if (drawerTotalEl) drawerTotalEl.textContent = '$' + totals.total.toFixed(2);
 
@@ -4465,11 +4491,12 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       } else if (wsTacoDay && window.RollinDeals) {
         h = { tag: 'Today: Taco Day', title: 'Any taco order', sub: 'Already applied at checkout. No code needed.', price: wsMoney(window.RollinDeals.tacoPrice), img: 'tacos.webp', cta: 'Order tacos',
           go: function(){ var i = wsSections.findIndex(function(x){ return x.cat === 'Tacos'; }); var row = i < 0 ? null : wsEl('wsIndex').querySelector('.mn-row[data-ws-cat="' + i + '"]'); if (row) row.click(); else document.getElementById('menu').scrollIntoView({ behavior: 'smooth' }); } };
-      } else {
+      } else if (!document.body.classList.contains('member-mode')) {
         var g = mfPopular()[0];
         if (g) { var it = g.items.filter(wsAvail).map(function(i){ return Number(i.price); }); h = { tag: 'Most ordered', title: g.name, sub: (WS_GROUP_BLURB && WS_GROUP_BLURB[g.name]) || 'Our guests\u2019 favorite this month.', price: it.length ? wsMoney(Math.min.apply(null, it)) : '', img: mfSrc(g), cta: 'Order', go: function(){ wsOpenSheet(g.key); } }; }
       }
       if (!h) { box.hidden = true; return; }
+      box.setAttribute('data-kind', dd ? 'deal' : h.tag === 'Most ordered' ? 'pop' : 'taco');
       mfHeroAct = h.go;
       document.getElementById('mfHeroTag').textContent = h.tag;
       document.getElementById('mfHeroTitle').textContent = h.title;
@@ -5158,7 +5185,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
     // Same tip choices as the QR page and kiosk: No tip, Round up (the
     // default), 10/15/25/30% of the food total (after any promo, with
     // tax), or Other. Round up tops the final charge up to a whole dollar.
-    var tipChoice = 'round', tipCustomCents = 0;
+    var tipChoice = null, tipCustomCents = 0;
     function tipCentsFor(choice, t){
       if (!cart.length || choice === 'none') return 0;
       if (choice === 'round') { var tc = Math.round(t.total * 100); return Math.ceil(tc / 100) * 100 - tc; }
@@ -5331,7 +5358,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
     function refreshCheckoutBreakdown(){
       var totals = checkoutTotals();
       document.getElementById('cartCheckoutSubtotal').textContent = '$' + totals.subtotal.toFixed(2);
-      document.getElementById('cartCheckoutTax').textContent = '$' + totals.tax.toFixed(2);
+      document.getElementById('cartCheckoutTax').textContent = '$' + (totals.tax + totals.fee).toFixed(2);
       document.getElementById('cartCheckoutFee').textContent = '$' + totals.fee.toFixed(2);
       document.getElementById('cartCheckoutTotal').textContent = '$' + totals.total.toFixed(2);
       var discountRow = document.getElementById('promoDiscountRow');
@@ -5405,6 +5432,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       if (contAmt) contAmt.textContent = '· $' + totals.total.toFixed(2);
       document.getElementById('cartCheckoutTip').textContent = '$' + totals.tip.toFixed(2);
       if (window.__rollinWalletUpdate) window.__rollinWalletUpdate(totals);
+      coPaint(totals);
     }
 
     function cartHasCateringItem(){
@@ -5454,14 +5482,18 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       promoSection.classList.toggle('hidden', hasCatering);
       if (window.rollinPickup) window.rollinPickup.setup(cart.length > 0 && !hasCatering);
       resetTip();
-      showCoStep('details');
+      showCoStep('open');
       var mp = window.rollinMemberProfile;
       if (mp) {
         var nm = document.getElementById('cartCustomerName'), em = document.getElementById('cartCustomerEmail');
         var full = [mp.first_name, mp.last_name].filter(Boolean).join(' ');
         if (nm && !nm.value.trim() && full) nm.value = full;
         if (em && !em.value.trim() && mp.email) em.value = mp.email;
+        var nb = document.getElementById('cartNotifyEmail'), kept = null;
+        try { kept = localStorage.getItem('rollin_notify_email'); } catch (e) {}
+        if (nb && kept !== '0' && em && em.value.trim()) nb.checked = true;
       }
+      if (window.rollinPickup && window.rollinPickup.pickEarliest) window.rollinPickup.pickEarliest();
 
       refreshCheckoutBreakdown();
       prepareWallets();
@@ -5655,16 +5687,100 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
     var PAY_KEY = 'sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_';
 
     // Two steps: 1) details (name, pickup, promo, tip)  2) review & pay.
-    var coStep = 'details';
+    // One screen (Dec 17): details and pay show together; there's no separate review step.
+    var coStep = 'pay';
     function showCoStep(step){
-      coStep = step;
-      document.getElementById('coStepDetails').classList.toggle('hidden', step !== 'details');
-      document.getElementById('coStepPay').classList.toggle('hidden', step !== 'pay');
-      if (step !== 'pay' && window.rollinCardPay) window.rollinCardPay.close();
-      drawerTitle.textContent = step === 'pay' ? 'Review & pay' : 'Checkout';
-      checkoutMsg('');
-      var panel = document.querySelector('.cart-drawer-panel');
-      if (panel) panel.scrollTop = 0;
+      document.getElementById('coStepDetails').classList.remove('hidden');
+      document.getElementById('coStepPay').classList.remove('hidden');
+      drawerTitle.textContent = 'Checkout';
+      if (step === 'open') {
+        if (window.rollinCardPay) window.rollinCardPay.close();
+        checkoutMsg('');
+        coFold('pick', false); coFold('extras', false); coFold('sum', false);
+        var panel = document.querySelector('.cart-drawer-panel');
+        if (panel) panel.scrollTop = 0;
+      } else if (step === 'details') coFold('pick', true);
+    }
+    // ---- The rows: Pickup, You, Extras and the order summary ----
+    function coFold(which, open){
+      var map = { pick: ['coPickRow', 'pickupTimeSection'], who: ['coWhoRow', 'coWhoBox'], extras: ['coExtrasRow', 'coExtrasBody'], sum: ['coSumRow', 'coSumBody'] }[which];
+      if (!map) return;
+      var row = document.getElementById(map[0]), body = document.getElementById(map[1]);
+      if (!row || !body) return;
+      if (open === undefined) open = row.getAttribute('aria-expanded') !== 'true';
+      row.setAttribute('aria-expanded', open ? 'true' : 'false');
+      body.classList.toggle('co-open', !!open);
+      if (which === 'who') document.getElementById('cartCheckoutView').classList.toggle('co-who-open', !!open);
+    }
+    (function(){
+      var pick = document.getElementById('pickupTimeSection'), row = document.getElementById('coPickRow');
+      if (pick && row) row.parentNode.insertBefore(pick, document.getElementById('coWhoRow'));
+      document.getElementById('cartCheckoutView').addEventListener('click', function(e){
+        var r = e.target.closest && e.target.closest('[data-co-open], #coSumRow');
+        if (r) { coFold(r.id === 'coSumRow' ? 'sum' : r.getAttribute('data-co-open')); return; }
+        setTimeout(function(){ coPaint(); }, 0);
+      });
+      document.getElementById('cartCheckoutView').addEventListener('change', function(){ setTimeout(function(){ coPaint(); }, 0); });
+      document.getElementById('cartCheckoutView').addEventListener('input', function(e){ if (e.target && /^cartCustomer(Name|Email)$/.test(e.target.id)) coPaint(); });
+    })();
+    function coPaint(totals){
+      var view = document.getElementById('cartCheckoutView');
+      if (!view || view.classList.contains('hidden')) return;
+      totals = totals || checkoutTotals();
+      var P = window.rollinPickup, food = cart.length > 0;
+      // Pickup
+      var pr = document.getElementById('coPickRow');
+      var needsPick = food && !document.getElementById('pickupTimeSection').classList.contains('hidden');
+      pr.classList.toggle('hidden', !needsPick);
+      if (needsPick && P) {
+        var pop = P.popup(), m = P.method(), when = P.label() || 'Choose a time';
+        var how = pop ? 'Pickup at ' + pop.name : m === 'curbside' ? 'Drive-up' : 'Window pickup';
+        document.getElementById('coPickT').textContent = how + ' · ' + when;
+        var other = P.otherDay();
+        document.getElementById('coPickS').textContent = other ? 'Not today: check the day before you pay' : when === 'ASAP' || /^ASAP/.test(when) ? 'Ready in about 15–20 min' : P.label() ? (m === 'curbside' && !pop ? 'Tap I’m here when you park' : 'Walk up when it’s ready') : 'Tap Change to pick a day and time';
+        pr.classList.toggle('co-row-warn', !!other || !P.label());
+      }
+      // You (members and anyone whose name is already filled in)
+      var nm = document.getElementById('cartCustomerName').value.trim(), em = document.getElementById('cartCustomerEmail').value.trim();
+      var wr = document.getElementById('coWhoRow'), member = window.rollinRewards && window.rollinRewards.signedIn();
+      var compact = !!(member && nm);
+      wr.classList.toggle('hidden', !compact);
+      view.classList.toggle('co-who-compact', compact);
+      if (compact) {
+        document.getElementById('coWhoT').textContent = nm + (em ? ' · ' + em : '');
+        var notify = document.getElementById('cartNotifyEmail').checked && em;
+        document.getElementById('coWhoS').textContent = notify ? 'We’ll email you when it’s ready' : em ? 'Receipt by email' : 'Add an email for your receipt';
+      }
+      // Extras: say what's on
+      var on = [];
+      if (appliedPromo && totals.promo > 0) on.push(appliedPromo.code + ' −$' + totals.promo.toFixed(2));
+      if (totals.giftPay > 0 && giftPay) on.push('Gift card ••' + giftPay.last4);
+      if (totals.reward > 0) on.push('Reward −$' + totals.reward.toFixed(2));
+      if (totals.firstRoll > 0) on.push('Free first roll');
+      if (totals.passPerk > 0) on.push('Free upgrade');
+      if (totals.credit > 0) on.push('Store credit −$' + totals.credit.toFixed(2));
+      if (totals.pass > 0) on.push('Roll-In Pass added');
+      var rwN = document.querySelectorAll('#rewardChoices .rw-co-opt').length;
+      var xr = document.getElementById('coExtrasRow');
+      xr.classList.toggle('hidden', !food && !giftCardCart.length);
+      document.getElementById('coExtrasT').textContent = on.length ? on.join(' · ') : 'Add promo, gift card or reward';
+      var fri = totals.firstRollInfo || {};
+      document.getElementById('coExtrasS').textContent = on.length ? 'Tap to change' : rwN ? rwN + (rwN === 1 ? ' reward' : ' rewards') + ' ready to use' : fri.eligible && food ? 'First order: a free Frankie Roll with $' + ((fri.min || 0) / 100).toFixed(0) + '+ of food' : '';
+      xr.classList.toggle('co-row-on', on.length > 0);
+      // Summary
+      var n = cart.reduce(function(a, c){ return a + c.quantity; }, 0) + giftCardCart.length;
+      var first = cart[0] ? cart[0].name : giftCardCart.length ? 'Gift card' : '';
+      document.getElementById('coSumT').textContent = n + (n === 1 ? ' item' : ' items') + (first ? ' · ' + first + (n > 1 ? ' +' + (n - 1) : '') : '');
+      document.getElementById('coSumS').textContent = 'Tax and fees included · tap for details';
+      coItems();
+    }
+    function coItems(){
+      var lines = cart.map(function(c){
+        return '<div class="co-item"><span><b>' + c.quantity + '\u00d7</b> ' + escHtml(c.name) + (ingNote(c) ? '<small class="co-item-note">' + escHtml(ingNote(c)) + '</small>' : '') + '</span><span>$' + (c.unitPrice * c.quantity).toFixed(2) + '</span></div>';
+      }).concat(giftCardCart.map(function(g){
+        return '<div class="co-item"><span><b>1\u00d7</b> ' + (g.pack ? 'Office pack card ($' + g.amount.toFixed(2) + ')' : 'Gift card') + ' to ' + escHtml(g.recipientEmail) + (g.deliverOn ? '<small class="co-item-note">Arrives ' + escHtml(g.deliverOn) + '</small>' : '') + '</span><span>$' + Number(g.price || g.amount).toFixed(2) + '</span></div>';
+      }));
+      document.getElementById('coItemsList').innerHTML = lines.join('');
     }
     function renderReview(order){
       var lines = cart.map(function(c){
@@ -5794,9 +5910,10 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
     })();
 
     function checkoutMsg(text, isError){
-      var el = document.getElementById(coStep === 'pay' ? 'cartCheckoutMsg' : 'coDetailsMsg');
+      var el = document.getElementById('cartCheckoutMsg');
       el.textContent = text || '';
       el.className = 'square-pay-msg cart-checkout-msg' + (text && isError !== false ? ' error' : '');
+      if (text) { try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }
     }
     function setPayBusy(busy, label){
       var btn = document.getElementById('cartPayNowBtn');
@@ -5814,12 +5931,12 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       var name = document.getElementById('cartCustomerName').value.trim();
       var email = document.getElementById('cartCustomerEmail').value.trim();
       if (!cart.length && !giftCardCart.length) { checkoutMsg('Your cart is empty.'); return null; }
-      if (!name) { checkoutMsg('Please add a name for the order.'); document.getElementById('cartCustomerName').focus(); return null; }
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { checkoutMsg('That email doesn\u2019t look right. Fix it or leave it blank.'); return null; }
-      if (document.getElementById('cartNotifyEmail').checked && !email) { checkoutMsg('Add your email for the ready alert, or untick \u201cEmail me when my order is ready\u201d.'); document.getElementById('cartCustomerEmail').focus(); return null; }
+      if (!name) { coFold('who', true); checkoutMsg('Add a name for the order.'); document.getElementById('cartCustomerName').focus(); return null; }
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { coFold('who', true); checkoutMsg('That email doesn\u2019t look right. Fix it or leave it blank.'); return null; }
+      if (document.getElementById('cartNotifyEmail').checked && !email) { coFold('who', true); checkoutMsg('Add your email for the ready alert, or untick \u201cEmail me when my order is ready\u201d.'); document.getElementById('cartCustomerEmail').focus(); return null; }
       var scheduledPickupAt = null;
       try { scheduledPickupAt = window.rollinPickup ? window.rollinPickup.value() : null; }
-      catch (ptErr) { checkoutMsg(ptErr.message); return null; }
+      catch (ptErr) { coFold('pick', true); checkoutMsg(ptErr.message); return null; }
       var totals = checkoutTotals();
       return {
         totals: totals,
@@ -5878,8 +5995,8 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
           }
           if ((d.code === 'CLOSED' || d.code === 'BAD_PICKUP_TIME' || d.code === 'OTHER_DAY') && window.rollinPickup) { window.rollinPickup.forceSchedule(); showCoStep('details'); }
           if (/^EVENT_VERIFY/.test(d.code || '') && window.rollinEvent && window.rollinEvent.resetVerify) window.rollinEvent.resetVerify();
-          if (/^REWARD_/.test(d.code || '') && window.rollinRewards) { window.rollinRewards.reload(); showCoStep('details'); }
-          if (/^CREDIT_/.test(d.code || '') && window.__scReload) { window.__scReload(); showCoStep('details'); }
+          if (/^REWARD_/.test(d.code || '') && window.rollinRewards) { window.rollinRewards.reload(); coFold('extras', true); }
+          if (/^CREDIT_/.test(d.code || '') && window.__scReload) { window.__scReload(); coFold('extras', true); }
           if (d.code === 'TOTAL_CHANGED') {
             // A price changed since the menu loaded: reload today's prices
             // so the next tap shows (and Apple Pay approves) the real total.
@@ -5938,7 +6055,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       window.rollinGiftPayClear = function(){ if (giftPay) { clear(); say(''); } };
     })();
 
-    // ---- Tip (asked here; Square's page no longer asks). Round up is the default. ----
+    // ---- Tip (asked here; Square's page no longer asks). Nothing is picked until the customer picks. ----
     var tipButtons = document.querySelectorAll('.tip-opt');
     var tipCustomInput = document.getElementById('tipCustomInput');
     function markTip(){
@@ -5946,7 +6063,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       document.getElementById('tipCustomWrap').classList.toggle('hidden', tipChoice !== 'other');
     }
     function resetTip(){
-      tipChoice = 'round'; tipCustomCents = 0; tipCustomInput.value = '';
+      tipChoice = null; tipCustomCents = 0; tipCustomInput.value = '';
       markTip();
       document.getElementById('tipSection').classList.toggle('hidden', !cart.length);
     }
@@ -6914,7 +7031,9 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       if (!sec) return;
       rpHook(); rpLoadMe(false);
       var member = rpMember(), active = rpPassActive(), pk = totals.passPerkInfo || {};
-      var show = !!LP && member && !rpEvent() && cart.length > 0 && (rpOn('pass') || active || pk.source === 'streak');
+      // Checkout no longer pitches the pass (the offer comes once, right after joining): this
+      // section only shows a pass that's active, a streak reward, or a pass already added.
+      var show = !!LP && member && !rpEvent() && cart.length > 0 && (active || pk.source === 'streak' || rpBuy);
       sec.classList.toggle('hidden', !show);
       var buyRow = document.getElementById('passBuyRow'), perkRow = document.getElementById('passPerkRow');
       if (buyRow) { buyRow.classList.toggle('hidden', !(totals.pass > 0)); document.getElementById('cartCheckoutPass').textContent = rpMoney(totals.pass); buyRow.firstChild.nodeValue = rpPassName() + ' (' + (LP && LP.pass ? LP.pass.days : 30) + ' days) '; }
@@ -6933,7 +7052,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
           (LME.reward.expires_at ? ' Use it by ' + escHtml(rpDate(LME.reward.expires_at)) + '.' : '');
       } else st.innerHTML = '';
       st.classList.toggle('hidden', !st.innerHTML);
-      if (!active && rpOn('pass')) {
+      if (!active && rpOn('pass') && rpBuy) {
         b.classList.remove('hidden');
         b.setAttribute('aria-checked', String(rpBuy));
         b.querySelector('.box').textContent = rpBuy ? '\u2713' : '';
@@ -6942,7 +7061,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
           ? (totals.passPerk > 0 ? 'Upgrade free on this order too. ' : hint + ' ') + 'Doesn\u2019t renew on its own.'
           : capFirst(rpPerkText()) + ' on any entr\u00e9e, one per order. Doesn\u2019t renew on its own.';
         b.querySelector('.v').textContent = rpBuy ? '+' + rpMoney(LP.pass.price) : '';
-      } else if (active && !rpBuy) b.classList.add('hidden');
+      } else if (!(active && rpBuy)) b.classList.add('hidden');
     }
     function capFirst(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
     document.addEventListener('click', function(e){
@@ -8713,6 +8832,12 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       // { name, address, map } when this order is on location, else null
       popup: function(){ var p = currentPopup(); return p ? { name: p.name, address: p.address, map: p.map } : null; },
       forceSchedule: function(){ refresh(false); setMode('later'); paintOtherDay(); },
+      // One-screen checkout: when today is over, start on the first open time (the
+      // Pickup row then says "Not today" so nobody pays for tomorrow by accident).
+      pickEarliest: function(){
+        if (!needed || mode !== 'later' || selectedDay() || !days.length) return;
+        daySel.value = '0'; fillTimes(); paintOtherDay();
+      },
       // e.g. "ASAP" or "Tomorrow at 5:30 PM"
       label: function(){
         if (!needed) return '';
@@ -9462,6 +9587,95 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
     });
     if (custom) custom.addEventListener('input', function(){ show(custom.value); });
   })();
+
+  // ---- Member pages (Dec 17): Home, Menu and Rewards are separate pages, not one long scroll ----
+  // body[data-mv] says which one shows. Anything that scrolls to a section on another page
+  // (tab bar, links, buttons) switches to that page first.
+  (function(){
+    var body = document.body, cur = null;
+    var SEC = { memberHome: 'home', catering: 'home', menu: 'menu', deals: 'rewards', 'gift-cards': 'gift' };
+    var SEL = '#memberHome, #catering, #menu, #deals, #gift-cards';
+    function on(){ return body.classList.contains('member-mode'); }
+    function viewOf(el){ var s = el && el.closest ? el.closest(SEL) : null; return s ? SEC[s.id] : null; }
+    function light(v){
+      document.querySelectorAll('#maTabs .tb').forEach(function(t){
+        var k = t.getAttribute('data-tab'), hit = k === v;
+        t.classList.toggle('on', hit);
+        if (t.tagName === 'A') { if (hit) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); }
+      });
+    }
+    function setView(v, keepScroll){
+      if (!on()) return;
+      var changed = v !== cur;
+      cur = v; body.setAttribute('data-mv', v); light(v);
+      if (changed && !keepScroll) window.scrollTo(0, 0);
+    }
+    window.rollinView = function(v){ setView(v); };
+    window.rollinViewNow = function(){ return on() ? cur : null; };
+    var orig = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function(){
+      if (on()) { var v = viewOf(this); if (v && v !== cur) setView(v, true); }
+      return orig.apply(this, arguments);
+    };
+    // Links to a section (#menu, #deals, #top, the desktop nav)
+    document.addEventListener('click', function(e){
+      if (!on()) return;
+      var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
+      var id = a.getAttribute('href').slice(1);
+      if (id === 'top' || id === '' || id === 'memberHome') { e.preventDefault(); setView('home'); return; }
+      var el = document.getElementById(id), v = viewOf(el);
+      if (v) { setView(v, true); if (id === 'menu' || id === 'deals') { e.preventDefault(); window.scrollTo(0, 0); } }
+    }, true);
+    // Turn on when someone signs in, off when they sign out
+    function sync(){
+      if (on()) { if (!cur) { var h = (location.hash || '').slice(1), v = viewOf(document.getElementById(h)); setView(v || 'home', !!v); } }
+      else if (cur) { cur = null; body.removeAttribute('data-mv'); }
+    }
+    if (window.MutationObserver) new MutationObserver(sync).observe(body, { attributes: true, attributeFilter: ['class'] });
+    sync();
+
+    // ---- Your account sheet (avatar): Member ID, refer, gift cards, streak and pass, birthday, emails, sign out ----
+    var sh = document.getElementById('acctSheet'), sc = document.getElementById('acctScrim');
+    function $(id){ return document.getElementById(id); }
+    function tidy(){
+      var box = $('mhRows'); if (!box) return;
+      ['bdayNudge', 'rwAlerts'].forEach(function(id){ var el = $(id); if (el && el.parentNode !== box) box.appendChild(el); });
+      var md = $('mfDealsSec'), host = $('dealsUnlocked'); if (md && host && md.parentNode !== host) host.appendChild(md);
+      var pc = $('rpMemberCard'); if (pc && pc.parentNode !== box) box.insertBefore(pc, box.firstChild);
+      var r = $('acctRefer'); if (r) r.hidden = !$('ggRefCard');
+      // Member deals live on the Rewards page, under the rewards
+    }
+    var tries = 0, tt = setInterval(function(){ tidy(); if (++tries > 40) clearInterval(tt); }, 750);
+    function open(){
+      if (!sh) return; tidy();
+      var mp = window.rollinMemberProfile || {};
+      var nm = [mp.first_name, mp.last_name].filter(Boolean).join(' ') || ($('rdAcctName') && $('rdAcctName').textContent) || '';
+      $('acctName').textContent = nm || 'Your account';
+      $('acctEmail').textContent = mp.email || ($('rdAcctEmail') && $('rdAcctEmail').textContent) || '';
+      sh.hidden = false; sc.hidden = false; body.classList.add('ws-locked'); $('acctClose').focus();
+    }
+    function close(){ if (!sh || sh.hidden) return; sh.hidden = true; sc.hidden = true; body.classList.remove('ws-locked'); }
+    window.rollinAccountOpen = open;
+    if (sh) {
+      $('acctClose').addEventListener('click', close);
+      sc.addEventListener('click', close);
+      document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
+      sh.addEventListener('click', function(e){
+        var b = e.target.closest && e.target.closest('[data-acct]'); if (!b) return;
+        var a = b.getAttribute('data-acct');
+        close();
+        if (a === 'qr') { var q = $('rwScanBtn'); if (q) q.click(); }
+        else if (a === 'refer') { var rr = $('mfReferRow'); if (rr) rr.click(); }
+        else if (a === 'gift') { var g = $('gift-cards'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        else if (a === 'out') { var o = $('rdAcctOut'); if (o) o.click(); }
+      });
+    }
+    // The avatar and the rewards page's account button open the sheet
+    document.addEventListener('click', function(e){
+      var t = e.target.closest && e.target.closest('[data-mh="account"], #rdAcct'); if (!t || !on()) return;
+      e.preventDefault(); e.stopImmediatePropagation(); open();
+    }, true);
+  })();
 </script>
 
 
@@ -10127,7 +10341,7 @@ body{ background:var(--bg); color:var(--ink); }
     var m = document.getElementById('menu'); if (m) m.scrollIntoView({ behavior:'smooth', block:'start' });
     say('Your bag is empty. Pick something from the menu.');
   });
-  bar.querySelector('[data-tab="home"]').addEventListener('click', function(e){ e.preventDefault(); window.scrollTo({ top:0, behavior:'smooth' }); });
+  bar.querySelector('[data-tab="home"]').addEventListener('click', function(e){ e.preventDefault(); if (window.rollinViewNow && window.rollinViewNow()) window.rollinView('home'); window.scrollTo({ top:0, behavior:'smooth' }); });
 
   // Which tab is lit: the section in the upper third of the screen
   var map = [['top','home'], ['menu','menu'], ['sauce','menu'], ['newdishes','menu'], ['flavors','menu'], ['signatures','menu'], ['deals','rewards'],
@@ -10135,6 +10349,7 @@ body{ background:var(--bg); color:var(--ink); }
   var ticking = false;
   function where(){
     ticking = false; if (bar.offsetParent === null && getComputedStyle(bar).display === 'none') return;
+    if (window.rollinViewNow && window.rollinViewNow()) return;
     var y = window.innerHeight * 0.33, hit = 'home';
     for (var i = 0; i < map.length; i++) {
       var el = document.getElementById(map[i][0]); if (!el || el.hidden || !el.offsetHeight) continue;
@@ -11561,7 +11776,7 @@ body.grp-open{ overflow:hidden; }
         (window.__czHeart ? window.__czHeart({ key: k, name: g.name }) : '') +
         '<div class="mf-fav-b"><b>' + esc(g.name) + '</b><small>' + (g.price != null ? money(g.price) : '') + '</small></div><button type="button" class="mf-add" data-cz-open="' + esc(k) + '" aria-label="Add ' + esc(g.name) + '">+</button></article>');
     });
-    document.getElementById('mfFavT').textContent = favs.length ? 'Your favorites' : 'Picked for you';
+    document.getElementById('mfFavT').textContent = last || favs.length ? 'Order again' : 'Picked for you';
     box.innerHTML = cards.join('');
     sec.hidden = !cards.length;
   }
@@ -12323,6 +12538,112 @@ body.mh-cater #catering{ display:block !important; }
   .mn-index{ padding-right:8px; border-right:1px solid var(--line); }
   .mn-detail .ws-grid{ grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:34px 24px; }
 }
+</style>
+<style id="simpleCheckoutCss">/* One-screen checkout (Dec 17): Pickup, You, Extras and the order as tidy rows; tap a row to change it.
+   No separate review step; tax and the online fee show as one "Tax and fees" line. */
+.co-row{ display:flex; align-items:center; gap:12px; width:calc(100% - 32px); margin:10px 16px 0; padding:14px 16px; border:1px solid var(--line); border-radius:18px; background:#fff; text-align:left; color:var(--ink); }
+.co-row.hidden{ display:none; }
+.co-row-ico{ flex:none; width:22px; height:22px; color:#B4532A; }
+.co-row-ico svg{ width:22px; height:22px; display:block; }
+.co-row-t{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.co-row-t b{ font-size:15.5px; font-weight:650; line-height:1.3; overflow-wrap:anywhere; }
+.co-row-t small{ font-size:13px; color:var(--muted); line-height:1.35; }
+.co-row-go{ flex:none; font-size:14px; font-weight:650; color:#B4532A; }
+#coExtrasRow .co-row-go{ font-size:22px; line-height:1; transition:transform .2s ease; }
+#coExtrasRow[aria-expanded="true"] .co-row-go{ transform:rotate(90deg); }
+.co-row-warn{ border-color:#E7B04B; background:#FFF7E6; }
+.co-row-warn small{ color:#8a5a00; font-weight:600; }
+.co-row-on{ border-color:#9CC5A1; background:#F2F9F2; }
+.co-row-on .co-row-t b{ color:#256b2e; }
+.co-row[aria-expanded="true"]{ border-color:var(--ink); }
+/* folds */
+#cartCheckoutView #pickupTimeSection:not(.co-open),
+#coExtrasBody:not(.co-open),
+#coSumBody:not(.co-open){ display:none !important; }
+#cartCheckoutView.co-who-compact:not(.co-who-open) #coWhoBox{ display:none; }
+#pickupTimeSection.co-open, #coExtrasBody.co-open{ margin:0 16px; padding:12px 4px 4px; }
+#coExtrasBody.co-open > *{ margin-left:0; margin-right:0; }
+/* the old two-step bits */
+#coEditDetailsBtn, #coForLine, .co-old-foot, #coOtherDay{ display:none !important; }
+#coStepDetails .cart-back-link{ margin-bottom:2px; }
+/* tip: one row of five */
+#tipSection{ margin-top:18px; }
+.tip-choice{ grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; }
+.tip-opt{ min-height:50px; font-size:14.5px; }
+.tip-opt .tip-amt{ font-size:11.5px; }
+/* order summary: one line, opens for items, tax and fees, tip */
+#coStepPay .checkout-summary{ padding:6px; background:transparent; box-shadow:none; margin:6px 0 0; }
+.co-sum-row{ margin:4px 10px 0; width:calc(100% - 20px); }
+.co-chev{ font-size:18px; transition:transform .2s ease; }
+.co-sum-row[aria-expanded="true"] .co-chev{ transform:rotate(180deg); }
+#coSumBody.co-open{ margin:8px 14px 0; padding:12px 14px; background:#fff; border-radius:16px; }
+#coPointsLine{ margin:12px 14px 0; }
+/* bag: dessert as a slim row */
+.cart-upsell.ups-sweet{ background:var(--panel, #F3EADB); border:0; padding:12px 40px 12px 14px; min-height:0; }
+.cart-upsell.ups-sweet b{ font-size:15px; margin-bottom:8px; }
+.cart-upsell.ups-sweet .ups-chip small{ margin-left:4px; color:var(--muted); font-weight:500; }
+</style>
+<style id="memberViewsCss">/* Member pages (Dec 17): one page per tab, a compact order card, a 4-part home, fewer banners. */
+body.member-mode[data-mv="home"] #menu,
+body.member-mode[data-mv="home"] #deals,
+body.member-mode[data-mv="home"] #gift-cards,
+body.member-mode[data-mv="rewards"] #gift-cards,
+body.member-mode[data-mv="gift"] #memberHome,
+body.member-mode[data-mv="gift"] #menu,
+body.member-mode[data-mv="gift"] #deals,
+body.member-mode[data-mv="gift"] #catering,
+body.member-mode[data-mv="menu"] #memberHome,
+body.member-mode[data-mv="menu"] #deals,
+body.member-mode[data-mv="menu"] #gift-cards,
+body.member-mode[data-mv="menu"] #catering,
+body.member-mode[data-mv="rewards"] #memberHome,
+body.member-mode[data-mv="rewards"] #menu,
+body.member-mode[data-mv="rewards"] #catering{ display:none !important; }
+/* fewer banners for members */
+body.member-mode #annbar, body.member-mode #soonBanner, body.member-mode #menu .sec-head .lead{ display:none !important; }
+/* Home: order card, rewards row, order again, today's deal; nothing else */
+body.member-mode #memberHome .wrap{ display:flex; flex-direction:column; }
+#memberHome .os{ order:1; }
+#memberHome #mrCard{ order:2; }
+#memberHome #mfFavSec{ order:3; }
+#memberHome #mfHero{ order:4; margin-top:22px; }
+#memberHome .mf-for, #memberHome #mfDealsSec, #memberHome .mf-rows{ display:none !important; }
+/* M2: compact order card, no big photo */
+#memberHome .os{ min-height:0; padding:18px 22px 6px; background:none; }
+#memberHome .os-photo{ display:none; }
+#memberHome .os-head{ font-size:clamp(28px, 7.6vw, 40px); max-width:16ch; margin-bottom:16px; }
+#memberHome .os-card{ margin-top:0; box-shadow:0 10px 30px -18px rgba(42,31,22,.45); border:1px solid var(--line); }
+@media (min-width:900px){
+  #memberHome .os{ margin-top:10px; padding:24px 0 6px; min-height:0; border-radius:0; }
+  #memberHome .os-card{ max-width:none; margin-top:0; }
+}
+/* M3: rewards as one light row */
+#memberHome .mr-card{ grid-template-columns:auto minmax(0, 1fr) auto; grid-template-areas:"ring mid act"; gap:12px; margin-top:16px; padding:12px 14px; background:#fff; color:var(--ink); border:1px solid var(--line); box-shadow:none; }
+#memberHome .mr-card::before, #memberHome .mr-card::after{ display:none; }
+#memberHome .mr-ring{ width:52px; height:52px; color:var(--ink); }
+#memberHome .mr-ring b{ font-size:16px; }
+#memberHome .mr-ring small{ font-size:10px; }
+#memberHome .mr-mid{ color:var(--ink); }
+#memberHome .mr-k{ color:#B4532A; font-size:11px; }
+#memberHome .mr-title{ font-family:var(--body, inherit); font-size:15.5px; font-weight:700; }
+#memberHome .mr-sub, #memberHome .mr-img{ display:none !important; }
+#memberHome .mr-foot{ display:contents; }
+#memberHome .mr-line{ display:none; }
+#memberHome .mr-act{ grid-area:act; background:var(--espresso, #2A1F16); color:#FBF6EC; }
+#memberHome .mr-act:not(.is-go){ background:var(--panel, #F3EADB); color:var(--ink); }
+#memberHome #mfFavSec{ margin-top:22px; }
+/* Account sheet */
+.acct-sheet{ max-height:88svh; overflow-y:auto; }
+.acct-who small{ display:block; margin-top:2px; font-size:13.5px; color:var(--muted); }
+.acct-rows{ display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+.acct-more{ display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+.acct-more > *{ margin:0 !important; }
+.acct-out{ display:block; width:100%; margin-top:16px; padding:12px; border-radius:999px; border:1px solid var(--line); font-weight:700; color:#B4532A; }
+#memberHome .mr-ring{ background:radial-gradient(closest-side, #fff 78%, transparent 79% 100%), conic-gradient(#E39B17 calc(var(--p) * 1%), #EFE5D6 0); }
+#memberHome .mr-card{ background:#fff; }
+/* the home deal card only on deal days */
+body.member-mode #mfHero[data-kind="pop"]{ display:none !important; }
+#dealsUnlocked #mfDealsSec{ margin-top:22px; }
 </style>
 <script id="textLinkJs">/* Tap to order (sms-link.sql): a guest who texted the truck opens
    rollinshawarma.com/?tx=TOKEN#menu. We fill in their name and phone, show a
