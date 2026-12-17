@@ -6255,7 +6255,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 
     <section class="ly-sec" aria-labelledby="lyH2">
       <h3 id="lyH2">2. Roll-In Pass</h3>
-      <p>Members add it to an online order. While it's active: one free combo upgrade per order. It does not renew on its own (no card is stored). Sales tax: the pass is not taxed. Check this with your accountant.</p>
+      <p>Members add it to an online order. While it's active: one free combo upgrade per order (then a wait before the next order gets one) and, if switched on, no online processing fee. The pass page is <a href="pass.html" target="_blank" rel="noopener">rollinshawarma.com/pass.html</a>. It does not renew on its own (no card is stored). Sales tax: the pass is not taxed. Check this with your accountant.</p>
       <label class="ly-switch" for="lyPassOn"><input type="checkbox" id="lyPassOn">Sell the pass</label>
       <div class="ly-grid">
         <label for="lyPassName">Name <input type="text" id="lyPassName" maxlength="40"></label>
@@ -6264,6 +6264,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         <label for="lyPassPerk">Free upgrade
           <select id="lyPassPerk"><option value="combo">Combo fries + drink</option><option value="fries">Combo fries only</option><option value="drink">Combo drink only</option></select></label>
         <label for="lyPassCap">Drink value covered <span class="ly-money">$<input type="number" id="lyPassCap" min="0" max="19.99" step="0.01" inputmode="decimal"></span><small>A pricier drink (lassi) pays the difference.</small></label>
+        <label for="lyPassWait">Wait between free upgrades (min) <input type="number" id="lyPassWait" min="0" max="1440" step="1" inputmode="numeric"><small>After an order uses the upgrade, the next one unlocks this many minutes later. 0 = no wait.</small></label>
+        <label class="ly-switch" for="lyPassNoFee"><input type="checkbox" id="lyPassNoFee">No online processing fee for pass members<small>The fee still applies to gift cards they buy.</small></label>
         <label for="lyPassMax">Most members at once <input type="number" id="lyPassMax" min="0" step="1" placeholder="No limit"><small>Blank or 0 = no limit.</small></label>
       </div>
       <div class="ly-preview" id="lyPassPreview"></div>
@@ -25174,6 +25176,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     $('lyPromptOn').checked = !!s.prompt_on; $('lyPromptTitle').value = s.prompt_title || ''; $('lyPromptText').value = s.prompt_text || '';
     $('lyPassOn').checked = !!s.pass_on; $('lyPassName').value = s.pass_name || ''; $('lyPassPrice').value = Number(s.pass_price).toFixed(2);
     $('lyPassDays').value = s.pass_days; $('lyPassPerk').value = s.pass_perk; $('lyPassCap').value = Number(s.pass_drink_cap).toFixed(2); $('lyPassMax').value = s.pass_cap || '';
+    $('lyPassWait').value = s.pass_perk_wait_min == null ? 40 : s.pass_perk_wait_min; $('lyPassNoFee').checked = s.pass_no_fee !== false;
     $('lyStreakOn').checked = !!s.streak_on; $('lyStreakWeeks').value = s.streak_weeks; $('lyStreakMin').value = Number(s.streak_min).toFixed(2);
     $('lyStreakReward').value = s.streak_reward; $('lyStreakPoints').value = s.streak_points; $('lyStreakDays').value = s.streak_valid_days;
     var st = s.stats || {};
@@ -25181,6 +25184,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       [st.active_passes || 0, 'Active passes'],
       [money(st.pass_sales_30d), 'Pass sales, 30 days (' + (st.passes_30d || 0) + ')'],
       [money(st.perk_cost_30d), 'Free upgrades given, 30 days'],
+      [money(st.fee_waived_30d), 'Online fees waived, 30 days'],
       [(st.streak_rewards_30d || 0) + ' / ' + (st.streak_used_30d || 0), 'Streak rewards earned / used, 30 days']
     ].map(function(x){ return '<div class="ly-stat"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('');
     preview();
@@ -25190,8 +25194,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     $('lyPromptPreview').innerHTML = $('lyPromptOn').checked ? '<b>' + esc($('lyPromptTitle').value) + '</b><br>' + esc(($('lyPromptText').value || '').replace(/\{points\}/g, pts)) + ' <small>(example: a $15 order)</small>' : 'Off: guests go straight to checkout.';
     var price = Number($('lyPassPrice').value) || 0, cap = Number($('lyPassCap').value) || 0, perk = $('lyPassPerk').value;
     var val = (perk !== 'drink' ? 2 : 0) + (perk !== 'fries' ? cap : 0);
+    // No online fee on a $15.98 combo order (after the upgrade): about $0.72.
+    var nofee = $('lyPassNoFee') && $('lyPassNoFee').checked ? 0.72 : 0, wait = Number($('lyPassWait') && $('lyPassWait').value) || 0;
     $('lyPassPreview').innerHTML = $('lyPassOn').checked
-      ? 'Customers see: <b>' + esc($('lyPassName').value || 'Roll-In Pass') + ' ' + money(price) + ' for ' + esc($('lyPassDays').value) + ' days</b>. Each upgrade is worth about ' + money(val) + ' (with $2.00 fries), so it pays for itself in ' + (val > 0 ? Math.ceil(price / val) : '–') + ' orders. Your food cost per upgrade is lower than its menu price.'
+      ? 'Customers see: <b>' + esc($('lyPassName').value || 'Roll-In Pass') + ' ' + money(price) + ' for ' + esc($('lyPassDays').value) + ' days</b>. Each upgrade is worth about ' + money(val) + ' (with $2.00 fries)' + (nofee ? ', plus about ' + money(nofee) + ' of online fee they skip' : '') + ', so it pays for itself in ' + (val + nofee > 0 ? Math.ceil(price / (val + nofee)) : '\u2013') + ' orders. ' + (wait ? 'One upgrade per order, then the next unlocks ' + wait + ' min later. ' : 'One upgrade per order. ') + 'Your food cost per upgrade is lower than its menu price. Pass page: <a href="pass.html" target="_blank" rel="noopener">pass.html</a>.'
       : 'Off: not sold. Members who already have a pass keep it until it ends.';
     var r = $('lyStreakReward').value;
     $('lyStreakPreview').innerHTML = $('lyStreakOn').checked
@@ -25220,6 +25226,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       prompt_on: $('lyPromptOn').checked, prompt_title: $('lyPromptTitle').value, prompt_text: $('lyPromptText').value,
       pass_on: $('lyPassOn').checked, pass_name: $('lyPassName').value, pass_price: num('lyPassPrice'), pass_days: num('lyPassDays'),
       pass_perk: $('lyPassPerk').value, pass_drink_cap: num('lyPassCap'), pass_cap: num('lyPassMax') || 0,
+      pass_perk_wait_min: num('lyPassWait') == null ? 40 : num('lyPassWait'), pass_no_fee: $('lyPassNoFee').checked,
       streak_on: $('lyStreakOn').checked, streak_weeks: num('lyStreakWeeks'), streak_min: num('lyStreakMin'),
       streak_reward: $('lyStreakReward').value, streak_points: num('lyStreakPoints'), streak_valid_days: num('lyStreakDays')
     };
