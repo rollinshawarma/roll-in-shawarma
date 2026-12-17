@@ -4782,6 +4782,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <button type="button" class="nav-link nav-hub hidden" data-hub-id="rewards" id="navHub_rewards"><svg class="icon"><use href="#ic-gift"/></svg>Rewards &amp; credit<span class="nav-badge hidden"></span></button>
       <button class="nav-link nav-member hidden" data-tab="perks" data-hub="rewards" data-tab-label="Redeem rewards" id="tabPerksBtn"><svg class="icon"><use href="#ic-gift"/></svg>Redeem rewards</button>
       <button class="nav-link nav-member" data-tab="storecredit" data-hub="rewards" data-tab-label="Store credit" id="tabStorecreditBtn"><svg class="icon"><use href="#ic-dollar"/></svg>Store credit</button>
+      <button class="nav-link nav-member hidden" data-tab="loyalty" data-hub="rewards" data-tab-label="Loyalty" id="tabLoyaltyBtn"><svg class="icon"><use href="#ic-heart"/></svg>Loyalty</button>
       <div class="nav-section-label">Kitchen ops</div>
       <button class="nav-link" data-tab="checklists" id="tabChecklistsBtn"><svg class="icon"><use href="#ic-check"/></svg>Checklists</button>
       <button class="nav-link" data-tab="prep" id="tabPrepBtn"><svg class="icon"><use href="#ic-flame"/></svg>Prep list</button>
@@ -6209,6 +6210,96 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     <div id="scrRecent"></div>
     <div id="scrSettings"></div>
     <dialog class="pp-dialog scr-dlg" id="scrDlg" aria-labelledby="scrDlgT"><div class="pp-dlg-body" id="scrDlgBody"></div></dialog>
+  </div>
+
+  <div class="tab-panel hidden" id="panelLoyalty">
+    <style>
+      #panelLoyalty .ly-stats{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:10px; margin:0 0 18px; }
+      #panelLoyalty .ly-stat{ border:1px solid var(--ds-border, #e6ddd0); border-radius:14px; padding:12px 14px; background:var(--ds-surface, #fff); min-width:0; }
+      #panelLoyalty .ly-stat b{ display:block; font-size:22px; }
+      #panelLoyalty .ly-stat span{ font-size:13px; color:var(--ds-text-2, #5d5246); }
+      #panelLoyalty .ly-sec{ border:1px solid var(--ds-border, #e6ddd0); border-radius:16px; padding:16px; background:var(--ds-surface, #fff); margin:0 0 16px; }
+      #panelLoyalty .ly-sec h3{ margin:0 0 4px; font-size:18px; }
+      #panelLoyalty .ly-sec > p{ margin:0 0 12px; font-size:14px; color:var(--ds-text-2, #5d5246); }
+      #panelLoyalty .ly-switch{ display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; background:var(--ds-subtle, #f6f1ea); margin:0 0 12px; font-weight:600; }
+      #panelLoyalty .ly-switch input{ width:22px; height:22px; flex:none; margin:0; }
+      #panelLoyalty .ly-grid{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:12px; }
+      #panelLoyalty .ly-grid label, #panelLoyalty .ly-full{ display:flex; flex-direction:column; gap:6px; font-weight:600; font-size:14px; margin:0; min-width:0; }
+      #panelLoyalty .ly-full{ margin-top:12px; }
+      #panelLoyalty .ly-grid small, #panelLoyalty .ly-full small{ font-weight:400; color:var(--ds-text-3, #6f6457); }
+      #panelLoyalty .ly-money{ display:flex; align-items:center; gap:6px; }
+      #panelLoyalty .ly-preview{ margin-top:10px; padding:10px 12px; border-radius:12px; border:1px dashed var(--ds-border, #e6ddd0); font-size:14px; }
+      #panelLoyalty .ly-wrap{ overflow-x:auto; }
+      #panelLoyalty table td.n, #panelLoyalty table th.n{ text-align:right; white-space:nowrap; }
+      #panelLoyalty .ly-pill{ display:inline-block; padding:2px 9px; border-radius:999px; font-size:12.5px; font-weight:700; background:#e3f1e3; color:#1e5a26; }
+      #panelLoyalty .ly-pill.off{ background:var(--ds-subtle, #f1ebe2); color:var(--ds-text-2, #5d5246); }
+      #panelLoyalty .ly-grant{ display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-top:12px; }
+      #panelLoyalty .ly-grant input{ margin:0; }
+      @media (max-width: 800px){ #panelLoyalty .ly-stats{ grid-template-columns:repeat(2, minmax(0, 1fr)); } #panelLoyalty .ly-grid{ grid-template-columns:1fr; } }
+    </style>
+    <div class="page-head">
+      <h2>Loyalty</h2>
+      <p class="hint">The join prompt guests see before checkout, the Roll-In Pass, and the weekly streak. Changes show on the website within a minute.</p>
+    </div>
+    <div class="ly-stats" id="lyStats"></div>
+    <div id="lyMsg"></div>
+
+    <section class="ly-sec" aria-labelledby="lyH1">
+      <h3 id="lyH1">1. Join prompt (before checkout)</h3>
+      <p>Guests who aren't signed in see this once per visit when they tap Checkout. They can join or continue as a guest.</p>
+      <label class="ly-switch" for="lyPromptOn"><input type="checkbox" id="lyPromptOn">Show the join prompt</label>
+      <label class="ly-full" for="lyPromptTitle">Title <input type="text" id="lyPromptTitle" maxlength="60"></label>
+      <label class="ly-full" for="lyPromptText">Message <small>{points} becomes the points this order would earn.</small><textarea id="lyPromptText" rows="2" maxlength="240"></textarea></label>
+      <div class="ly-preview" id="lyPromptPreview"></div>
+    </section>
+
+    <section class="ly-sec" aria-labelledby="lyH2">
+      <h3 id="lyH2">2. Roll-In Pass</h3>
+      <p>Members add it to an online order. While it's active: one free combo upgrade per order. It does not renew on its own (no card is stored). Sales tax: the pass is not taxed. Check this with your accountant.</p>
+      <label class="ly-switch" for="lyPassOn"><input type="checkbox" id="lyPassOn">Sell the pass</label>
+      <div class="ly-grid">
+        <label for="lyPassName">Name <input type="text" id="lyPassName" maxlength="40"></label>
+        <label for="lyPassPrice">Price <span class="ly-money">$<input type="number" id="lyPassPrice" min="0.5" max="99.99" step="0.01" inputmode="decimal"></span></label>
+        <label for="lyPassDays">Lasts (days) <input type="number" id="lyPassDays" min="1" max="366" step="1"></label>
+        <label for="lyPassPerk">Free upgrade
+          <select id="lyPassPerk"><option value="combo">Combo fries + drink</option><option value="fries">Combo fries only</option><option value="drink">Combo drink only</option></select></label>
+        <label for="lyPassCap">Drink value covered <span class="ly-money">$<input type="number" id="lyPassCap" min="0" max="19.99" step="0.01" inputmode="decimal"></span><small>A pricier drink (lassi) pays the difference.</small></label>
+        <label for="lyPassMax">Most members at once <input type="number" id="lyPassMax" min="0" step="1" placeholder="No limit"><small>Blank or 0 = no limit.</small></label>
+      </div>
+      <div class="ly-preview" id="lyPassPreview"></div>
+    </section>
+
+    <section class="ly-sec" aria-labelledby="lyH3">
+      <h3 id="lyH3">3. Weekly streak (members)</h3>
+      <p>Weeks run Monday to Sunday. A member who orders in enough weeks in a row gets the reward; the count keeps going and pays again every time it completes.</p>
+      <label class="ly-switch" for="lyStreakOn"><input type="checkbox" id="lyStreakOn">Run the weekly streak</label>
+      <div class="ly-grid">
+        <label for="lyStreakWeeks">Weeks in a row <input type="number" id="lyStreakWeeks" min="2" max="12" step="1"></label>
+        <label for="lyStreakMin">Minimum food per order <span class="ly-money">$<input type="number" id="lyStreakMin" min="0" max="499" step="0.01" inputmode="decimal"></span></label>
+        <label for="lyStreakReward">Reward
+          <select id="lyStreakReward"><option value="combo">Free combo upgrade</option><option value="points">Bonus points</option></select></label>
+        <label for="lyStreakPoints">Bonus points <input type="number" id="lyStreakPoints" min="1" max="5000" step="1"></label>
+        <label for="lyStreakDays">Upgrade good for (days) <input type="number" id="lyStreakDays" min="1" max="90" step="1"></label>
+      </div>
+      <div class="ly-preview" id="lyStreakPreview"></div>
+    </section>
+
+    <div class="ad-actions" style="margin:0 0 22px"><button type="button" class="btn-primary" id="lySave">Save loyalty settings</button></div>
+
+    <section class="ly-sec" aria-labelledby="lyH4">
+      <h3 id="lyH4">Pass members</h3>
+      <p>Active passes and those that ended in the last 60 days. To refund a pass, refund its order in Square: the pass ends by itself.</p>
+      <div class="card ly-wrap"><table>
+        <thead><tr><th>Member</th><th>Status</th><th>Ends</th><th>Bought</th><th class="n">Upgrades used</th><th class="n">Value given</th><th></th></tr></thead>
+        <tbody id="lyRows"><tr><td colspan="7">Loading&hellip;</td></tr></tbody>
+      </table></div>
+      <div class="ly-grant">
+        <label class="ly-full" style="margin:0;flex:1 1 220px" for="lyGrantEmail">Give a free pass <input type="email" id="lyGrantEmail" placeholder="Member email"></label>
+        <label class="ly-full" style="margin:0;flex:0 1 110px" for="lyGrantDays">Days <input type="number" id="lyGrantDays" min="1" max="366" value="30"></label>
+        <label class="ly-full" style="margin:0;flex:1 1 200px" for="lyGrantNote">Note <input type="text" id="lyGrantNote" maxlength="200" placeholder="e.g. Sorry about the wait"></label>
+        <button type="button" class="btn-secondary" id="lyGrant">Give pass</button>
+      </div>
+    </section>
   </div>
 
 
@@ -25057,6 +25148,114 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var panel = $('panelMenueng');
     new MutationObserver(function(){ if (!panel.classList.contains('hidden') && !loaded) days(30); }).observe(panel, { attributes: true, attributeFilter: ['class'] });
     if (!panel.classList.contains('hidden')) days(30);
+  }
+  var tries = 0, t = setInterval(function(){
+    var e = window.currentEmployee || (typeof currentEmployee !== 'undefined' ? currentEmployee : null);
+    if (e && e.role) { clearInterval(t); if (e.role === 'manager' || e.role === 'admin') start(); }
+    else if (++tries > 600) clearInterval(t);
+  }, 500);
+})();
+</script>
+<script id="loyalty-js">/* Loyalty (roll-in-pass.sql): Rewards & credit -> Loyalty, managers.
+   Join prompt, Roll-In Pass, weekly streak settings; pass members list. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  if (!$('panelLoyalty') || typeof sb === 'undefined') return;
+  var S = null, started = false, loaded = false;
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function money(n){ return '$' + Number(n || 0).toFixed(2); }
+  function msg(t, k){ if (typeof showMsg === 'function') showMsg('lyMsg', t, k || 'ok'); else $('lyMsg').textContent = t; }
+  function day(iso){ try { return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); } catch (e) { return ''; } }
+  function err(e){ var m = String((e && e.message) || e || ''); return /does not exist|schema cache/i.test(m) ? 'Run roll-in-pass.sql in Supabase first.' : m || 'Something went wrong.'; }
+  function num(id){ var v = $(id).value; return v === '' ? null : Number(v); }
+
+  function fill(s){
+    S = s;
+    $('lyPromptOn').checked = !!s.prompt_on; $('lyPromptTitle').value = s.prompt_title || ''; $('lyPromptText').value = s.prompt_text || '';
+    $('lyPassOn').checked = !!s.pass_on; $('lyPassName').value = s.pass_name || ''; $('lyPassPrice').value = Number(s.pass_price).toFixed(2);
+    $('lyPassDays').value = s.pass_days; $('lyPassPerk').value = s.pass_perk; $('lyPassCap').value = Number(s.pass_drink_cap).toFixed(2); $('lyPassMax').value = s.pass_cap || '';
+    $('lyStreakOn').checked = !!s.streak_on; $('lyStreakWeeks').value = s.streak_weeks; $('lyStreakMin').value = Number(s.streak_min).toFixed(2);
+    $('lyStreakReward').value = s.streak_reward; $('lyStreakPoints').value = s.streak_points; $('lyStreakDays').value = s.streak_valid_days;
+    var st = s.stats || {};
+    $('lyStats').innerHTML = [
+      [st.active_passes || 0, 'Active passes'],
+      [money(st.pass_sales_30d), 'Pass sales, 30 days (' + (st.passes_30d || 0) + ')'],
+      [money(st.perk_cost_30d), 'Free upgrades given, 30 days'],
+      [(st.streak_rewards_30d || 0) + ' / ' + (st.streak_used_30d || 0), 'Streak rewards earned / used, 30 days']
+    ].map(function(x){ return '<div class="ly-stat"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('');
+    preview();
+  }
+  function preview(){
+    var pts = 150;
+    $('lyPromptPreview').innerHTML = $('lyPromptOn').checked ? '<b>' + esc($('lyPromptTitle').value) + '</b><br>' + esc(($('lyPromptText').value || '').replace(/\{points\}/g, pts)) + ' <small>(example: a $15 order)</small>' : 'Off: guests go straight to checkout.';
+    var price = Number($('lyPassPrice').value) || 0, cap = Number($('lyPassCap').value) || 0, perk = $('lyPassPerk').value;
+    var val = (perk !== 'drink' ? 2 : 0) + (perk !== 'fries' ? cap : 0);
+    $('lyPassPreview').innerHTML = $('lyPassOn').checked
+      ? 'Customers see: <b>' + esc($('lyPassName').value || 'Roll-In Pass') + ' ' + money(price) + ' for ' + esc($('lyPassDays').value) + ' days</b>. Each upgrade is worth about ' + money(val) + ' (with $2.00 fries), so it pays for itself in ' + (val > 0 ? Math.ceil(price / val) : '–') + ' orders. Your food cost per upgrade is lower than its menu price.'
+      : 'Off: not sold. Members who already have a pass keep it until it ends.';
+    var r = $('lyStreakReward').value;
+    $('lyStreakPreview').innerHTML = $('lyStreakOn').checked
+      ? 'Members see: <b>order ' + esc($('lyStreakWeeks').value) + ' weeks in a row (' + money($('lyStreakMin').value) + '+ of food) to get ' + (r === 'points' ? esc($('lyStreakPoints').value) + ' bonus points' : 'a free combo upgrade, good for ' + esc($('lyStreakDays').value) + ' days') + '</b>.'
+      : 'Off: no streak shown and no new rewards.';
+    $('lyStreakPoints').closest('label').style.display = r === 'points' ? '' : 'none';
+    $('lyStreakDays').closest('label').style.display = r === 'combo' ? '' : 'none';
+  }
+  function rows(list){
+    $('lyRows').innerHTML = (list || []).length ? list.map(function(p){
+      return '<tr><td><b>' + esc(p.name || '—') + '</b><br><small>' + esc(p.email) + '</small></td>' +
+        '<td><span class="ly-pill' + (p.active ? '' : ' off') + '">' + (p.active ? 'Active' : new Date(p.starts_at) > new Date() ? 'Starts ' + esc(day(p.starts_at)) : 'Ended') + '</span></td>' +
+        '<td>' + esc(day(p.ends_at)) + '</td>' +
+        '<td>' + (p.free ? 'Free' + (p.note ? ': ' + esc(p.note) : '') : money(p.price) + (p.ref ? ' · ' + esc(p.ref) : '')) + '</td>' +
+        '<td class="n">' + esc(p.perks_used) + '</td><td class="n">' + money(p.perk_value) + '</td>' +
+        '<td>' + (p.active || new Date(p.starts_at) > new Date() ? '<button type="button" class="btn-secondary btn-small" data-ly-end="' + esc(p.id) + '">End now</button>' : '') + '</td></tr>';
+    }).join('') : '<tr><td colspan="7">No passes yet.</td></tr>';
+  }
+  function load(){
+    loaded = true;
+    sb.rpc('loyalty_settings_get').then(function(r){ if (r.error) return msg(err(r.error), 'error'); fill(r.data); });
+    sb.rpc('loyalty_pass_list').then(function(r){ if (!r.error) rows(r.data); });
+  }
+  function save(){
+    var p = {
+      prompt_on: $('lyPromptOn').checked, prompt_title: $('lyPromptTitle').value, prompt_text: $('lyPromptText').value,
+      pass_on: $('lyPassOn').checked, pass_name: $('lyPassName').value, pass_price: num('lyPassPrice'), pass_days: num('lyPassDays'),
+      pass_perk: $('lyPassPerk').value, pass_drink_cap: num('lyPassCap'), pass_cap: num('lyPassMax') || 0,
+      streak_on: $('lyStreakOn').checked, streak_weeks: num('lyStreakWeeks'), streak_min: num('lyStreakMin'),
+      streak_reward: $('lyStreakReward').value, streak_points: num('lyStreakPoints'), streak_valid_days: num('lyStreakDays')
+    };
+    if (!/\{points\}/.test(p.prompt_text || '') && p.prompt_on) msg('Tip: put {points} in the message to show the points they\u2019d earn.', 'ok');
+    var b = $('lySave'); b.disabled = true;
+    sb.rpc('loyalty_settings_save', { p: p }).then(function(r){
+      b.disabled = false;
+      if (r.error) return msg(err(r.error), 'error');
+      fill(r.data); msg('Saved. The website picks it up within a minute.');
+    }, function(){ b.disabled = false; msg('Couldn\u2019t reach the server. Try again.', 'error'); });
+  }
+  function start(){
+    if (started) return; started = true;
+    $('tabLoyaltyBtn').classList.remove('hidden');
+    $('lySave').addEventListener('click', save);
+    $('panelLoyalty').addEventListener('input', preview);
+    $('panelLoyalty').addEventListener('change', preview);
+    $('lyGrant').addEventListener('click', function(){
+      var em = $('lyGrantEmail').value.trim(), d = Number($('lyGrantDays').value);
+      if (!em) return msg('Enter the member\u2019s email.', 'error');
+      sb.rpc('loyalty_pass_grant', { p_email: em, p_days: d, p_note: $('lyGrantNote').value }).then(function(r){
+        if (r.error) return msg(err(r.error), 'error');
+        rows(r.data); $('lyGrantEmail').value = ''; $('lyGrantNote').value = ''; msg('Pass given for ' + d + ' days.');
+      });
+    });
+    $('lyRows').addEventListener('click', function(e){
+      var b = e.target.closest('[data-ly-end]'); if (!b) return;
+      if (b.getAttribute('data-sure') !== '1') { b.setAttribute('data-sure', '1'); b.textContent = 'Tap again to end'; return; }
+      sb.rpc('loyalty_pass_end', { p_id: b.getAttribute('data-ly-end') }).then(function(r){
+        if (r.error) return msg(err(r.error), 'error');
+        rows(r.data); msg('Pass ended.');
+      });
+    });
+    var panel = $('panelLoyalty');
+    new MutationObserver(function(){ if (!panel.classList.contains('hidden') && !loaded) load(); }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+    if (!panel.classList.contains('hidden')) load();
   }
   var tries = 0, t = setInterval(function(){
     var e = window.currentEmployee || (typeof currentEmployee !== 'undefined' ? currentEmployee : null);
