@@ -1776,6 +1776,37 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   </div>
 </header>
 
+<!-- Member home (signed-in members only): sample 1 "member home first" -->
+<section id="memberHome" class="mh member-only" aria-labelledby="mhHi" hidden>
+  <div class="wrap">
+    <div class="mh-top">
+      <div><h2 id="mhHi">Hi there</h2><small id="mhSub">Roll-In Rewards</small></div>
+      <button type="button" class="mh-av" data-mh="account" aria-label="Your account"><span id="mhAv">M</span></button>
+    </div>
+    <button type="button" class="mh-card" data-mh="rewards" aria-label="Your rewards">
+      <span class="mh-card-top"><span><b id="mhPts">0</b> <small>pts</small></span><span class="mh-card-go">Rewards <span aria-hidden="true">&rsaquo;</span></span></span>
+      <span class="mh-road" id="mhRoad" aria-hidden="true"></span>
+      <span class="mh-next" id="mhNext">Loading your points&hellip;</span>
+    </button>
+    <div class="mh-actions" role="group" aria-label="Shortcuts">
+      <button type="button" data-mh="again"><span class="mh-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></span>Order again</button>
+      <button type="button" data-mh="qr"><span class="mh-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></span>Member ID</button>
+      <button type="button" data-mh="rewards"><span class="mh-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span>Rewards</button>
+      <button type="button" data-mh="gift"><span class="mh-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8c-2-4-6-4-6-1.5S10 8 12 8zm0 0c2-4 6-4 6-1.5S14 8 12 8z"/></svg></span>Gift cards</button>
+    </div>
+    <article class="mh-usual" id="mhUsual" hidden>
+      <img id="mhUsualImg" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="mh-usual-t"><small>Your usual</small><b id="mhUsualName"></b><span id="mhUsualMeta"></span></div>
+      <button type="button" class="mh-usual-go" id="mhUsualGo" data-cz-again="">Add to bag</button>
+    </article>
+    <section class="rd-ready hidden" id="rdReady" aria-labelledby="rdReadyTitle">
+      <h4 id="rdReadyTitle">Ready to redeem</h4>
+      <div class="rd-ready-list" id="rdReadyList"></div>
+    </section>
+    <div class="mh-rows" id="mhRows"></div>
+  </div>
+</section>
+
 <section id="menu" class="sec">
   <div class="wrap">
     <div class="sec-head">
@@ -2077,10 +2108,6 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         <img class="rd-nc-ico" id="rdNextImg" alt="" hidden>
       </div>
 
-      <section class="rd-ready hidden" id="rdReady" aria-labelledby="rdReadyTitle">
-        <h4 id="rdReadyTitle">Ready to redeem</h4>
-        <div class="rd-ready-list" id="rdReadyList"></div>
-      </section>
 
       <!-- Platinum: progress or "secret menu unlocked" (secret-menu.sql) -->
       <div class="pt-card" id="ptCard" hidden>
@@ -6910,8 +6937,9 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       if (!LME || !LP || (!rpOn('streak') && !LME.pass && !rpOn('pass'))) { if (el) el.hidden = true; return; }
       if (!el) {
         el = document.createElement('div'); el.id = 'rpMemberCard'; el.className = 'rp-member';
-        var anchor = document.getElementById('ptCard') || null;
-        if (anchor && anchor.parentNode === host) host.insertBefore(el, anchor); else host.appendChild(el);
+        var rows = document.getElementById('mhRows'), anchor = document.getElementById('ptCard') || null;
+        if (rows) rows.appendChild(el);
+        else if (anchor && anchor.parentNode === host) host.insertBefore(el, anchor); else host.appendChild(el);
       }
       el.hidden = false;
       var h = '', FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5 5 5.6 5 10.2A5 5 0 0 1 12 17a5 5 0 0 1-5-4.8c0-1.8.8-3 1.8-4 .2 1.6 1 2.6 2.2 3C10.6 8.3 11 5 12 2z" fill="currentColor"/><path d="M12 22a6.5 6.5 0 0 1-6.5-6.5c0-1 .2-1.8.5-2.6A6 6 0 0 0 12 19a6 6 0 0 0 6-6.1c.3.8.5 1.6.5 2.6A6.5 6.5 0 0 1 12 22z" fill="currentColor" opacity=".55"/></svg>';
@@ -7855,12 +7883,14 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
         localStorage.setItem('rollinMemberFirstName', profile.first_name || '');
       } catch(e){}
 
-      // move the greeting/deals section above the menu, so logged-in members
-      // see: greeting -> QR -> menu, instead of menu -> greeting
-      var dealsSection = document.getElementById('deals');
-      var menuSection = document.getElementById('menu');
-      if (dealsSection && menuSection && menuSection.parentNode) {
-        menuSection.parentNode.insertBefore(dealsSection, menuSection);
+      // Member home (sample 1): greeting, points, shortcuts, your usual and
+      // ready rewards sit above the menu; the full rewards page stays below it.
+      var mh = document.getElementById('memberHome');
+      if (mh) {
+        mh.hidden = false;
+        var hr = new Date().getHours(), part = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+        document.getElementById('mhHi').textContent = part + (profile.first_name ? ', ' + profile.first_name : '');
+        document.getElementById('mhAv').textContent = String(profile.first_name || 'M').charAt(0).toUpperCase();
       }
 
       // Signed in from the cart or checkout: stay there. Otherwise show the member area.
@@ -8732,9 +8762,27 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
                : '<small>' + fmt(it.points) + ' pts</small><button type="button" class="rd-rbtn" data-rw-redeem="' + esc(it.key) + '">Redeem</button>') +
           '</div></div>';
       }).join('');
+      // Member home card: points, a mini road, what's next.
+      if ($('mhPts')) {
+        $('mhPts').textContent = fmt(bal);
+        $('mhNext').innerHTML = next ? '<b>' + fmt(next.points - bal) + ' pts</b> to a ' + esc(next.title.replace(/^Free /, 'free ')) : 'Every reward is unlocked. Treat yourself!';
+        $('mhRoad').innerHTML = '<i class="mh-fill" style="width:' + (pos * 100).toFixed(1) + '%"></i>' +
+          stops.map(function(st, k){ var f = (k + 1) / (n + 1); return '<span class="mh-dot' + (bal >= st.points ? ' got' : '') + '" style="left:' + (f * 100).toFixed(1) + '%"><img src="' + esc(rdIcon(st)) + '" alt="" onerror="this.remove()"></span>'; }).join('') +
+          '<span class="mh-truck" style="left:' + (pos * 100).toFixed(1) + '%">' + (RD_ICON.truck ? '<img src="' + esc(RD_ICON.truck) + '" alt="">' : TRUCK) + '</span>';
+      }
       var ht = $('rdHeadTruck'); if (ht && RD_ICON.truck && ht.hidden) { ht.onerror = function(){ ht.hidden = true; }; ht.src = RD_ICON.truck; ht.hidden = false; }
       window.__rdLevel && window.__rdLevel();
     }
+    // Member home shortcuts.
+    document.addEventListener('click', function(e){
+      var t = e.target.closest && e.target.closest('[data-mh]'); if (!t) return;
+      var a = t.getAttribute('data-mh'), go = function(id){ var el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      if (a === 'qr') { var q = $('rwScanBtn'); if (q) q.click(); }
+      else if (a === 'rewards') go('deals');
+      else if (a === 'gift') go('gift-cards');
+      else if (a === 'again') { if (document.getElementById('czUsuals')) go('czUsuals'); else go('menu'); }
+      else if (a === 'account') { go('deals'); setTimeout(function(){ var b = $('rdAcct'); if (b) b.click(); }, 650); }
+    });
     // Account button: name, email, Member ID, sign out.
     (function(){
       var b = $('rdAcct'), pop = $('rdAcctPop');
@@ -11312,6 +11360,7 @@ body.grp-open{ overflow:hidden; }
     var groups = window.__ws.groups();
     var favList = favs.filter(function(k){ return groups[k] && groups[k].items.some(window.__ws.avail); }).slice(0, 8);
     var orders = recent.filter(function(o){ return lines(o).some(function(l){ return !isCombo(l) && window.__ws.avail(window.__ws.item(l.menu_item_id)); }); }).slice(0, 3);
+    paintUsual(orders[0] || null);
     if (!favList.length && !orders.length) return;
     var h = '<section class="ws-sec cz-usuals" id="czUsuals" aria-labelledby="czUsualsT"><h3 class="ws-sec-title" id="czUsualsT">' + (orders.length ? 'Order again' : 'Your favorites') + '</h3>';
     if (orders.length) h += '<div class="cz-orders">' + orders.map(function(o){
@@ -11324,6 +11373,18 @@ body.grp-open{ overflow:hidden; }
       return '<button type="button" class="cz-fav" data-cz-open="' + esc(k) + '"><img src="' + esc(photo(k)) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span><b>' + esc(g.name) + '</b><small>' + money(pr) + '</small></span></button>'; }).join('') + '</div>';
     if (!signedIn() && favList.length) h += '<p class="cz-hint">Favorites are saved on this phone. Sign in to Roll-In Rewards to keep them and order again in one tap.</p>';
     box.insertAdjacentHTML('afterbegin', h + '</section>');
+  }
+  // Member home "Your usual": the newest order that can be made today.
+  function paintUsual(o){
+    var box = document.getElementById('mhUsual'); if (!box) return;
+    if (!o || !signedIn()) { box.hidden = true; return; }
+    var ls = lines(o).filter(function(l){ return !isCombo(l); }); if (!ls.length) { box.hidden = true; return; }
+    var first = groupOf(ls[0].menu_item_id);
+    document.getElementById('mhUsualImg').src = first ? photo(first) : '';
+    document.getElementById('mhUsualName').textContent = ls.slice(0, 2).map(function(l){ return (l.quantity > 1 ? l.quantity + '\u00d7 ' : '') + label(l); }).join(' + ') + (ls.length > 2 ? ' +' + (ls.length - 2) + ' more' : '');
+    document.getElementById('mhUsualMeta').textContent = when(o.at) + ' \u00b7 ' + money(o.total);
+    document.getElementById('mhUsualGo').setAttribute('data-cz-again', o.id);
+    box.hidden = false;
   }
   var SPICE_RE = /🌶\s*([A-Za-z ]+)/;
   document.addEventListener('click', function(e){
@@ -11830,6 +11891,54 @@ html.au-open .rd-fab{ display:none !important; }
   .au-sheet .au-done{ text-align:left; }
   .au-sheet .au-mcard{ margin-left:0; }
 }
+
+/* ---- Member home (sample 1): above the menu for signed-in members ---- */
+body:not(.member-mode) #memberHome, #memberHome[hidden]{ display:none !important; }
+.mh{ padding:18px 0 6px; }
+.mh .wrap{ max-width:660px; }
+.mh-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.mh-top h2{ margin:0; font-family:var(--display); font-size:28px; line-height:1.15; letter-spacing:-.01em; }
+.mh-top small{ display:block; font-size:13.5px; color:var(--muted); margin-top:2px; }
+.mh-av{ width:44px; height:44px; border-radius:50%; flex:none; background:#C8673A; color:#fff; font-weight:700; font-size:18px; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 0 0 3px #fff, 0 0 0 4px var(--line); }
+.mh-card{ display:block; width:100%; margin-top:14px; padding:16px 16px 14px; border-radius:20px; text-align:left; color:#FBF6EC;
+  background:radial-gradient(120% 140% at 100% 0%, #B4532A 0%, #6E2F17 48%, #2A1F16 100%); box-shadow:0 16px 34px -18px rgba(42,31,22,.7); }
+.mh-card-top{ display:flex; align-items:baseline; justify-content:space-between; }
+.mh-card-top b{ font-family:var(--display); font-size:36px; line-height:1; font-variant-numeric:tabular-nums; }
+.mh-card-top small{ font-size:14px; font-weight:600; opacity:.85; }
+.mh-card-go{ font-size:14px; font-weight:600; opacity:.9; }
+.mh-road{ position:relative; display:block; height:34px; margin:16px 14px 6px; }
+.mh-road::before{ content:""; position:absolute; left:-8px; right:-8px; top:15px; height:6px; border-radius:6px; background:rgba(251,246,236,.22); }
+.mh-fill{ position:absolute; left:-8px; top:15px; height:6px; border-radius:6px; background:#E39B17; max-width:calc(100% + 16px); }
+.mh-dot{ position:absolute; top:4px; width:28px; height:28px; margin-left:-14px; border-radius:50%; background:rgba(251,246,236,.18); display:flex; align-items:center; justify-content:center; }
+.mh-dot img{ width:24px; height:24px; object-fit:contain; filter:grayscale(1) opacity(.55); }
+.mh-dot.got{ background:#FBF6EC; } .mh-dot.got img{ filter:none; }
+.mh-truck{ position:absolute; z-index:2; top:-6px; width:34px; margin-left:-17px; color:#E39B17; }
+.mh-truck img, .mh-truck svg{ width:34px; height:26px; object-fit:contain; display:block; filter:drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+.mh-next{ display:block; font-size:13.5px; opacity:.92; }
+.mh-actions{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; margin-top:16px; }
+.mh-actions button{ display:flex; flex-direction:column; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--ink); }
+.mh-ic{ width:56px; height:56px; border-radius:50%; background:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 0 0 1px rgba(42,31,22,.08), 0 6px 14px -8px rgba(42,31,22,.35); color:#B4532A; }
+.mh-ic svg{ width:24px; height:24px; }
+.mh-actions button:active .mh-ic{ transform:scale(.96); }
+.mh-usual{ display:flex; align-items:center; gap:12px; margin-top:18px; padding:12px; border-radius:18px; background:#fff; box-shadow:0 0 0 1px rgba(42,31,22,.08); }
+.mh-usual img{ width:72px; height:72px; border-radius:14px; object-fit:cover; flex:none; background:var(--panel, #F3EADB); }
+.mh-usual-t{ flex:1; min-width:0; }
+.mh-usual-t small{ display:block; font-size:11.5px; font-weight:700; letter-spacing:.03em; color:#B4532A; }
+.mh-usual-t b{ display:block; font-size:15.5px; line-height:1.3; }
+.mh-usual-t span{ display:block; font-size:12.5px; color:var(--muted); margin-top:2px; }
+.mh-usual-go{ flex:none; min-height:40px; padding:0 14px; border-radius:999px; background:var(--espresso, #2A1F16); color:#FBF6EC; font-size:14px; font-weight:600; }
+#memberHome .rd-ready{ margin-top:20px; }
+.mh-rows{ margin-top:12px; }
+.mh-rows .rp-member{ margin:0; }
+#memberHome, #dealsUnlocked{ --rd-terra:#C8673A; --rd-esp:#2A1F16; --rd-sand:#E9DCC6; }
+#memberHome .rd-rimg{ aspect-ratio:16/10; }
+#memberHome .rd-ready h4{ font-family:var(--display); font-size:21px; }
+@media (min-width:700px){ #memberHome .rd-ready-list{ grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+#memberHome .rd-rcard{ height:100%; }
+#memberHome .rd-rimg{ aspect-ratio:16/10; overflow:hidden; }
+#memberHome .rd-rbody{ flex:1; }
+#memberHome .rd-rbtn{ margin-top:auto; }
+#memberHome .rd-rbody small{ margin-bottom:8px; }
 </style>
 <script id="textLinkJs">/* Tap to order (sms-link.sql): a guest who texted the truck opens
    rollinshawarma.com/?tx=TOKEN#menu. We fill in their name and phone, show a
