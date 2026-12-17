@@ -2238,7 +2238,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   <li><b>Canceled or refunded orders.</b> Points earned on an order that is canceled or refunded are removed from your account (partly refunded orders lose the matching share).</li>
   <li><b>No cash value.</b> Points and rewards have no cash value, can&rsquo;t be sold or transferred, and aren&rsquo;t property of the member.</li>
   <li><b>Deals and offers.</b> Member deals, Taco Day and the welcome free roll are subject to availability and may change. One welcome free roll per member: a Frankie Roll on the member&rsquo;s first order of $15 or more (before tax, not counting the free roll), online, at drive-up or at the kiosk. It can&rsquo;t be combined with WELCOME10.</li>
-  <li><b>Roll-In Pass</b> (when offered). A paid add-on bought with an online order: one free combo upgrade (combo fries and a combo drink; a pricier drink pays the difference) on any entr&eacute;e, one per order, on website orders while you&rsquo;re signed in. It starts when that order is paid and lasts the days shown. It does not renew on its own: we don&rsquo;t store your card and never charge you again unless you buy it again. It ends if the order it was bought on is canceled or refunded.</li>
+  <li><b>Roll-In Pass</b> (when offered). A paid add-on bought with an online order: one free combo upgrade (combo fries and a combo drink; a pricier drink pays the difference) on any entr&eacute;e, one per order, on website orders while you&rsquo;re signed in. After an order uses the free upgrade, the next one unlocks 40 minutes later (the wait shown at checkout). While the pass is active, your website orders have no online processing fee (gift cards you buy still do). We may change the price or perks for passes bought later; a pass you already have keeps what it had. It starts when that order is paid and lasts the days shown. It does not renew on its own: we don&rsquo;t store your card and never charge you again unless you buy it again. It ends if the order it was bought on is canceled or refunded.</li>
   <li><b>Weekly streak</b> (when offered). Order at least the minimum shown in the weeks in a row shown (Monday to Sunday) to earn the reward shown.</li>
   <li><b>Fair use.</b> We may suspend an account or remove points gained by mistake, fraud or misuse of the program.</li>
   <li><b>Changes.</b> We may change or end the program, point values or rewards at any time. Changes are posted on this website; continuing to use your account means you accept them.</li>
@@ -2743,6 +2743,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           <h5>Order</h5>
           <a href="#menu">Menu</a>
           <a href="#gift-cards">Gift Cards</a>
+          <a href="pass.html">Roll-In Pass</a>
           <a href="#deals" class="member-hide">Rewards</a>
         </div>
         <div class="foot-col">
@@ -5255,6 +5256,13 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       t.pass = passCents / 100;
       t.passPerk = pk.cents / 100;
       t.passPerkInfo = pk;
+      // Roll-In Pass: no online fee on the food (a gift card bought on the same order keeps its own fee).
+      t.feeWaived = 0;
+      if (typeof passNoFeeNow === 'function' && passNoFeeNow() && t.fee > 0) {
+        var gcC = Math.round(giftCardCartTotal() * 100), nf = gcC > 0 ? Math.round(gcC * 0.033) + 30 : 0;
+        var fC = Math.round(t.fee * 100);
+        t.feeWaived = (fC - nf) / 100; t.fee = nf / 100; t.total = Math.round(t.total * 100 - (fC - nf)) / 100;
+      }
       var promoPart = Math.min(Math.round(promo * 100), Math.round(t.subtotal * 100));
       t.firstRoll = fr.cents / 100;
       t.firstRollInfo = fr;
@@ -5996,6 +6004,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
           if ((d.code === 'CLOSED' || d.code === 'BAD_PICKUP_TIME' || d.code === 'OTHER_DAY') && window.rollinPickup) { window.rollinPickup.forceSchedule(); showCoStep('details'); }
           if (/^EVENT_VERIFY/.test(d.code || '') && window.rollinEvent && window.rollinEvent.resetVerify) window.rollinEvent.resetVerify();
           if (/^REWARD_/.test(d.code || '') && window.rollinRewards) { window.rollinRewards.reload(); coFold('extras', true); }
+          if (d.code === 'PASS_PERK_WAIT' && window.__rpReload) { window.__rpReload().then(function(){ refreshCheckoutBreakdown(); }, function(){}); }
           if (/^CREDIT_/.test(d.code || '') && window.__scReload) { window.__scReload(); coFold('extras', true); }
           if (d.code === 'TOTAL_CHANGED') {
             // A price changed since the menu loaded: reload today's prices
@@ -7006,11 +7015,21 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
     // cents added to this order for the pass
     function passBuyCentsNow(){ return rpBuy && rpCanBuy() && cart.length ? Math.round(Number(LP.pass.price) * 100) : 0; }
 
+    // Pass v2: no online processing fee while the pass is on (or bought on this order).
+    // Only when the server says so (loyalty_public.pass.no_fee), so the page never shows less than Square charges.
+    function passNoFeeNow(){ return !!(LP && LP.pass && LP.pass.no_fee === true) && rpMember() && !rpEvent() && cart.length > 0 && (rpPassActive() || passBuyCentsNow() > 0); }
+    // One free upgrade per order, then a wait (default 40 min) before the next order gets one.
+    function passPerkWait(){
+      var t = LME && LME.pass && LME.pass.perk_next_at ? new Date(LME.pass.perk_next_at) : null;
+      return t && t.getTime() > Date.now() ? t : null;
+    }
+    function rpClock(d){ try { return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } }
     // The free upgrade on this order (same rule as the server). roomCents = food left after promo/rewards/free roll.
     function passPerkCalc(roomCents){
       var out = { cents: 0, source: null, hasCombo: false };
       if (!LP || !rpMember() || rpEvent() || !cart.length) return out;
       var src = rpPassActive() || passBuyCentsNow() > 0 ? 'pass' : (LME && LME.reward ? 'streak' : null);
+      if (src === 'pass' && rpPassActive() && passPerkWait()) { out.waitUntil = passPerkWait(); return out; }
       if (!src) return out;
       out.source = src;
       var perk = (LP.pass && LP.pass.perk) || 'combo', cap = Math.round(Number(LP.pass.drink_cap) * 100), fries = 0, drink = 0;
@@ -7030,6 +7049,7 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       var sec = document.getElementById('passSection');
       if (!sec) return;
       rpHook(); rpLoadMe(false);
+      if (LME && !document.getElementById('cartCheckoutView').classList.contains('hidden') && rpTakeWant()) { setTimeout(refreshCheckoutBreakdown, 0); }
       var member = rpMember(), active = rpPassActive(), pk = totals.passPerkInfo || {};
       // Checkout no longer pitches the pass (the offer comes once, right after joining): this
       // section only shows a pass that's active, a streak reward, or a pass already added.
@@ -7044,7 +7064,8 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       if (active) {
         b.classList.add('hidden');
         st.innerHTML = '<b>\u2713 Your ' + escHtml(rpPassName()) + ' is active until ' + escHtml(rpDate(LME.pass.ends_at)) + '.</b> ' +
-          (totals.passPerk > 0 ? 'Free upgrade on this order: \u2212' + rpMoney(totals.passPerk) + '.' : escHtml(hint)) +
+          (totals.passPerk > 0 ? 'Free upgrade on this order: \u2212' + rpMoney(totals.passPerk) + '.' : pk.waitUntil ? 'Your next free upgrade unlocks at ' + escHtml(rpClock(pk.waitUntil)) + ' (one every ' + escHtml(String((LP.pass && LP.pass.perk_wait_min) || 40)) + ' min).' : escHtml(hint)) +
+          (totals.feeWaived > 0 ? ' No online fee: \u2212' + rpMoney(totals.feeWaived) + '.' : '') +
           (LME.can_renew && rpOn('pass') ? ' <button type="button" class="link" id="passRenewBtn">' + (rpBuy ? 'Remove renewal' : 'Renew for ' + rpMoney(LP.pass.price)) + '</button>' : '');
         if (rpBuy) st.innerHTML += ' <span class="rp-renew-on">Renewal added: your new ' + (LP.pass.days) + ' days start when this one ends.</span>';
       } else if (pk.source === 'streak' && !rpBuy) {
@@ -7099,6 +7120,18 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
     // 1. Guests: ask before checkout, once per visit.
     function rpAskedJoin(){ try { return sessionStorage.getItem('rlJoinAsked') === '1'; } catch (e) { return false; } }
     function rpSet(k, v){ try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
+    // From the pass page (pass.html -> index.html?pass=1): add the pass at checkout.
+    function rpWantPass(){ var t = 0; try { t = Number(sessionStorage.getItem('rlWantPass') || 0); } catch (e) {} return t && Date.now() - t < 3 * 3600000; }
+    if (/[?&]pass=1\b/.test(location.search)) {
+      rpSet('rlWantPass', String(Date.now()));
+      setTimeout(function(){ if (typeof wsToast === 'function') wsToast('Pick your food. The Roll-In Pass is added at checkout.', 4500); }, 1800);
+    }
+    function rpTakeWant(){
+      if (!rpWantPass() || rpBuy || rpPassActive() || !rpCanBuy() || !cart.length) return false;
+      rpSet('rlWantPass', null); rpBuy = true;
+      if (typeof wsToast === 'function') wsToast(rpPassName() + ' added to this order.', 3500);
+      return true;
+    }
     document.addEventListener('click', function(e){
       var b = e.target.closest && e.target.closest('#cartCheckoutBtn');
       if (!b || !rpOn('prompt') || !cart.length || document.body.classList.contains('member-mode') || rpMember() || rpEvent() || rpAskedJoin()) return;
@@ -7134,15 +7167,21 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
       rpSet('rlJoinThenPay', null);
       rpLoadMe(true).then(function(){
         var name = (window.rollinMemberProfile && window.rollinMemberProfile.first_name) || '';
+        if (rpTakeWant()) { rpGoCheckout(); return; }
         if (!rpOn('pass') || rpPassActive() || !cart.length) { wsToast('You\u2019re in' + (name ? ', ' + name : '') + '! This order earns points.', 3500); rpGoCheckout(); return; }
-        var val = rpUpgradeValue(), price = Math.round(Number(LP.pass.price) * 100), payback = val > 0 ? Math.ceil(price / val) : 0;
+        var val = rpUpgradeValue(), price = Math.round(Number(LP.pass.price) * 100);
+        var noFee = LP.pass.no_fee === true, feeVal = 0;
+        try { if (noFee) feeVal = Math.round((baseTotalsWithRewards().fee || 0) * 100); } catch (e) {}
+        var payback = val + feeVal > 0 ? Math.ceil(price / (val + feeVal)) : 0, wait = Number(LP.pass.perk_wait_min) || 0;
         rpSheet(
           '<div class="rp-badge" aria-hidden="true">\ud83c\udf9f\ufe0f</div>' +
           '<h3 id="rpSheetTitle">You\u2019re in' + (name ? ', ' + escHtml(name) : '') + '! Want the ' + escHtml(rpPassName()) + '?</h3>' +
           '<p class="rp-price"><b>' + rpMoney(LP.pass.price) + '</b> for ' + LP.pass.days + ' days</p>' +
-          '<ul class="rp-list"><li>' + escHtml(capFirst(rpPerkText())) + ' on any entr\u00e9e' + (val ? ', worth ' + rpMoney(val / 100) : '') + '. One per order.</li>' +
+          '<ul class="rp-list"><li>' + escHtml(capFirst(rpPerkText())) + ' on any entr\u00e9e' + (val ? ', worth ' + rpMoney(val / 100) : '') + '. One per order' + (wait ? ', then the next one unlocks ' + wait + ' min later' : '') + '.</li>' +
+          (noFee ? '<li>No online processing fee on your orders' + (feeVal ? ' (' + rpMoney(feeVal / 100) + ' on this one)' : '') + '.</li>' : '') +
           '<li>Starts on this order' + (payback ? ' and pays for itself in ' + payback + ' orders' : '') + '.</li>' +
           '<li>No auto-renew: we never charge you again unless you buy it again.</li></ul>' +
+          '<p class="rp-more"><a href="pass.html" target="_blank" rel="noopener">How the pass works</a></p>' +
           '<div class="rp-btns"><button type="button" class="btn rp-go" data-rp="add">Add to my order</button>' +
           '<button type="button" class="rp-skip" data-rp="no">Not now</button></div>',
           function(a){ if (a === 'add') rpBuy = true; rpGoCheckout(); });
@@ -7190,8 +7229,8 @@ try { (function(){ var mp = (location.search.match(/[?&]promo=([A-Za-z0-9]{4,20}
         h += '<div class="rp-row rp-m-streak"><div class="rp-row-t"><b>Weekly streak</b><small>' + line + '</small></div>' +
           '<span class="rp-flames" aria-label="' + filled + ' of ' + goal + ' weeks">' + dots + '</span><span class="rp-pill">' + (LME.reward ? 'Ready' : pill) + '</span></div>';
       }
-      if (LME.pass) h += '<div class="rp-row rp-m-pass"><span class="rp-row-ico" aria-hidden="true">\ud83c\udf9f\ufe0f</span><div class="rp-row-t"><b>' + escHtml(rpPassName()) + ' active</b><small>' + escHtml(capFirst(rpPerkText())) + ' until ' + escHtml(rpDate(LME.pass.ends_at)) + '</small></div>' + (LME.can_renew && rpOn('pass') ? '<span class="rp-pill">Renew at checkout</span>' : '<span class="rp-pill">Active</span>') + '</div>';
-      else if (rpOn('pass')) h += '<div class="rp-row rp-m-pass rp-m-off"><span class="rp-row-ico" aria-hidden="true">\ud83c\udf9f\ufe0f</span><div class="rp-row-t"><b>' + escHtml(rpPassName()) + '</b><small>' + escHtml(capFirst(rpPerkText())) + ', every order. No auto-renew.</small></div><span class="rp-pill">' + rpMoney(LP.pass.price) + ' / ' + LP.pass.days + ' days</span></div>';
+      if (LME.pass) h += '<div class="rp-row rp-m-pass"><span class="rp-row-ico" aria-hidden="true">\ud83c\udf9f\ufe0f</span><div class="rp-row-t"><b>' + escHtml(rpPassName()) + ' active</b><small>' + escHtml(capFirst(rpPerkText())) + (LME.pass.no_fee ? ' + no online fees' : '') + ' until ' + escHtml(rpDate(LME.pass.ends_at)) + (passPerkWait() ? ' \u00b7 next upgrade at ' + escHtml(rpClock(passPerkWait())) : '') + '</small></div>' + (LME.can_renew && rpOn('pass') ? '<span class="rp-pill">Renew at checkout</span>' : '<span class="rp-pill">Active</span>') + '</div>';
+      else if (rpOn('pass')) h += '<div class="rp-row rp-m-pass rp-m-off"><span class="rp-row-ico" aria-hidden="true">\ud83c\udf9f\ufe0f</span><div class="rp-row-t"><b>' + escHtml(rpPassName()) + '</b><small>' + escHtml(capFirst(rpPerkText())) + (LP.pass.no_fee === true ? ' + no online fees' : '') + ' on every order. No auto-renew. <a href="pass.html">How it works</a></small></div><span class="rp-pill">' + rpMoney(LP.pass.price) + ' / ' + LP.pass.days + ' days</span></div>';
       el.innerHTML = h;
     }
 
