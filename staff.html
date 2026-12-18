@@ -4585,6 +4585,119 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 .kt-seg.g{ background:#1f8a4c; } .kt-seg.y{ background:#c77c00; } .kt-seg.r{ background:#c4271b; }
 .kt-by{ color:var(--ds-text-3, #666); font-size:13px; align-self:center; }
 </style>
+<style id="rp-css">/* Reports hub (Dec 18 2026): shared filters, six reports, targets drawer, exports. */
+#mainContent:has(#panelReports:not(.hidden)){ max-width:1440px; }
+#panelReports{ --rp-s1:#B4532A; --rp-s2:#C9B9A3; --rp-good:var(--ds-green-ink, #15803d); --rp-bad:var(--ds-red-ink, #b91c1c); }
+#panelReports .rp-head{ display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+#panelReports .rp-head .hint{ max-width:60ch; }
+#panelReports .rp-head-acts{ display:flex; gap:8px; align-items:center; }
+#panelReports .rp-export{ position:relative; }
+#panelReports .rp-menu{ position:absolute; right:0; top:calc(100% + 6px); z-index:30; min-width:250px; background:var(--ds-surface, #fff); border:1px solid var(--ds-border); border-radius:12px; box-shadow:var(--ds-shadow-lg); padding:6px; display:flex; flex-direction:column; }
+#panelReports .rp-menu.hidden{ display:none; }
+#panelReports .rp-menu button{ text-align:left; padding:10px 12px; border-radius:8px; font-size:14px; background:none; border:0; color:var(--ds-text); cursor:pointer; }
+#panelReports .rp-menu button:hover, #panelReports .rp-menu button:focus-visible{ background:var(--ds-subtle); }
+
+/* Filter bar: stays at the top while scrolling */
+#panelReports .rp-filters{ position:sticky; top:var(--rp-sticky-top, 56px); z-index:20; display:flex; flex-wrap:wrap; gap:10px 14px; align-items:flex-end; padding:12px 14px; margin:6px 0 8px; background:var(--ds-surface, #fff); border:1px solid var(--ds-border); border-radius:14px; box-shadow:var(--ds-shadow-xs); }
+#panelReports .rp-f{ display:flex; flex-direction:column; gap:4px; min-width:0; }
+#panelReports .rp-f label{ font-size:12px; font-weight:600; color:var(--ds-text-3); }
+#panelReports .rp-f select, #panelReports .rp-f input{ margin:0; min-height:38px; padding:6px 10px; font-size:14px; border-radius:10px; min-width:0; }
+#panelReports .rp-custom{ flex-direction:row; align-items:flex-end; gap:6px; }
+#panelReports .rp-custom.hidden{ display:none; }
+#panelReports .rp-custom label{ align-self:center; }
+#panelReports .rp-period{ margin:0 0 10px; font-size:13.5px; color:var(--ds-text-2); }
+
+/* Report tabs */
+#panelReports .rp-tabs{ display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; border-bottom:1px solid var(--ds-border); margin:0 0 16px; }
+#panelReports .rp-tabs::-webkit-scrollbar{ display:none; }
+#panelReports .rp-tabs button{ flex:none; padding:10px 14px; border:0; background:none; font-size:14.5px; font-weight:600; color:var(--ds-text-3); border-bottom:2px solid transparent; margin-bottom:-1px; cursor:pointer; white-space:nowrap; }
+#panelReports .rp-tabs button[aria-selected="true"]{ color:var(--ds-text); border-bottom-color:var(--rp-s1); }
+#panelReports .rp-msg{ padding:12px 14px; border-radius:12px; background:var(--ds-red-bg); color:var(--ds-red-ink); border:1px solid var(--ds-red-line); margin:0 0 12px; }
+#panelReports .rp-msg.hidden{ display:none; }
+#panelReports .rp-body[aria-busy="true"]{ opacity:.55; transition:opacity .15s; }
+
+/* Building blocks */
+#panelReports .rp-kpis{ display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:12px; margin:0 0 16px; }
+#panelReports .rp-kpi{ background:var(--ds-surface, #fff); border:1px solid var(--ds-border); border-radius:14px; padding:14px 16px; min-width:0; }
+#panelReports .rp-kpi .l{ font-size:13px; color:var(--ds-text-3); font-weight:600; }
+#panelReports .rp-kpi .v{ font-size:28px; font-weight:750; letter-spacing:-.02em; margin:4px 0 2px; font-variant-numeric:tabular-nums; }
+#panelReports .rp-kpi .d{ font-size:13px; font-weight:600; color:var(--ds-text-3); }
+#panelReports .up{ color:var(--rp-good); } #panelReports .down{ color:var(--rp-bad); }
+#panelReports .rp-kpi .tg{ margin-top:8px; font-size:12.5px; color:var(--ds-text-2); }
+#panelReports .rp-bar{ height:6px; border-radius:99px; background:var(--ds-subtle-2); overflow:hidden; margin-top:4px; }
+#panelReports .rp-bar i{ display:block; height:100%; background:var(--rp-s1); border-radius:99px; }
+#panelReports .rp-grid{ display:grid; grid-template-columns:minmax(0, 1.6fr) minmax(0, 1fr); gap:16px; align-items:start; }
+#panelReports .rp-grid-2{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; align-items:start; }
+#panelReports .rp-card{ background:var(--ds-surface, #fff); border:1px solid var(--ds-border); border-radius:16px; padding:16px; margin:0 0 16px; min-width:0; }
+#panelReports .rp-card h3{ margin:0 0 2px; font-size:16.5px; }
+#panelReports .rp-card .sub{ margin:0 0 12px; font-size:13px; color:var(--ds-text-3); }
+#panelReports .rp-tw{ overflow-x:auto; margin:0 -4px; padding:0 4px; }
+#panelReports .rp-table{ width:100%; border-collapse:collapse; font-size:14px; }
+#panelReports .rp-table th{ text-align:left; font-size:12px; font-weight:650; color:var(--ds-text-3); padding:8px 10px; border-bottom:1px solid var(--ds-border); white-space:nowrap; background:none; }
+#panelReports .rp-table td{ padding:9px 10px; border-bottom:1px solid var(--ds-border); vertical-align:middle; }
+#panelReports .rp-table .n{ text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+#panelReports .rp-table tr.sub td{ color:var(--ds-text-2); font-size:13.5px; }
+#panelReports .rp-table tr.sub td:first-child{ padding-left:26px; }
+#panelReports .rp-table tr.tot td{ font-weight:750; border-top:2px solid var(--ds-text); border-bottom:0; }
+#panelReports .rp-table tr.key td{ font-weight:700; background:var(--ds-subtle); }
+#panelReports .rp-table th[data-sort]{ cursor:pointer; }
+#panelReports .rp-table th[data-sort]::after{ content:" \2195"; opacity:.35; }
+#panelReports .rp-inbar{ display:flex; align-items:center; gap:8px; min-width:120px; }
+#panelReports .rp-inbar span{ flex:1; height:8px; border-radius:99px; background:var(--ds-subtle-2); overflow:hidden; }
+#panelReports .rp-inbar span i{ display:block; height:100%; background:var(--rp-s1); }
+#panelReports .rp-legend{ display:flex; gap:14px; font-size:12.5px; color:var(--ds-text-2); margin:0 0 6px; flex-wrap:wrap; }
+#panelReports .rp-legend i{ display:inline-block; width:12px; height:3px; border-radius:3px; vertical-align:middle; margin-right:6px; }
+#panelReports .rp-chart{ width:100%; height:auto; display:block; overflow:visible; }
+#panelReports .rp-chart text{ font-size:11px; fill:var(--ds-text-3); }
+#panelReports .rp-heat{ display:grid; grid-template-columns:44px repeat(var(--cols), minmax(18px, 1fr)); gap:3px; font-size:11px; color:var(--ds-text-3); min-width:560px; }
+#panelReports .rp-heat b{ font-weight:500; display:flex; align-items:center; }
+#panelReports .rp-heat span{ height:26px; border-radius:5px; background:var(--rp-s1); }
+#panelReports .rp-heat .hh{ text-align:center; }
+#panelReports .rp-note{ font-size:13px; color:var(--ds-text-3); margin:8px 0 0; }
+#panelReports .rp-empty{ padding:40px 16px; text-align:center; color:var(--ds-text-2); }
+#panelReports .rp-search{ margin:0 0 10px; max-width:320px; min-height:38px; }
+#panelReports .rp-pill{ display:inline-block; padding:2px 8px; border-radius:99px; background:var(--ds-subtle); font-size:12px; color:var(--ds-text-2); }
+
+/* Targets drawer */
+#panelReports .rp-scrim{ position:fixed; inset:0; background:rgba(20,14,8,.38); z-index:80; }
+#panelReports .rp-drawer{ position:fixed; top:0; right:0; bottom:0; width:min(640px, 100%); z-index:81; background:var(--ds-surface, #fff); box-shadow:var(--ds-shadow-lg); padding:20px 22px calc(20px + env(safe-area-inset-bottom, 0px)); overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+#panelReports .rp-scrim.hidden, #panelReports .rp-drawer.hidden{ display:none; }
+#panelReports .rp-drawer-head{ display:flex; justify-content:space-between; align-items:center; }
+#panelReports .rp-drawer-head h3{ margin:0; font-size:20px; }
+#panelReports .rp-x{ width:40px; height:40px; border-radius:50%; border:1px solid var(--ds-border); background:none; font-size:22px; cursor:pointer; }
+#panelReports .rp-tg-top, #panelReports .rp-tg-set{ display:flex; flex-wrap:wrap; gap:10px 14px; align-items:flex-end; }
+#panelReports .rp-tg-top label, #panelReports .rp-tg-set label{ display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:600; }
+#panelReports .rp-tg-top select, #panelReports .rp-tg-set input{ margin:0; min-height:38px; }
+#panelReports .rp-tg input{ width:100%; max-width:120px; margin:0; min-height:34px; text-align:right; padding:4px 8px; }
+#panelReports .rp-tg td{ padding:5px 6px; }
+#panelReports .rp-tg-msg{ min-height:1.2em; font-size:13.5px; margin:0; }
+#panelReports .rp-drawer-foot{ display:flex; justify-content:flex-end; gap:8px; margin-top:auto; padding-top:10px; }
+
+@media (max-width:1100px){ #panelReports .rp-grid{ grid-template-columns:1fr; } }
+@media (max-width:800px){
+  #panelReports .rp-filters{ position:static; padding:10px; gap:8px; }
+  #panelReports .rp-f{ flex:1 1 calc(50% - 8px); }
+  #panelReports .rp-f select, #panelReports .rp-f input{ width:100%; }
+  #panelReports .rp-custom{ flex-basis:100%; }
+  #panelReports .rp-grid-2{ grid-template-columns:1fr; }
+  #panelReports .rp-kpis{ grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+  #panelReports .rp-kpi{ padding:12px; }
+  #panelReports .rp-kpi .v{ font-size:22px; }
+  #panelReports .rp-head-acts{ width:100%; }
+}
+
+/* PDF / print: just the report */
+@media print{
+  body.rp-printing #sidebar, body.rp-printing .topbar, body.rp-printing #topbar, body.rp-printing header, body.rp-printing nav:not(.rp-tabs),
+  body.rp-printing #navPageBar, body.rp-printing .rp-head-acts, body.rp-printing .rp-tabs, body.rp-printing #dsBottomBar, body.rp-printing .ds-bottom{ display:none !important; }
+  body.rp-printing #mainContent{ max-width:none !important; padding:0 !important; margin:0 !important; }
+  body.rp-printing .tab-panel:not(#panelReports){ display:none !important; }
+  body.rp-printing #panelReports .rp-filters{ position:static; box-shadow:none; }
+  body.rp-printing #panelReports .rp-card, body.rp-printing #panelReports .rp-kpi{ break-inside:avoid; }
+}
+#panelReports .rp-kpi .d.up{ color:var(--rp-good); } #panelReports .rp-kpi .d.down{ color:var(--rp-bad); }
+#panelReports .rp-grid > *, #panelReports .rp-grid-2 > *{ min-width:0; }
+</style>
 </head>
 <body>
 <style>/* First-open loading screen (Dec 2). Same cone + logo as the website. It covers the
@@ -4828,7 +4941,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <button class="nav-link nav-member hidden" data-tab="visitors" data-hub="website" data-tab-label="Visitors" id="tabVisitorsBtn"><svg class="icon"><use href="#ic-chart"/></svg>Visitors</button>
       <button class="nav-link hidden" data-tab="sign" id="tabSignBtn"><svg class="icon"><use href="#ic-flame"/></svg>LED signs</button>
       <div class="nav-section-label">Money</div>
-      <button class="nav-link hidden" data-tab="salesreport" id="tabSalesBtn"><svg class="icon"><use href="#ic-chart"/></svg>Sales</button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="reports" id="navHub_reports"><svg class="icon"><use href="#ic-chart"/></svg>Reports<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="reports" data-hub="reports" data-tab-label="Reports" id="tabReportsBtn"><svg class="icon"><use href="#ic-chart"/></svg>Reports</button>
+      <button class="nav-link nav-member hidden" data-tab="salesreport" data-hub="reports" data-tab-label="Sales story" id="tabSalesBtn"><svg class="icon"><use href="#ic-chart"/></svg>Sales story</button>
       <button type="button" class="nav-link nav-hub hidden" data-hub-id="taxes" id="navHub_taxes"><svg class="icon"><use href="#ic-file"/></svg>Taxes<span class="nav-badge hidden"></span></button>
       <button class="nav-link nav-member hidden" data-tab="salestax" data-hub="taxes" data-tab-label="Sales tax" id="tabTaxBtn"><svg class="icon"><use href="#ic-file"/></svg>Sales tax<span class="nav-badge hidden" id="navTaxBadge"></span></button>
       <button class="nav-link nav-member hidden" data-tab="taxvault" data-hub="taxes" data-tab-label="Tax vault" id="tabTaxVaultBtn"><svg class="icon"><use href="#ic-file"/></svg>Tax vault<span class="nav-badge hidden" id="navTvBadge"></span></button>
@@ -6300,6 +6415,121 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         <label class="ly-full" style="margin:0;flex:0 1 110px" for="lyGrantDays">Days <input type="number" id="lyGrantDays" min="1" max="366" value="30"></label>
         <label class="ly-full" style="margin:0;flex:1 1 200px" for="lyGrantNote">Note <input type="text" id="lyGrantNote" maxlength="200" placeholder="e.g. Sorry about the wait"></label>
         <button type="button" class="btn-secondary" id="lyGrant">Give pass</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="tab-panel hidden" id="panelReports">
+    <div class="page-head rp-head">
+      <div>
+        <h2>Reports</h2>
+        <p class="hint">Every report uses the same filters: dates, what to compare with, truck, channel and time of day. Numbers match the Sales page and Square.</p>
+      </div>
+      <div class="rp-head-acts">
+        <button type="button" class="btn-ghost btn-small" id="rpTargetsBtn">Targets</button>
+        <div class="rp-export">
+          <button type="button" class="btn-primary btn-small" id="rpExportBtn" aria-haspopup="menu" aria-expanded="false">Export</button>
+          <div class="rp-menu hidden" id="rpExportMenu" role="menu">
+            <button type="button" role="menuitem" data-rp-export="xlsx">Excel workbook (all reports)</button>
+            <button type="button" role="menuitem" data-rp-export="csv">CSV (this report)</button>
+            <button type="button" role="menuitem" data-rp-export="pdf">PDF / print (this report)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rp-filters" id="rpFilters" role="toolbar" aria-label="Report filters">
+      <div class="rp-f">
+        <label for="rpRange">Dates</label>
+        <select id="rpRange">
+          <option value="today">Today</option>
+          <option value="yesterday">Yesterday</option>
+          <option value="week">This week</option>
+          <option value="lastweek">Last week</option>
+          <option value="7" selected>Last 7 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="month">This month</option>
+          <option value="lastmonth">Last month</option>
+          <option value="quarter">This quarter</option>
+          <option value="year">This year</option>
+          <option value="lastyear">Last year</option>
+          <option value="custom">Custom…</option>
+        </select>
+      </div>
+      <div class="rp-f rp-custom hidden" id="rpCustom">
+        <label for="rpFrom">From</label><input type="date" id="rpFrom">
+        <label for="rpTo">To</label><input type="date" id="rpTo">
+      </div>
+      <div class="rp-f">
+        <label for="rpCmp">Compare with</label>
+        <select id="rpCmp">
+          <option value="prev">Previous period</option>
+          <option value="ly" selected>Same days last year</option>
+          <option value="custom">Dates I pick…</option>
+          <option value="none">No comparison</option>
+        </select>
+      </div>
+      <div class="rp-f rp-custom hidden" id="rpCmpCustom">
+        <label for="rpCFrom">From</label><input type="date" id="rpCFrom">
+        <label for="rpCTo">To</label><input type="date" id="rpCTo">
+      </div>
+      <div class="rp-f">
+        <label for="rpTruck">Truck</label>
+        <select id="rpTruck"><option value="">All trucks</option></select>
+      </div>
+      <div class="rp-f">
+        <label for="rpChannel">Channel</label>
+        <select id="rpChannel"><option value="">All channels</option></select>
+      </div>
+      <div class="rp-f">
+        <label for="rpDaypart">Time of day</label>
+        <select id="rpDaypart">
+          <option value="">All day</option>
+          <option>Morning</option><option>Lunch</option><option>Afternoon</option><option>Dinner</option><option>Late night</option>
+        </select>
+      </div>
+    </div>
+    <p class="rp-period" id="rpPeriod" aria-live="polite"></p>
+
+    <nav class="rp-tabs" id="rpTabs" role="tablist" aria-label="Reports">
+      <button type="button" role="tab" data-rp="overview" aria-selected="true">Overview</button>
+      <button type="button" role="tab" data-rp="summary" aria-selected="false">Sales summary</button>
+      <button type="button" role="tab" data-rp="trends" aria-selected="false">Trends</button>
+      <button type="button" role="tab" data-rp="channels" aria-selected="false">Channels</button>
+      <button type="button" role="tab" data-rp="pmix" aria-selected="false">Product mix</button>
+      <button type="button" role="tab" data-rp="labor" aria-selected="false">Labor</button>
+    </nav>
+
+    <div class="rp-msg hidden" id="rpMsg" role="alert"></div>
+    <div class="rp-body" id="rpBody" aria-live="polite" aria-busy="false"></div>
+
+    <div class="rp-scrim hidden" id="rpTgScrim"></div>
+    <section class="rp-drawer hidden" id="rpTgDrawer" role="dialog" aria-modal="true" aria-labelledby="rpTgTitle">
+      <div class="rp-drawer-head">
+        <h3 id="rpTgTitle">Targets</h3>
+        <button type="button" class="rp-x" id="rpTgClose" aria-label="Close">&times;</button>
+      </div>
+      <p class="hint">Monthly targets show on the Overview and in the daily email. Leave a box empty for no target. Sales targets are split evenly across the days of the month.</p>
+      <div class="rp-tg-top">
+        <label>Year <select id="rpTgYear"></select></label>
+        <label>Truck <select id="rpTgTruck"><option value="">All trucks</option></select></label>
+        <button type="button" class="btn-ghost btn-small" id="rpTgFill">Fill sales from last year +5%</button>
+      </div>
+      <div class="rp-tg-wrap">
+        <table class="rp-table rp-tg">
+          <thead><tr><th>Month</th><th class="n">Sales target</th><th class="n">Labor %</th><th class="n">Food %</th><th class="n">Prime %</th><th class="n">Last year</th></tr></thead>
+          <tbody id="rpTgRows"></tbody>
+        </table>
+      </div>
+      <h4>How labor cost is counted</h4>
+      <div class="rp-tg-set">
+        <label>Payroll taxes and benefits (% on top of wages) <input type="number" id="rpTgBurden" min="0" max="60" step="0.5" inputmode="decimal"></label>
+        <label>Overtime after (hours a week) <input type="number" id="rpTgOt" min="20" max="80" step="1" inputmode="numeric"></label>
+      </div>
+      <p class="rp-tg-msg" id="rpTgMsg" aria-live="polite"></p>
+      <div class="rp-drawer-foot">
+        <button type="button" class="btn-ghost" id="rpTgCancel">Cancel</button>
+        <button type="button" class="btn-primary" id="rpTgSave">Save targets</button>
       </div>
     </section>
   </div>
@@ -25269,6 +25499,474 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (e && e.role) { clearInterval(t); if (e.role === 'manager' || e.role === 'admin') start(); }
     else if (++tries > 600) clearInterval(t);
   }, 500);
+})();
+</script>
+<script id="reports-js">/* Reports hub (reports-hub.sql): managers. One filter bar for six reports:
+   Overview (daily flash), Sales summary, Trends, Channels, Product mix, Labor.
+   Data: report_pack(p) — the same ledger as the Sales page. Targets: report_targets_get/save. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  if (!$('panelReports') || typeof sb === 'undefined') return;
+  var XLSX_SRC = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  var XLSX_SRI = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
+  var TABS = { overview: 'Overview', summary: 'Sales summary', trends: 'Trends', channels: 'Channels', pmix: 'Product mix', labor: 'Labor' };
+  var S = { tab: 'overview', range: '7', cmp: 'ly', truck: '', channel: '', daypart: '', from: '', to: '', cfrom: '', cto: '' };
+  try { var saved = JSON.parse(localStorage.getItem('rpView') || 'null'); if (saved) for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
+  var D = null, P = null, reqN = 0, started = false, pmSort = { k: 'sales', dir: -1 }, pmQ = '';
+
+  // ---------- formatting ----------
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function N(v){ return v == null || v === '' || isNaN(Number(v)) ? null : Number(v); }
+  function money(v, dec){ v = N(v); if (v == null) return '—'; var neg = v < 0; v = Math.abs(v);
+    var s = v.toLocaleString('en-US', { minimumFractionDigits: dec === 0 ? 0 : 2, maximumFractionDigits: dec === 0 ? 0 : 2 }); return (neg ? '−$' : '$') + s; }
+  function big(v){ v = N(v); if (v == null) return '—'; return Math.abs(v) >= 10000 ? money(v, 0) : money(v); }
+  function int(v){ v = N(v); return v == null ? '—' : Math.round(v).toLocaleString('en-US'); }
+  function pct(v, d){ v = N(v); return v == null ? '—' : v.toFixed(d == null ? 1 : d) + '%'; }
+  function hrs(v){ v = N(v); return v == null ? '—' : (Math.round(v * 10) / 10).toLocaleString('en-US') + ' h'; }
+  // change vs compare: green when better (lowerBetter flips it)
+  function delta(cur, cmp, lowerBetter, asPoints){
+    cur = N(cur); cmp = N(cmp);
+    if (cur == null || cmp == null || !P || !P.cf) return '';
+    if (asPoints) { var dp = cur - cmp; if (Math.abs(dp) < 0.05) return '<span class="d">same as before</span>';
+      var goodP = lowerBetter ? dp < 0 : dp > 0; return '<span class="d ' + (goodP ? 'up' : 'down') + '">' + (dp > 0 ? '▲ ' : '▼ ') + Math.abs(dp).toFixed(1) + ' pts</span>'; }
+    if (cmp === 0) return cur === 0 ? '<span class="d">same as before</span>' : '<span class="d">new</span>';
+    var d = (cur - cmp) / Math.abs(cmp) * 100, good = lowerBetter ? d < 0 : d > 0;
+    if (Math.abs(d) < 0.5) return '<span class="d">same as before</span>';
+    return '<span class="d ' + (good ? 'up' : 'down') + '">' + (d > 0 ? '▲ ' : '▼ ') + Math.abs(d).toFixed(Math.abs(d) < 10 ? 1 : 0) + '%</span>';
+  }
+  function dShort(d){ return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }); }
+  function dayLabel(iso){ var d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function hourLabel(h){ h = Number(h); return (h % 12 || 12) + (h < 12 ? 'a' : 'p'); }
+
+  // ---------- periods (truck's local time = this device's time) ----------
+  function sod(d){ var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  function addD(d, n){ var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function parseDay(s){ if (!s) return null; var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function iso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function period(){
+    var now = new Date(), t0 = sod(now), f, t;
+    switch (S.range) {
+      case 'today': f = t0; t = addD(t0, 1); break;
+      case 'yesterday': f = addD(t0, -1); t = t0; break;
+      case 'week': f = addD(t0, -((t0.getDay() + 6) % 7)); t = addD(t0, 1); break;
+      case 'lastweek': t = addD(t0, -((t0.getDay() + 6) % 7)); f = addD(t, -7); break;
+      case '30': f = addD(t0, -29); t = addD(t0, 1); break;
+      case 'month': f = new Date(t0.getFullYear(), t0.getMonth(), 1); t = addD(t0, 1); break;
+      case 'lastmonth': f = new Date(t0.getFullYear(), t0.getMonth() - 1, 1); t = new Date(t0.getFullYear(), t0.getMonth(), 1); break;
+      case 'quarter': f = new Date(t0.getFullYear(), Math.floor(t0.getMonth() / 3) * 3, 1); t = addD(t0, 1); break;
+      case 'year': f = new Date(t0.getFullYear(), 0, 1); t = addD(t0, 1); break;
+      case 'lastyear': f = new Date(t0.getFullYear() - 1, 0, 1); t = new Date(t0.getFullYear(), 0, 1); break;
+      case 'custom': f = parseDay(S.from) || addD(t0, -6); t = addD(parseDay(S.to) || t0, 1); break;
+      default: f = addD(t0, -6); t = addD(t0, 1);
+    }
+    // a period that includes today runs "so far": compare the same stretch of time
+    var tEff = t > now ? now : t, len = tEff - f, cf = null, ct = null;
+    if (S.cmp === 'prev') { var full = t - f; cf = new Date(f - full); ct = new Date(cf.getTime() + len); }
+    else if (S.cmp === 'ly') { cf = addD(f, -364); ct = new Date(cf.getTime() + len); }
+    else if (S.cmp === 'custom' && S.cfrom && S.cto) { cf = parseDay(S.cfrom); ct = addD(parseDay(S.cto), 1); }
+    return { f: f, t: tEff > f ? tEff : t, tShow: t, cf: cf, ct: ct, soFar: t > now };
+  }
+
+  // ---------- load ----------
+  function setBusy(b){ $('rpBody').setAttribute('aria-busy', b ? 'true' : 'false'); }
+  function showErr(m){ var e = $('rpMsg'); e.textContent = m || ''; e.classList.toggle('hidden', !m); }
+  function errText(e){ var m = String((e && e.message) || e || ''); return /report_pack|does not exist|schema cache/i.test(m) ? 'Run reports-hub.sql in Supabase first.' : m || 'Couldn’t load the report.'; }
+  function save(){ try { localStorage.setItem('rpView', JSON.stringify(S)); } catch (e) {} }
+  function load(){
+    P = period(); save();
+    var lab = dShort(P.f) + ' – ' + dShort(addD(P.tShow, -1));
+    if (P.soFar) lab += ' (so far, to ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ')';
+    if (P.cf) lab += ' · compared with ' + dShort(P.cf) + ' – ' + dShort(new Date(P.ct - 1)) + (S.cmp === 'ly' ? ' (same weekdays last year)' : '');
+    $('rpPeriod').textContent = lab;
+    var n = ++reqN; setBusy(true); showErr('');
+    var p = { from: P.f.toISOString(), to: P.t.toISOString(), truck: S.truck || null, channel: S.channel || null, daypart: S.daypart || null };
+    if (P.cf) { p.cmp_from = P.cf.toISOString(); p.cmp_to = P.ct.toISOString(); }
+    sb.rpc('report_pack', { p: p }).then(function(res){
+      if (n !== reqN) return; setBusy(false);
+      if (res.error) { showErr(errText(res.error)); $('rpBody').innerHTML = ''; return; }
+      D = res.data || {}; fillFilters(); paint();
+    }, function(e){ if (n !== reqN) return; setBusy(false); showErr('Couldn’t reach the server. Check the connection and try again.'); });
+  }
+  function fillFilters(){
+    var tSel = $('rpTruck'), trucks = D.trucks || [];
+    if (tSel.options.length !== trucks.length + 1) {
+      tSel.innerHTML = '<option value="">All trucks</option>' + trucks.map(function(t){ return '<option value="' + esc(t.id) + '">' + esc(t.name) + '</option>'; }).join('');
+      $('rpTgTruck').innerHTML = tSel.innerHTML;
+    }
+    tSel.value = S.truck || ''; tSel.closest('.rp-f').classList.toggle('hidden', trucks.length < 2 && !S.truck);
+    var cSel = $('rpChannel'), chs = (D.channels_all || []).slice().sort();
+    if (S.channel && chs.indexOf(S.channel) < 0) chs.push(S.channel);
+    var want = '<option value="">All channels</option>' + chs.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join('');
+    if (cSel.innerHTML !== want) cSel.innerHTML = want;
+    cSel.value = S.channel || '';
+  }
+
+  // ---------- charts (plain SVG) ----------
+  function lineChart(cur, cmp, key, grain){
+    var W = 760, H = 240, L = 54, R = 12, T = 12, B = 28;
+    var n = Math.max(cur.length, cmp.length); if (!n) return '<p class="rp-empty">No sales in this period.</p>';
+    var all = cur.concat(cmp).map(function(x){ return Number(x[key]) || 0; }), max = Math.max.apply(null, all.concat([1]));
+    var step = Math.pow(10, Math.floor(Math.log10(max))), top = Math.ceil(max / step) * step; if (top / step < 3) { step /= 2; top = Math.ceil(max / step) * step; }
+    function x(i){ return L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)); }
+    function y(v){ return T + (H - T - B) * (1 - v / top); }
+    function path(arr){ return arr.map(function(p, i){ return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(Number(p[key]) || 0).toFixed(1); }).join(' '); }
+    var g = '';
+    for (var v = 0; v <= top + 1e-9; v += step) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--ds-border)"/><text x="' + (L - 8) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + (key === 'net' ? money(v, 0) : int(v)) + '</text>';
+    var every = Math.ceil(n / 8), lbl = '';
+    cur.forEach(function(p, i){ if (i % every === 0 || i === n - 1) lbl += '<text x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(bucketLabel(p.t, grain)) + '</text>'; });
+    var dots = n <= 40 ? cur.map(function(p, i){ return '<circle cx="' + x(i) + '" cy="' + y(Number(p[key]) || 0) + '" r="3" fill="var(--rp-s1)"><title>' + esc(bucketLabel(p.t, grain)) + ': ' + (key === 'net' ? money(p[key]) : int(p[key])) + '</title></circle>'; }).join('') : '';
+    return '<svg class="rp-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (key === 'net' ? 'Net sales' : 'Orders') + ' over time">' + g +
+      (cmp.length ? '<path d="' + path(cmp) + '" fill="none" stroke="var(--rp-s2)" stroke-width="2" stroke-dasharray="5 4"/>' : '') +
+      '<path d="' + path(cur) + '" fill="none" stroke="var(--rp-s1)" stroke-width="2.5"/>' + dots + lbl + '</svg>';
+  }
+  function bucketLabel(t, grain){
+    var d = new Date(String(t).replace(' ', 'T'));
+    if (isNaN(d)) return String(t);
+    if (grain === 'hour') return d.toLocaleTimeString('en-US', { hour: 'numeric' });
+    if (grain === 'month') return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+    if (grain === 'week') return 'Wk ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+  function laborHourChart(rows){
+    if (!rows.length) return '<p class="rp-empty">No hours or sales in this period.</p>';
+    var W = 760, H = 230, L = 54, R = 46, T = 12, B = 28, n = rows.length, bw = (W - L - R) / n;
+    var ms = Math.max.apply(null, rows.map(function(r){ return Number(r.net) || 0; }).concat([1])), mh = Math.max.apply(null, rows.map(function(r){ return Number(r.labor_hours) || 0; }).concat([1]));
+    var out = '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '" stroke="var(--ds-border)"/>' +
+      '<text x="' + (L - 8) + '" y="' + (T + 8) + '" text-anchor="end">' + money(ms, 0) + '</text><text x="' + (W - R + 8) + '" y="' + (T + 8) + '">' + hrs(mh) + '</text>';
+    var line = '';
+    rows.forEach(function(r, i){
+      var bh = (H - T - B) * (Number(r.net) || 0) / ms, x = L + i * bw;
+      out += '<rect x="' + (x + bw * 0.15) + '" y="' + (H - B - bh) + '" width="' + (bw * 0.7) + '" height="' + Math.max(bh, 0) + '" rx="3" fill="var(--rp-s1)" opacity=".85"><title>' + hourLabel(r.hour) + ': ' + money(r.net) + ' sales, ' + hrs(r.labor_hours) + ' labor</title></rect>';
+      var ly = H - B - (H - T - B) * (Number(r.labor_hours) || 0) / mh;
+      line += (i ? 'L' : 'M') + (x + bw / 2).toFixed(1) + ' ' + ly.toFixed(1);
+      out += '<text x="' + (x + bw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + hourLabel(r.hour) + '</text>';
+    });
+    return '<svg class="rp-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Sales and labor hours by hour">' + out + '<path d="' + line + '" fill="none" stroke="var(--ds-text)" stroke-width="2"/></svg>';
+  }
+  function heatmap(cells){
+    var hours = {}, max = 0, map = {};
+    cells.forEach(function(c){ hours[c.hour] = 1; map[c.dow + '-' + c.hour] = c; max = Math.max(max, Number(c.net) || 0); });
+    var hs = Object.keys(hours).map(Number).sort(function(a, b){ return a - b; });
+    if (!hs.length) return '<p class="rp-empty">No sales in this period.</p>';
+    var h0 = hs[0], h1 = hs[hs.length - 1], cols = h1 - h0 + 1, html = '<div class="rp-heat" style="--cols:' + cols + '"><b></b>';
+    for (var h = h0; h <= h1; h++) html += '<b class="hh">' + hourLabel(h) + '</b>';
+    [1, 2, 3, 4, 5, 6, 0].forEach(function(d){
+      html += '<b>' + DOW[d] + '</b>';
+      for (var h2 = h0; h2 <= h1; h2++) { var c = map[d + '-' + h2], v = c ? Number(c.net) || 0 : 0;
+        html += '<span style="opacity:' + (v ? (0.12 + 0.88 * v / max).toFixed(2) : 0.05) + '" title="' + DOW[d] + ' ' + hourLabel(h2) + ': ' + (c ? money(c.net) + ', ' + int(c.orders) + ' orders' : 'no sales') + '"></span>'; }
+    });
+    return '<div class="rp-tw">' + html + '</div></div>';
+  }
+  function inbar(v, max){ var w = max > 0 ? Math.max(2, Math.round(100 * (Number(v) || 0) / max)) : 0; return '<span class="rp-inbar"><span><i style="width:' + w + '%"></i></span></span>'; }
+
+  // ---------- reports ----------
+  function kpi(label, val, d, extra){ return '<div class="rp-kpi"><div class="l">' + esc(label) + '</div><div class="v">' + val + '</div>' + (d || '<span class="d">&nbsp;</span>') + (extra || '') + '</div>'; }
+  function paint(){
+    document.querySelectorAll('#rpTabs [data-rp]').forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-rp') === S.tab ? 'true' : 'false'); });
+    if (!D) return;
+    var html = ({ overview: rOverview, summary: rSummary, trends: rTrends, channels: rChannels, pmix: rPmix, labor: rLabor })[S.tab]();
+    var src = D.source === 'square' ? 'Square sales (synced ' + (D.last_sync ? new Date(D.last_sync).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'recently') + ')' : 'Your own order records (Square sync hasn’t run yet)';
+    var filt = [S.truck ? 'one truck' : '', S.channel ? S.channel : '', S.daypart ? S.daypart : ''].filter(Boolean);
+    $('rpBody').innerHTML = html + '<p class="rp-note">Source: ' + esc(src) + '. Net sales = sales after discounts and refunds, before tax and tips.' +
+      (filt.length ? ' Filtered to ' + esc(filt.join(', ')) + '.' + (S.channel || S.daypart ? ' Labor isn’t split by channel or time of day.' : '') : '') + '</p>';
+  }
+
+  function rOverview(){
+    var F = D.flash || {}, c = F.cur || {}, p = F.cmp || {}, tg = F.target || null, L = D.labor || {};
+    var pl = N(p.labor_hours) > 0 ? p : {};   // no clock-ins back then: don't compare labor
+    var tgSales = tg && N(tg.sales), tgHtml = '';
+    if (tgSales) { var prog = Math.min(100, Math.round(100 * (Number(c.net) || 0) / tgSales));
+      tgHtml = '<div class="tg">Target ' + big(tgSales) + ' · ' + prog + '%</div><div class="rp-bar"><i style="width:' + prog + '%"></i></div>'; }
+    var labTg = tg && N(tg.labor_pct) ? '<div class="tg">Target ' + pct(tg.labor_pct) + (N(c.labor_pct) != null ? (Number(c.labor_pct) <= Number(tg.labor_pct) ? ' · on target' : ' · over target') : '') + '</div>' : '';
+    var k = '<div class="rp-kpis">' +
+      kpi('Net sales', big(c.net), delta(c.net, p.net), tgHtml || '<div class="tg">' + (P.cf ? 'Before: ' + big(p.net) : '') + '</div>') +
+      kpi('Orders', int(c.orders), delta(c.orders, p.orders)) +
+      kpi('Average ticket', money(c.avg), delta(c.avg, p.avg)) +
+      kpi('Guests', int(c.guests), delta(c.guests, p.guests), '<div class="tg">Known by email, phone or rewards</div>') +
+      kpi('Labor %', pct(c.labor_pct), delta(c.labor_pct, pl.labor_pct, true, true), labTg || '<div class="tg">' + big(c.labor_cost) + ' labor</div>') +
+      kpi('Sales per labor hour', money(c.splh), delta(c.splh, pl.splh), '<div class="tg">' + hrs(c.labor_hours) + ' worked</div>') +
+      '</div>';
+    var T = D.trends || {}, series = T.series || [], cmpS = T.cmp_series || [];
+    var chart = '<div class="rp-card"><h3>Net sales</h3><p class="sub">Grouped by ' + esc(D.grain) + '</p><div class="rp-legend"><span><i style="background:var(--rp-s1)"></i>This period</span>' + (P.cf ? '<span><i style="background:var(--rp-s2)"></i>Compared period</span>' : '') + '</div>' + lineChart(series, cmpS, 'net', D.grain) + '</div>';
+    var chs = (D.channels || []).slice(0, 6), mx = Math.max.apply(null, chs.map(function(x){ return Number(x.net) || 0; }).concat([0]));
+    var chCard = '<div class="rp-card"><h3>Channels</h3><p class="sub">Share of net sales</p><table class="rp-table"><tbody>' + (chs.length ? chs.map(function(x){
+      return '<tr><td>' + esc(x.label) + '</td><td>' + inbar(x.net, mx) + '</td><td class="n">' + big(x.net) + '</td><td class="n">' + pct(x.share, 0) + '</td></tr>'; }).join('') : '<tr><td class="rp-empty">No sales yet.</td></tr>') + '</tbody></table></div>';
+    var items = ((D.pmix || {}).items || []).slice(0, 5);
+    var top = '<div class="rp-card"><h3>Top sellers</h3><p class="sub">By sales</p><table class="rp-table"><tbody>' + (items.length ? items.map(function(x, i){
+      return '<tr><td>' + (i + 1) + '. ' + esc(x.name) + '</td><td class="n">' + int(x.qty) + ' sold</td><td class="n">' + big(x.sales) + '</td></tr>'; }).join('') : '<tr><td class="rp-empty">Nothing sold yet.</td></tr>') + '</tbody></table></div>';
+    var trucks = F.by_truck || [], tr = '';
+    if ((D.trucks || []).length > 1) {
+      tr = '<div class="rp-card"><h3>Trucks side by side</h3><div class="rp-tw"><table class="rp-table"><thead><tr><th>Truck</th><th class="n">Net sales</th><th class="n">Change</th><th class="n">Orders</th><th class="n">Avg ticket</th><th class="n">Labor %</th></tr></thead><tbody>' +
+        trucks.map(function(x){ var lp = N(x.net) > 0 && N(x.labor_cost) > 0 ? 100 * Number(x.labor_cost) / Number(x.net) : null;
+          return '<tr><td>' + esc(x.name) + '</td><td class="n">' + big(x.net) + '</td><td class="n">' + delta(x.net, x.cmp_net) + '</td><td class="n">' + int(x.orders) + '</td><td class="n">' + money(x.avg) + '</td><td class="n">' + pct(lp) + '</td></tr>'; }).join('') +
+        '</tbody></table></div></div>';
+    }
+    var warn = L.open_entries > 0 ? '<p class="rp-note">' + L.open_entries + ' clock-in' + (L.open_entries === 1 ? ' is' : 's are') + ' still open; labor counts them up to now.</p>' : '';
+    return k + tr + '<div class="rp-grid"><div>' + chart + '</div><div>' + chCard + top + '</div></div>' + warn;
+  }
+
+  function rSummary(){
+    var Sm = D.summary || {}, c = Sm.cur || {}, p = Sm.cmp || {}, b = c.breakdown || {}, pb = p.breakdown || {};
+    var cmpCol = !!P.cf;
+    function row(label, a, bb, cls, neg){
+      return '<tr class="' + (cls || '') + '"><td>' + esc(label) + '</td><td class="n">' + (a == null ? '—' : money(neg ? -a : a)) + '</td>' +
+        (cmpCol ? '<td class="n">' + (bb == null ? '—' : money(neg ? -bb : bb)) + '</td><td class="n">' + delta(a, bb) + '</td>' : '') + '</tr>'; }
+    var sq = D.source === 'square';
+    var walk = '<table class="rp-table"><thead><tr><th>Sales</th><th class="n">This period</th>' + (cmpCol ? '<th class="n">Compared</th><th class="n">Change</th>' : '') + '</tr></thead><tbody>' +
+      row('Gross sales', c.gross, p.gross) +
+      row('Discounts', c.discounts, p.discounts, '', true) +
+      (N(b.promo) ? row('Promo codes', b.promo, pb.promo, 'sub', true) : '') +
+      (N(b.rewards) ? row('Rewards redeemed', b.rewards, pb.rewards, 'sub', true) : '') +
+      (N(b.first_roll) ? row('Free first roll', b.first_roll, pb.first_roll, 'sub', true) : '') +
+      (N(b.pass_perk) ? row('Roll-In Pass upgrades', b.pass_perk, pb.pass_perk, 'sub', true) : '') +
+      row('Refunds', c.refunds, p.refunds, '', true) +
+      row('Net sales', c.net, p.net, 'key') +
+      (sq ? row('Sales tax', c.tax, p.tax) : row('Tax and fees', c.tax_and_fees, p.tax_and_fees)) +
+      row('Tips', c.tips, p.tips) +
+      row('Total collected', c.collected, p.collected, 'key') +
+      (c.processing_known ? row('Card processing (Square)', c.processing_fees, p.processing_fees, '', true) + row('Net deposits', c.deposits, p.deposits, 'tot') : '') +
+      '</tbody></table>' + (c.processing_known ? '' : '<p class="rp-note">Card processing and deposits show once the Square sync has run.</p>');
+    var other = '<table class="rp-table"><thead><tr><th>Also in these sales</th><th class="n">This period</th>' + (cmpCol ? '<th class="n">Compared</th>' : '') + '</tr></thead><tbody>' +
+      [['Online processing fees collected', b.online_fees, pb.online_fees], ['Online fees waived (Roll-In Pass)', b.fees_waived, pb.fees_waived], ['Roll-In Pass sales', b.pass_sales, pb.pass_sales],
+       ['Gift cards sold', b.gift_cards_sold, pb.gift_cards_sold], ['Paid with store credit', b.store_credit, pb.store_credit]].map(function(r){
+        return '<tr><td>' + esc(r[0]) + '</td><td class="n">' + money(r[1]) + '</td>' + (cmpCol ? '<td class="n">' + money(r[2]) + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table>';
+    var ten = (Sm.tenders || []), tm = Math.max.apply(null, ten.map(function(x){ return Number(x.collected) || 0; }).concat([0]));
+    var tenders = '<table class="rp-table"><thead><tr><th>Paid by</th><th></th><th class="n">Payments</th><th class="n">Collected</th><th class="n">Tips</th></tr></thead><tbody>' +
+      (ten.length ? ten.map(function(x){ return '<tr><td>' + esc(x.label) + '</td><td>' + inbar(x.collected, tm) + '</td><td class="n">' + int(x.payments) + '</td><td class="n">' + money(x.collected) + '</td><td class="n">' + money(x.tips) + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="rp-empty">No payments.</td></tr>') + '</tbody></table>';
+    var days = Sm.days || [], tot = { orders: 0, gross: 0, discounts: 0, refunds: 0, net: 0, tax: 0, tips: 0, collected: 0 };
+    days.forEach(function(d){ for (var k in tot) tot[k] += Number(d[k]) || 0; });
+    var dayT = '<table class="rp-table"><thead><tr><th>Day</th><th class="n">Orders</th><th class="n">Gross</th><th class="n">Discounts</th><th class="n">Refunds</th><th class="n">Net sales</th><th class="n">' + (sq ? 'Tax' : 'Tax and fees') + '</th><th class="n">Tips</th><th class="n">Collected</th></tr></thead><tbody>' +
+      (days.length ? days.map(function(d){ return '<tr><td>' + esc(dayLabel(d.day)) + '</td><td class="n">' + int(d.orders) + '</td><td class="n">' + money(d.gross) + '</td><td class="n">' + money(d.discounts) + '</td><td class="n">' + money(d.refunds) + '</td><td class="n">' + money(d.net) + '</td><td class="n">' + money(d.tax) + '</td><td class="n">' + money(d.tips) + '</td><td class="n">' + money(d.collected) + '</td></tr>'; }).join('') +
+        '<tr class="tot"><td>Total</td><td class="n">' + int(tot.orders) + '</td><td class="n">' + money(tot.gross) + '</td><td class="n">' + money(tot.discounts) + '</td><td class="n">' + money(tot.refunds) + '</td><td class="n">' + money(tot.net) + '</td><td class="n">' + money(tot.tax) + '</td><td class="n">' + money(tot.tips) + '</td><td class="n">' + money(tot.collected) + '</td></tr>'
+       : '<tr><td colspan="9" class="rp-empty">No sales in this period.</td></tr>') + '</tbody></table>';
+    return '<div class="rp-grid"><div class="rp-card"><h3>From gross sales to deposits</h3><p class="sub">What came in and where it went</p><div class="rp-tw">' + walk + '</div></div>' +
+      '<div><div class="rp-card"><h3>Payment types</h3><div class="rp-tw">' + tenders + '</div></div><div class="rp-card">' + other + '</div></div></div>' +
+      '<div class="rp-card"><h3>Day by day</h3><div class="rp-tw">' + dayT + '</div></div>';
+  }
+
+  function rTrends(){
+    var T = D.trends || {}, dp = T.dayparts || [], dm = Math.max.apply(null, dp.map(function(x){ return Number(x.net) || 0; }).concat([0]));
+    var wd = (T.weekdays || []).slice().sort(function(a, b){ return ((a.dow + 6) % 7) - ((b.dow + 6) % 7); }), wm = Math.max.apply(null, wd.map(function(x){ return Number(x.avg_net) || 0; }).concat([0]));
+    return '<div class="rp-grid-2">' +
+      '<div class="rp-card"><h3>Net sales</h3><p class="sub">Grouped by ' + esc(D.grain) + '</p><div class="rp-legend"><span><i style="background:var(--rp-s1)"></i>This period</span>' + (P.cf ? '<span><i style="background:var(--rp-s2)"></i>Compared period</span>' : '') + '</div>' + lineChart(T.series || [], T.cmp_series || [], 'net', D.grain) + '</div>' +
+      '<div class="rp-card"><h3>Orders</h3><p class="sub">Grouped by ' + esc(D.grain) + '</p><div class="rp-legend"><span><i style="background:var(--rp-s1)"></i>This period</span>' + (P.cf ? '<span><i style="background:var(--rp-s2)"></i>Compared period</span>' : '') + '</div>' + lineChart(T.series || [], T.cmp_series || [], 'orders', D.grain) + '</div></div>' +
+      '<div class="rp-card"><h3>Busiest hours</h3><p class="sub">Net sales by day of the week and hour. Darker = more sales.</p>' + heatmap(T.heat || []) + '</div>' +
+      '<div class="rp-grid-2"><div class="rp-card"><h3>Time of day</h3><p class="sub">Morning before 11 · Lunch 11–3 · Afternoon 3–5 · Dinner 5–9 · Late night after 9</p><div class="rp-tw"><table class="rp-table"><thead><tr><th>Time of day</th><th></th><th class="n">Net sales</th><th class="n">Orders</th><th class="n">Avg ticket</th>' + (P.cf ? '<th class="n">Change</th>' : '') + '</tr></thead><tbody>' +
+        (dp.length ? dp.map(function(x){ return '<tr><td>' + esc(x.daypart) + '</td><td>' + inbar(x.net, dm) + '</td><td class="n">' + money(x.net) + '</td><td class="n">' + int(x.orders) + '</td><td class="n">' + money(x.avg) + '</td>' + (P.cf ? '<td class="n">' + delta(x.net, x.cmp_net) + '</td>' : '') + '</tr>'; }).join('') : '<tr><td colspan="6" class="rp-empty">No sales.</td></tr>') + '</tbody></table></div></div>' +
+      '<div class="rp-card"><h3>Average day of the week</h3><p class="sub">Days with sales only</p><div class="rp-tw"><table class="rp-table"><thead><tr><th>Day</th><th></th><th class="n">Avg net sales</th><th class="n">Avg orders</th><th class="n">Days</th></tr></thead><tbody>' +
+        (wd.length ? wd.map(function(x){ return '<tr><td>' + DOW[x.dow] + '</td><td>' + inbar(x.avg_net, wm) + '</td><td class="n">' + money(x.avg_net) + '</td><td class="n">' + x.avg_orders + '</td><td class="n">' + int(x.days) + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="rp-empty">No sales.</td></tr>') + '</tbody></table></div></div></div>';
+  }
+
+  function rChannels(){
+    var ch = D.channels || [], mx = Math.max.apply(null, ch.map(function(x){ return Number(x.net) || 0; }).concat([0])), tot = { orders: 0, net: 0, tips: 0 };
+    ch.forEach(function(x){ tot.orders += Number(x.orders) || 0; tot.net += Number(x.net) || 0; tot.tips += Number(x.tips) || 0; });
+    return '<div class="rp-card"><h3>Sales by channel</h3><p class="sub">Where orders came from. Delivery apps show what they paid you (after their discounts).</p><div class="rp-tw"><table class="rp-table"><thead><tr><th>Channel</th><th></th><th class="n">Net sales</th><th class="n">Share</th><th class="n">Orders</th><th class="n">Avg ticket</th><th class="n">Tips</th>' + (P.cf ? '<th class="n">Before</th><th class="n">Change</th>' : '') + '</tr></thead><tbody>' +
+      (ch.length ? ch.map(function(x){ return '<tr><td>' + esc(x.label) + '</td><td>' + inbar(x.net, mx) + '</td><td class="n">' + money(x.net) + '</td><td class="n">' + pct(x.share) + '</td><td class="n">' + int(x.orders) + '</td><td class="n">' + money(x.avg) + '</td><td class="n">' + money(x.tips) + '</td>' +
+        (P.cf ? '<td class="n">' + money(x.cmp_net) + '</td><td class="n">' + delta(x.net, x.cmp_net) + '</td>' : '') + '</tr>'; }).join('') +
+        '<tr class="tot"><td>Total</td><td></td><td class="n">' + money(tot.net) + '</td><td class="n">100%</td><td class="n">' + int(tot.orders) + '</td><td class="n">' + money(tot.orders ? tot.net / tot.orders : null) + '</td><td class="n">' + money(tot.tips) + '</td>' + (P.cf ? '<td></td><td></td>' : '') + '</tr>'
+       : '<tr><td colspan="9" class="rp-empty">No sales in this period.</td></tr>') + '</tbody></table></div></div>';
+  }
+
+  function rPmix(){
+    var M = D.pmix || {}, cats = M.categories || [], cm = Math.max.apply(null, cats.map(function(x){ return Number(x.sales) || 0; }).concat([0]));
+    var items = (M.items || []).filter(function(x){ return !pmQ || (x.name + ' ' + x.category).toLowerCase().indexOf(pmQ) >= 0; });
+    items.sort(function(a, b){ var k = pmSort.k, va = k === 'name' || k === 'category' ? String(a[k]) : Number(a[k]) || 0, vb = k === 'name' || k === 'category' ? String(b[k]) : Number(b[k]) || 0; return (va > vb ? 1 : va < vb ? -1 : 0) * pmSort.dir; });
+    var ca = M.combo_attach || {}, attach = N(ca.entrees) ? Math.round(100 * (Number(ca.combos) || 0) / Number(ca.entrees)) : null;
+    function th(k, l, n){ return '<th class="' + (n ? 'n' : '') + '" data-sort="' + k + '" aria-sort="' + (pmSort.k === k ? (pmSort.dir > 0 ? 'ascending' : 'descending') : 'none') + '">' + l + '</th>'; }
+    return '<div class="rp-kpis">' + kpi('Items sold', int(items.reduce(function(a, x){ return a + (Number(x.qty) || 0); }, 0))) +
+      kpi('Item sales', big(items.reduce(function(a, x){ return a + (Number(x.sales) || 0); }, 0))) +
+      kpi('Combo rate', attach == null ? '—' : attach + '%', '', '<div class="tg">Combo fries per entrée sold</div>') + '</div>' +
+      '<div class="rp-grid"><div class="rp-card"><h3>Every item</h3><p class="sub">Tap a column to sort</p><input type="search" class="rp-search" id="rpPmQ" placeholder="Find an item" value="' + esc(pmQ) + '" aria-label="Find an item"><div class="rp-tw"><table class="rp-table" id="rpPmTable"><thead><tr>' +
+        th('name', 'Item') + th('category', 'Category') + th('qty', 'Sold', 1) + th('qty_mix', '% of items', 1) + th('sales', 'Sales', 1) + th('sales_mix', '% of sales', 1) + (P.cf ? th('cmp_qty', 'Sold before', 1) + '<th class="n">Change</th>' : '') + '</tr></thead><tbody>' +
+        (items.length ? items.map(function(x){ return '<tr><td>' + esc(x.name) + '</td><td><span class="rp-pill">' + esc(x.category) + '</span></td><td class="n">' + int(x.qty) + '</td><td class="n">' + pct(x.qty_mix) + '</td><td class="n">' + money(x.sales) + '</td><td class="n">' + pct(x.sales_mix) + '</td>' +
+          (P.cf ? '<td class="n">' + int(x.cmp_qty) + '</td><td class="n">' + delta(x.qty, x.cmp_qty) + '</td>' : '') + '</tr>'; }).join('') : '<tr><td colspan="8" class="rp-empty">No items.</td></tr>') + '</tbody></table></div></div>' +
+      '<div class="rp-card"><h3>By category</h3><div class="rp-tw"><table class="rp-table"><thead><tr><th>Category</th><th></th><th class="n">Sales</th><th class="n">Share</th>' + (P.cf ? '<th class="n">Change</th>' : '') + '</tr></thead><tbody>' +
+        (cats.length ? cats.map(function(x){ return '<tr><td>' + esc(x.category) + '</td><td>' + inbar(x.sales, cm) + '</td><td class="n">' + money(x.sales) + '</td><td class="n">' + pct(x.sales_mix) + '</td>' + (P.cf ? '<td class="n">' + delta(x.sales, x.cmp_sales) + '</td>' : '') + '</tr>'; }).join('') : '<tr><td colspan="5" class="rp-empty">No items.</td></tr>') + '</tbody></table></div></div></div>' +
+      '<p class="rp-note">Product mix isn’t split by truck, channel or time of day yet; it covers all sales in the dates picked.</p>';
+  }
+
+  function rLabor(){
+    var L = D.labor || {}, F = (D.flash || {}).cur || {}, Fc0 = (D.flash || {}).cmp || {}, tg = (D.flash || {}).target || null;
+    var Fc = N(Fc0.labor_hours) > 0 ? Fc0 : {};   // no clock-ins back then: don't compare labor
+    var days = L.by_day || [];
+    var k = '<div class="rp-kpis">' +
+      kpi('Labor cost', big(L.cost), delta(F.labor_cost, Fc.labor_cost, true), '<div class="tg">Wages ' + big(L.wages) + ' + ' + pct(L.burden_pct, 0) + ' taxes and benefits</div>') +
+      kpi('Labor %', pct(F.labor_pct), delta(F.labor_pct, Fc.labor_pct, true, true), tg && N(tg.labor_pct) ? '<div class="tg">Target ' + pct(tg.labor_pct) + '</div>' : '<div class="tg">Labor cost ÷ net sales</div>') +
+      kpi('Hours worked', hrs(L.hours), delta(L.hours, Fc.labor_hours, true), '<div class="tg">' + (N(L.scheduled_hours) ? 'Scheduled ' + hrs(L.scheduled_hours) : 'No published schedule') + '</div>') +
+      kpi('Sales per labor hour', money(F.splh), delta(F.splh, Fc.splh)) +
+      kpi('Overtime', hrs(L.ot_hours), '', '<div class="tg">' + (N(L.ot_premium) ? money(L.ot_premium) + ' extra pay' : 'None') + '</div>') +
+      kpi('People who worked', int(L.people)) + '</div>';
+    var people = L.by_person || [], pm = Math.max.apply(null, people.map(function(x){ return Number(x.hours) || 0; }).concat([0]));
+    return k + '<div class="rp-card"><h3>Sales and labor by hour</h3><p class="sub">Bars = net sales · line = labor hours. Look for hours with lots of labor and few sales.</p>' + laborHourChart(L.by_hour || []) + '</div>' +
+      '<div class="rp-grid"><div class="rp-card"><h3>Day by day</h3><div class="rp-tw"><table class="rp-table"><thead><tr><th>Day</th><th class="n">Net sales</th><th class="n">Hours</th><th class="n">Labor cost</th><th class="n">Labor %</th><th class="n">Sales / labor hr</th></tr></thead><tbody>' +
+        (days.length ? days.map(function(d){ var over = tg && N(tg.labor_pct) && N(d.labor_pct) && Number(d.labor_pct) > Number(tg.labor_pct);
+          return '<tr><td>' + esc(dayLabel(d.day)) + '</td><td class="n">' + money(d.net) + '</td><td class="n">' + hrs(d.hours) + '</td><td class="n">' + money(d.cost) + '</td><td class="n' + (over ? ' down' : '') + '">' + pct(d.labor_pct) + '</td><td class="n">' + money(d.splh) + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="rp-empty">No hours or sales.</td></tr>') + '</tbody></table></div></div>' +
+      '<div class="rp-card"><h3>By person</h3><div class="rp-tw"><table class="rp-table"><thead><tr><th>Name</th><th></th><th class="n">Hours</th><th class="n">Cost</th></tr></thead><tbody>' +
+        (people.length ? people.map(function(x){ return '<tr><td>' + esc(x.name) + ' <span class="rp-pill">' + esc(x.role) + '</span></td><td>' + inbar(x.hours, pm) + '</td><td class="n">' + hrs(x.hours) + '</td><td class="n">' + money(x.cost) + '</td></tr>'; }).join('') : '<tr><td colspan="4" class="rp-empty">No hours.</td></tr>') + '</tbody></table></div></div></div>' +
+      '<p class="rp-note">Labor comes from clock-ins (approved or not) at each person’s pay rate for that day, plus payroll taxes and benefits (set under Targets). Overtime = half-rate extra for hours over ' + esc(String(D.ot_weekly_hours || 40)) + ' a week.</p>';
+  }
+
+  // ---------- exports ----------
+  function tablesFor(tab){
+    var host = document.createElement('div'), save = S.tab; S.tab = tab;
+    host.innerHTML = ({ overview: rOverview, summary: rSummary, trends: rTrends, channels: rChannels, pmix: rPmix, labor: rLabor })[tab]();
+    S.tab = save;
+    var out = [];
+    if (tab === 'overview') {
+      var rows = [['Measure', 'This period', 'Compared']];
+      host.querySelectorAll('.rp-kpi').forEach(function(k){ rows.push([k.querySelector('.l').textContent, k.querySelector('.v').textContent, (k.querySelector('.d') || {}).textContent || '']); });
+      out.push({ name: 'Overview', rows: rows });
+    }
+    host.querySelectorAll('.rp-card').forEach(function(card){
+      var tbl = card.querySelector('table'); if (!tbl) return;
+      var name = ((card.querySelector('h3') || {}).textContent || TABS[tab]).trim();
+      var rows2 = [];
+      tbl.querySelectorAll('tr').forEach(function(tr){ var r = []; tr.querySelectorAll('th,td').forEach(function(c){ if (c.querySelector('.rp-inbar') && !c.textContent.trim()) return; r.push(c.textContent.replace(/\s+/g, ' ').trim()); }); if (r.some(function(x){ return x; })) rows2.push(r); });
+      out.push({ name: name, rows: rows2 });
+    });
+    return out;
+  }
+  function fileBase(){ return 'roll-in-reports_' + iso(P.f) + '_to_' + iso(addD(P.tShow, -1)); }
+  function download(blob, name){ var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+  function csvCell(v){ v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function exportCsv(){
+    var t = tablesFor(S.tab), lines = ['Roll-In Shawarma — ' + TABS[S.tab], $('rpPeriod').textContent, ''];
+    t.forEach(function(x){ lines.push(x.name); x.rows.forEach(function(r){ lines.push(r.map(csvCell).join(',')); }); lines.push(''); });
+    download(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), fileBase() + '_' + S.tab + '.csv');
+  }
+  function loadXlsx(){
+    return new Promise(function(ok, bad){
+      if (window.XLSX) return ok(window.XLSX);
+      var s = document.createElement('script'); s.src = XLSX_SRC; s.integrity = XLSX_SRI; s.crossOrigin = 'anonymous';
+      s.onload = function(){ window.XLSX ? ok(window.XLSX) : bad(); }; s.onerror = bad; document.head.appendChild(s);
+    });
+  }
+  function exportXlsx(){
+    var btn = $('rpExportBtn'); btn.disabled = true; btn.textContent = 'Building…';
+    loadXlsx().then(function(X){
+      var wb = X.utils.book_new(), used = {};
+      var info = [['Roll-In Shawarma reports'], [$('rpPeriod').textContent], ['Truck', $('rpTruck').selectedOptions[0] ? $('rpTruck').selectedOptions[0].textContent : 'All trucks'], ['Channel', S.channel || 'All channels'], ['Time of day', S.daypart || 'All day'], ['Made', new Date().toLocaleString('en-US')]];
+      X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(info), 'About');
+      Object.keys(TABS).forEach(function(tab){
+        tablesFor(tab).forEach(function(x){
+          var rows = x.rows.map(function(r){ return r.map(function(v){ var m = /^(−|-)?\$?([\d,]+(\.\d+)?)%?$/.exec(v); return m && !/^\d{4}$/.test(v) ? (m[1] ? -1 : 1) * Number(m[2].replace(/,/g, '')) : v; }); });
+          var nm = (TABS[tab] === x.name ? x.name : TABS[tab] + ' - ' + x.name).replace(/[\\\/?*\[\]:]/g, ' ').slice(0, 31);
+          while (used[nm]) nm = nm.slice(0, 28) + ' ' + (used[nm]++ + 1); used[nm] = 1;
+          X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(rows), nm);
+        });
+      });
+      X.writeFile(wb, fileBase() + '.xlsx');
+    }, function(){ showErr('Couldn’t load the Excel maker. Try CSV, or check the connection.'); }).then(function(){ btn.disabled = false; btn.textContent = 'Export'; });
+  }
+  function exportPdf(){ document.body.classList.add('rp-printing'); setTimeout(function(){ window.print(); setTimeout(function(){ document.body.classList.remove('rp-printing'); }, 300); }, 50); }
+
+  // ---------- targets drawer ----------
+  var TG = null;
+  function tgOpen(){
+    var y = new Date().getFullYear(), ys = $('rpTgYear');
+    ys.innerHTML = [y - 1, y, y + 1].map(function(v){ return '<option' + (v === y ? ' selected' : '') + '>' + v + '</option>'; }).join('');
+    $('rpTgTruck').value = S.truck || '';
+    $('rpTgScrim').classList.remove('hidden'); $('rpTgDrawer').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    tgLoad(); setTimeout(function(){ $('rpTgClose').focus(); }, 30);
+  }
+  function tgClose(){ $('rpTgScrim').classList.add('hidden'); $('rpTgDrawer').classList.add('hidden'); document.body.style.overflow = ''; $('rpTargetsBtn').focus(); }
+  function tgLoad(){
+    $('rpTgMsg').textContent = 'Loading…';
+    sb.rpc('report_targets_get', { p_year: Number($('rpTgYear').value) }).then(function(res){
+      if (res.error) { $('rpTgMsg').textContent = errText(res.error); return; }
+      TG = res.data; $('rpTgMsg').textContent = ''; tgPaint();
+    }, function(){ $('rpTgMsg').textContent = 'Couldn’t reach the server.'; });
+  }
+  function tgPaint(){
+    var y = TG.year, tr = $('rpTgTruck').value || null, by = {}, ly = {};
+    (TG.targets || []).forEach(function(t){ if ((t.truck || null) === tr) by[String(t.month).slice(0, 7)] = t; });
+    (TG.last_year_sales || []).forEach(function(t){ ly[String(t.month).slice(5, 7)] = t.net; });
+    var html = '';
+    for (var m = 1; m <= 12; m++) {
+      var key = y + '-' + String(m).padStart(2, '0'), t = by[key] || {}, mn = new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long' });
+      html += '<tr data-m="' + key + '-01"><td>' + mn + '</td>' +
+        '<td class="n"><input type="number" min="0" step="100" inputmode="decimal" data-f="sales" value="' + (t.sales == null ? '' : t.sales) + '" aria-label="' + mn + ' sales target"></td>' +
+        ['labor_pct', 'food_pct', 'prime_pct'].map(function(f){ return '<td class="n"><input type="number" min="0" max="100" step="0.5" inputmode="decimal" data-f="' + f + '" value="' + (t[f] == null ? '' : t[f]) + '" aria-label="' + mn + ' ' + f.replace('_pct', '') + ' %"></td>'; }).join('') +
+        '<td class="n" data-ly="' + (ly[String(m).padStart(2, '0')] || '') + '">' + (ly[String(m).padStart(2, '0')] != null ? money(ly[String(m).padStart(2, '0')], 0) : '—') + '</td></tr>';
+    }
+    $('rpTgRows').innerHTML = html;
+    var st = TG.settings || {}; $('rpTgBurden').value = st.labor_burden_pct == null ? 10 : st.labor_burden_pct; $('rpTgOt').value = st.ot_weekly_hours == null ? 40 : st.ot_weekly_hours;
+  }
+  function tgSave(){
+    var rows = []; document.querySelectorAll('#rpTgRows tr').forEach(function(tr){
+      var r = { month: tr.getAttribute('data-m'), truck: $('rpTgTruck').value || null };
+      tr.querySelectorAll('input').forEach(function(i){ r[i.getAttribute('data-f')] = i.value === '' ? null : Number(i.value); }); rows.push(r); });
+    var bad = rows.some(function(r){ return ['labor_pct', 'food_pct', 'prime_pct'].some(function(f){ return r[f] != null && (r[f] < 0 || r[f] > 100); }) || (r.sales != null && r.sales < 0); });
+    if (bad) { $('rpTgMsg').textContent = 'Percents must be 0 to 100, and sales can’t be negative.'; return; }
+    var btn = $('rpTgSave'); btn.disabled = true; $('rpTgMsg').textContent = 'Saving…';
+    sb.rpc('report_targets_save', { p: { year: Number($('rpTgYear').value), targets: rows, settings: { labor_burden_pct: Number($('rpTgBurden').value || 0), ot_weekly_hours: Number($('rpTgOt').value || 40) } } }).then(function(res){
+      btn.disabled = false;
+      if (res.error) { $('rpTgMsg').textContent = errText(res.error); return; }
+      TG = res.data; $('rpTgMsg').textContent = 'Saved.'; load(); setTimeout(tgClose, 500);
+    }, function(){ btn.disabled = false; $('rpTgMsg').textContent = 'Couldn’t reach the server.'; });
+  }
+
+  // ---------- wiring ----------
+  function syncInputs(){
+    $('rpRange').value = S.range; $('rpCmp').value = S.cmp; $('rpDaypart').value = S.daypart || '';
+    $('rpFrom').value = S.from || ''; $('rpTo').value = S.to || ''; $('rpCFrom').value = S.cfrom || ''; $('rpCTo').value = S.cto || '';
+    $('rpCustom').classList.toggle('hidden', S.range !== 'custom'); $('rpCmpCustom').classList.toggle('hidden', S.cmp !== 'custom');
+  }
+  function start(){
+    if (started) return; started = true;
+    var t0 = sod(new Date()); if (!S.from) S.from = iso(addD(t0, -6)); if (!S.to) S.to = iso(t0);
+    syncInputs();
+    $('rpRange').addEventListener('change', function(){ S.range = this.value; syncInputs(); if (S.range !== 'custom') load(); });
+    $('rpCmp').addEventListener('change', function(){ S.cmp = this.value; syncInputs(); if (S.cmp !== 'custom' || (S.cfrom && S.cto)) load(); });
+    ['rpFrom', 'rpTo'].forEach(function(id){ $(id).addEventListener('change', function(){ S.from = $('rpFrom').value; S.to = $('rpTo').value; if (S.from && S.to && S.from <= S.to) load(); }); });
+    ['rpCFrom', 'rpCTo'].forEach(function(id){ $(id).addEventListener('change', function(){ S.cfrom = $('rpCFrom').value; S.cto = $('rpCTo').value; if (S.cfrom && S.cto && S.cfrom <= S.cto) load(); }); });
+    $('rpTruck').addEventListener('change', function(){ S.truck = this.value; load(); });
+    $('rpChannel').addEventListener('change', function(){ S.channel = this.value; load(); });
+    $('rpDaypart').addEventListener('change', function(){ S.daypart = this.value; load(); });
+    $('rpTabs').addEventListener('click', function(e){ var b = e.target.closest('[data-rp]'); if (!b) return; S.tab = b.getAttribute('data-rp'); save(); paint(); });
+    $('rpTabs').addEventListener('keydown', function(e){
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      var ks = Object.keys(TABS), i = ks.indexOf(S.tab) + (e.key === 'ArrowRight' ? 1 : -1); S.tab = ks[(i + ks.length) % ks.length]; save(); paint();
+      var nb = document.querySelector('#rpTabs [data-rp="' + S.tab + '"]'); if (nb) nb.focus();
+    });
+    $('rpBody').addEventListener('click', function(e){
+      var th = e.target.closest('#rpPmTable th[data-sort]'); if (!th) return;
+      var k = th.getAttribute('data-sort'); pmSort = { k: k, dir: pmSort.k === k ? -pmSort.dir : (k === 'name' || k === 'category' ? 1 : -1) }; paint();
+    });
+    $('rpBody').addEventListener('input', function(e){
+      if (e.target.id !== 'rpPmQ') return; pmQ = e.target.value.trim().toLowerCase(); var pos = e.target.selectionStart; paint();
+      var q = $('rpPmQ'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (er) {} }
+    });
+    var menu = $('rpExportMenu'), eb = $('rpExportBtn');
+    eb.addEventListener('click', function(){ var open = menu.classList.contains('hidden'); menu.classList.toggle('hidden', !open); eb.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) menu.querySelector('button').focus(); });
+    document.addEventListener('click', function(e){ if (!e.target.closest('.rp-export')) { menu.classList.add('hidden'); eb.setAttribute('aria-expanded', 'false'); } });
+    menu.addEventListener('click', function(e){
+      var b = e.target.closest('[data-rp-export]'); if (!b || !D) return; menu.classList.add('hidden'); eb.setAttribute('aria-expanded', 'false');
+      var k = b.getAttribute('data-rp-export'); if (k === 'csv') exportCsv(); else if (k === 'xlsx') exportXlsx(); else exportPdf();
+    });
+    $('rpTargetsBtn').addEventListener('click', tgOpen);
+    $('rpTgClose').addEventListener('click', tgClose); $('rpTgCancel').addEventListener('click', tgClose); $('rpTgScrim').addEventListener('click', tgClose);
+    $('rpTgYear').addEventListener('change', tgLoad); $('rpTgTruck').addEventListener('change', function(){ if (TG) tgPaint(); });
+    $('rpTgSave').addEventListener('click', tgSave);
+    $('rpTgFill').addEventListener('click', function(){
+      document.querySelectorAll('#rpTgRows tr').forEach(function(tr){ var ly = Number(tr.querySelector('[data-ly]').getAttribute('data-ly')); var i = tr.querySelector('[data-f="sales"]');
+        if (ly > 0 && i.value === '') i.value = Math.round(ly * 1.05 / 50) * 50; });
+      $('rpTgMsg').textContent = 'Filled the empty months from last year +5%. Check them, then save.';
+    });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$('rpTgDrawer').classList.contains('hidden')) tgClose(); });
+    load();
+  }
+  var panel = $('panelReports');
+  function maybe(){ if (!panel.classList.contains('hidden')) { if (!started) start(); else if (!D) load(); } }
+  new MutationObserver(maybe).observe(panel, { attributes: true, attributeFilter: ['class'] });
+  var tries = 0, tt = setInterval(function(){
+    var e = window.currentEmployee || (typeof currentEmployee !== 'undefined' ? currentEmployee : null);
+    if (e && e.role) { clearInterval(tt); if (e.role === 'manager' || e.role === 'admin') { var b = $('tabReportsBtn'); if (b) b.classList.remove('hidden');
+      if (location.hash === '#reports' && b) setTimeout(function(){ b.click(); }, 0); maybe(); } }
+    else if (++tries > 600) clearInterval(tt);
+  }, 500);
+  window.rpRefresh = function(){ if (started) load(); };
 })();
 </script>
 <script id="nav-hubs-js">/* Sidebar groups ("hubs"), the page bar and pins (Dec 14 reorganization).
