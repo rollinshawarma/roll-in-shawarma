@@ -4782,6 +4782,13 @@ button.tp-t:focus-visible{ box-shadow:var(--ds-ring); outline:none; }
 .todo-row{ display:flex; align-items:center; gap:8px; }
 .todo-row > .todo{ flex:1; min-width:0; }
 .todo-row > .todo-act{ flex:none; white-space:nowrap; }
+
+/* Approvals: automatic clock-outs */
+.ac-pill{ margin-left:6px; white-space:nowrap; }
+.ac-fix{ display:flex; gap:6px; align-items:center; margin-top:6px; flex-wrap:wrap; }
+.ac-fix.hidden{ display:none; }
+.ac-fix input{ max-width:210px; }
+.ac-fix .btn-primary{ width:auto; flex:none; }
 </style>
 </head>
 <body>
@@ -9412,6 +9419,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (h.isManager) {
       if (h.pendingHours) out.push(todoHtml(h.pendingHours, (h.pendingHours === 1 ? 'Shift' : 'Shifts') + ' to approve', 'Approve or reject before payroll.', 'approve'));
       if (h.timeOff) out.push(todoHtml(h.timeOff, 'Time-off ' + (h.timeOff === 1 ? 'request' : 'requests'), 'Waiting for your answer.', 'approve'));
+      if (h.autoOut) out.push(todoHtml(h.autoOut, (h.autoOut === 1 ? 'Shift was' : 'Shifts were') + ' clocked out automatically', 'Someone forgot to clock out. Check the real time in Approvals before payroll.', 'approve', true));
       if (h.missingOut) out.push(todoHtml(h.missingOut, 'Missing ' + (h.missingOut === 1 ? 'clock-out' : 'clock-outs'), 'From a past day. Add the hours by hand.', 'approve', true));
       if (h.certs) out.push(todoHtml(h.certs, 'Food handler ' + (h.certs === 1 ? 'cert' : 'certs') + ' expiring', 'Expired or due within 30 days.', 'documents', true));
       if (h.soldOut) out.push(todoHtml(h.soldOut, (h.soldOut === 1 ? 'Item' : 'Items') + ' marked sold out', 'Switch back on when you restock.', 'soldout'));
@@ -12279,7 +12287,23 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     });
   });
 
+  function acLocal(iso){ if (!iso) return ''; var d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
+  document.getElementById('pendingBody').addEventListener('click', function(e){
+    var o = e.target.closest('[data-ac-open]'); if (o) { var f = document.getElementById('acFix_' + o.getAttribute('data-ac-open')); if (f) { f.classList.toggle('hidden'); var i = f.querySelector('input'); if (i && !f.classList.contains('hidden')) i.focus(); } return; }
+    var sv = e.target.closest('[data-ac-save]'); if (!sv) return;
+    var id = sv.getAttribute('data-ac-save'), inp = document.querySelector('[data-ac-in="' + id + '"]');
+    if (!inp || !inp.value) return;
+    sv.disabled = true; sv.textContent = 'Saving…';
+    sb.rpc('time_entry_set_out', { p_id: id, p_out: new Date(inp.value).toISOString() }).then(function(r){
+      sv.disabled = false; sv.textContent = 'Save time';
+      if (r.error) { alert(r.error.message); return; }
+      alert('✓ Clock-out saved. Approve the shift when it looks right.'); loadApprovals(); if (typeof loadPayroll === 'function') loadPayroll();
+    }, function(){ sv.disabled = false; sv.textContent = 'Save time'; alert('Couldn’t reach the server.'); });
+  });
+  // Auto clock-out (auto-clockout.sql): close forgotten shifts before listing (fine before the SQL is run).
+  var autoChecked = 0;
   function loadApprovals(){
+    if (Date.now() - autoChecked > 60000) { autoChecked = Date.now(); sb.rpc('auto_clockout_check').then(function(r){ if (r && !r.error && r.data && r.data.closed_now) loadApprovals(); }, function(){}); }
     sb.from('employees').select('id, auth_user_id, name, email, phone, hourly_rate, role, active, created_at').then(function(empRes){
       approvalsEmpMap = {};
       (empRes.data || []).forEach(function(e){ approvalsEmpMap[e.id] = e; });
@@ -12303,6 +12327,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         var todayLocal = toLocalDateStr(new Date());
         homeState.pendingHours = pending.length;
         homeState.missingOut = res.data.filter(function(e){ return e.work_date !== todayLocal && isMissingClockOut(e); }).length;
+        homeState.autoOut = pending.filter(function(e){ return e.auto_out; }).length;
         renderHomeTodo();
 
         document.getElementById('pendingBody').innerHTML = pending.map(function(e){
@@ -12311,16 +12336,18 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
             '<td>' + esc(emp.name) + '</td>' +
             '<td>' + e.work_date + '</td>' +
             '<td>' + fmtTime(e.clock_in) + '</td>' +
-            '<td>' + fmtTime(e.clock_out) + '</td>' +
+            '<td>' + fmtTime(e.clock_out) + (e.auto_out ? ' <span class="pill pill-pending ac-pill" title="Clocked out automatically: ' + esc(e.auto_out_why || '') + '. Check the real time.">Auto clock-out</span>' : '') +
+              (e.auto_out ? '<div class="ac-fix hidden" id="acFix_' + e.id + '"><input type="datetime-local" aria-label="Real clock-out time" data-ac-in="' + e.id + '" value="' + acLocal(e.clock_out) + '"><button type="button" class="btn-primary btn-small" data-ac-save="' + e.id + '">Save time</button></div>' : '') + '</td>' +
             '<td>' + fmtHours(e.clock_in, e.clock_out) + '</td>' +
             '<td style="white-space:nowrap;">' +
+              (e.auto_out ? '<button class="btn-ghost btn-small" data-ac-open="' + e.id + '">Fix time</button> ' : '') +
               '<button class="btn-approve btn-small" data-id="' + e.id + '" data-action="approved">Approve</button> ' +
               '<button class="btn-reject btn-small" data-id="' + e.id + '" data-action="rejected">Reject</button>' +
             '</td>' +
           '</tr>';
         }).join('') || '<tr class="empty-row"><td colspan="6">Nothing waiting on approval.</td></tr>';
 
-        document.querySelectorAll('#pendingBody button').forEach(function(btn){
+        document.querySelectorAll('#pendingBody button[data-action]').forEach(function(btn){
           btn.addEventListener('click', function(){
             var id = btn.dataset.id, action = btn.dataset.action;
             btn.disabled = true;
