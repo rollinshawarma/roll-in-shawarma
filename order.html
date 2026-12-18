@@ -2518,6 +2518,14 @@
     }
     function rewardHint(v){ return v.match_name ? v.match_name + (v.match_variant ? ' (' + v.match_variant + ')' : '') : 'any ' + v.match_category.replace(/s$/, ''); }
 
+    var qrPassNoFee = false;   // signed-in member with an active Roll-In Pass (loyalty_me)
+    function qrFeeApplies(){ return typeof pickupMethod !== 'undefined' && pickupMethod === 'curbside' && !doorProg && !onLocNow; }
+    // The tax line: "Tax and fees" with the fee in it, "Sales tax (6.75%)" with a pass, "Tax (6.75%)" otherwise.
+    function qrTaxRow(t){
+      var label = t.fee > 0 ? 'Tax and fees' : t.feeWaived > 0 ? 'Sales tax (6.75%)' : 'Tax (6.75%)';
+      return '<div><span>' + label + '</span><span>' + money(t.tax + (t.fee || 0)) + '</span></div>' +
+        (t.feeWaived > 0 ? '<div class="disc"><span>No online fee (Roll-In Pass)</span><span>$0.00</span></div>' : '');
+    }
     function computeTotals(tip){
       var subtotalCents = Math.round(cartSubtotal() * 100);
       var discountCents = appliedPromo ? Math.min(subtotalCents, Math.round(appliedPromo.discountAmount * 100)) : 0;
@@ -2531,8 +2539,13 @@
       taxedCents -= creditCents;
       var taxCents = Math.round(taxedCents * TAX_RATE);
       var tipCents = Math.round((tip || 0) * 100);
+      // Drive-up orders carry the online processing fee (3.3% + $0.30 on food + tax), like
+      // website orders. Window pickup, On Location and Next Door don't. Roll-In Pass: no fee.
+      var feeFull = qrFeeApplies() && taxedCents + taxCents > 0 ? Math.round((taxedCents + taxCents) * 0.033) + 30 : 0;
+      var feeCents = qrPassNoFee ? 0 : feeFull;
       return { subtotal: subtotalCents / 100, discount: discountCents / 100, tax: taxCents / 100, tip: tipCents / 100,
-               total: (taxedCents + taxCents + tipCents) / 100, base: (taxedCents + taxCents) / 100,
+               fee: feeCents / 100, feeWaived: (feeFull - feeCents) / 100,
+               total: (taxedCents + taxCents + feeCents + tipCents) / 100, base: (taxedCents + taxCents) / 100,
                reward: rewardCents / 100, rewardIds: rewardCents > 0 ? rw.ids : [], points: Math.floor(taxedCents / 100) * 10,
                firstRoll: fr.cents / 100, firstRollInfo: fr, credit: creditCents / 100, creditRoom: taxedCents + creditCents };
     }
@@ -2909,7 +2922,7 @@
       }
       html += '<div class="totals">' +
         '<div><span>Subtotal</span><span>' + money(t.subtotal) + '</span></div>' +
-        '<div><span>Tax (6.75%)</span><span>' + money(t.tax) + '</span></div>' +
+        qrTaxRow(t) +
         '<div class="grand"><span>Total</span><span>' + money(t.total) + '</span></div>' +
       '</div>';
       $('cartBody').innerHTML = html;
@@ -3178,7 +3191,7 @@
         (t.reward > 0 ? '<div class="disc"><span>Rewards</span><span>\u2212' + money(t.reward) + '</span></div>' : '') +
         (t.firstRoll > 0 ? '<div class="disc"><span>First order: free roll</span><span>\u2212' + money(t.firstRoll) + '</span></div>' : '') +
         (t.credit > 0 ? '<div class="disc"><span>Store credit</span><span>\u2212' + money(t.credit) + '</span></div>' : '') +
-        '<div><span>Tax (6.75%)</span><span>' + money(t.tax) + '</span></div>' +
+        qrTaxRow(t) +
         '<div><span>Tip</span><span>' + (selectedTip === null ? '&mdash;' : money(t.tip)) + '</span></div>' +
         '<div class="grand"><span>Total</span><span>' + money(t.total) + '</span></div>' +
         (firstRollNoteHtml(t) ? '<p class="fr-note" role="status">' + firstRollNoteHtml(t) + '</p>' : '');
@@ -3267,6 +3280,12 @@
           member = res.error ? null : res.data;
           if (res.error && /NO_MEMBER_PROFILE/.test(res.error.message || '') && window.__duNeedsProfile) window.__duNeedsProfile(session);
           if (!member) return;
+          // Roll-In Pass: no online fee on drive-up orders either (the server checks the same thing)
+          sbShared.rpc('loyalty_me').then(function(L){
+            var ps = L && !L.error && L.data ? L.data.pass : null;
+            qrPassNoFee = !!(ps && ps.no_fee);
+            if (qrPassNoFee) { try { renderCheckout(); renderCart(); } catch (e) {} }
+          }, function(){});
           return sbShared.rpc('get_my_member_profile').then(function(p){ member.profile = p && p.data; });
         });
       }).then(function(){
