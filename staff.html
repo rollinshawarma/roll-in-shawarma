@@ -4697,6 +4697,22 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 }
 #panelReports .rp-kpi .d.up{ color:var(--rp-good); } #panelReports .rp-kpi .d.down{ color:var(--rp-bad); }
 #panelReports .rp-grid > *, #panelReports .rp-grid-2 > *{ min-width:0; }
+/* phase 2: grouped tabs, more reports */
+#panelReports .rp-tabs{ align-items:flex-end; }
+#panelReports .rp-grp{ flex:none; align-self:center; padding:0 4px 0 14px; margin-left:6px; border-left:1px solid var(--ds-border); font-size:11.5px; font-weight:600; color:var(--ds-text-3); white-space:nowrap; }
+#panelReports .rp-grp:first-child{ border-left:0; margin-left:0; padding-left:2px; }
+#panelReports .rp-loading{ padding:48px 16px; text-align:center; color:var(--ds-text-3); }
+#panelReports .rp-loading::before{ content:""; display:block; width:28px; height:28px; margin:0 auto 10px; border-radius:50%; border:3px solid var(--ds-border); border-top-color:var(--rp-s1); animation:rpSpin .8s linear infinite; }
+@keyframes rpSpin{ to{ transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce){ #panelReports .rp-loading::before{ animation:none; } }
+#panelReports .rp-kpi .v.muted{ color:var(--ds-text-3); }
+#panelReports .rp-callout{ border-radius:12px; padding:12px 14px; margin:0 0 16px; background:var(--ds-subtle); font-size:13.5px; color:var(--ds-text-2); }
+#panelReports .rp-callout b{ color:var(--ds-text); }
+#panelReports .rp-cohort td.c{ text-align:center; font-variant-numeric:tabular-nums; font-size:13px; }
+#panelReports .rp-cohort td.c span{ display:block; border-radius:6px; padding:5px 2px; }
+#panelReports .rp-stack{ display:flex; height:10px; border-radius:99px; overflow:hidden; background:var(--ds-subtle); gap:2px; margin:6px 0 2px; }
+#panelReports .rp-stack i{ display:block; height:100%; }
+#panelReports td.down, #panelReports span.down{ color:var(--rp-bad); }
 </style>
 </head>
 <body>
@@ -6492,12 +6508,24 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     <p class="rp-period" id="rpPeriod" aria-live="polite"></p>
 
     <nav class="rp-tabs" id="rpTabs" role="tablist" aria-label="Reports">
+      <span class="rp-grp" aria-hidden="true">Sales</span>
       <button type="button" role="tab" data-rp="overview" aria-selected="true">Overview</button>
       <button type="button" role="tab" data-rp="summary" aria-selected="false">Sales summary</button>
       <button type="button" role="tab" data-rp="trends" aria-selected="false">Trends</button>
       <button type="button" role="tab" data-rp="channels" aria-selected="false">Channels</button>
       <button type="button" role="tab" data-rp="pmix" aria-selected="false">Product mix</button>
+      <button type="button" role="tab" data-rp="trucks" aria-selected="false">Trucks</button>
+      <span class="rp-grp" aria-hidden="true">Costs</span>
+      <button type="button" role="tab" data-rp="food" aria-selected="false">Food &amp; prime cost</button>
       <button type="button" role="tab" data-rp="labor" aria-selected="false">Labor</button>
+      <button type="button" role="tab" data-rp="kitchen" aria-selected="false">Kitchen speed</button>
+      <button type="button" role="tab" data-rp="losses" aria-selected="false">Discounts &amp; refunds</button>
+      <span class="rp-grp" aria-hidden="true">Guests</span>
+      <button type="button" role="tab" data-rp="customers" aria-selected="false">Guests &amp; loyalty</button>
+      <button type="button" role="tab" data-rp="marketing" aria-selected="false">Marketing</button>
+      <button type="button" role="tab" data-rp="events" aria-selected="false">Events &amp; stops</button>
+      <span class="rp-grp" aria-hidden="true">Money</span>
+      <button type="button" role="tab" data-rp="balances" aria-selected="false">Taxes &amp; balances</button>
     </nav>
 
     <div class="rp-msg hidden" id="rpMsg" role="alert"></div>
@@ -25501,17 +25529,19 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   }, 500);
 })();
 </script>
-<script id="reports-js">/* Reports hub (reports-hub.sql): managers. One filter bar for six reports:
-   Overview (daily flash), Sales summary, Trends, Channels, Product mix, Labor.
-   Data: report_pack(p) — the same ledger as the Sales page. Targets: report_targets_get/save. */
+<script id="reports-js">/* Reports hub (reports-hub.sql + reports-more.sql): managers. One filter bar for 14 reports.
+   report_pack(p): Overview, Sales summary, Trends, Channels, Product mix, Labor — the same ledger as the Sales page.
+   report_more(p + section): Trucks, Food & prime cost, Kitchen speed, Discounts & refunds, Guests & loyalty, Marketing,
+   Events & stops, Taxes & balances — each loads when its tab opens. Targets: report_targets_get/save. */
 (function(){
   function $(id){ return document.getElementById(id); }
   if (!$('panelReports') || typeof sb === 'undefined') return;
   var XLSX_SRC = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
   var XLSX_SRI = 'sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw';
-  var TABS = { overview: 'Overview', summary: 'Sales summary', trends: 'Trends', channels: 'Channels', pmix: 'Product mix', labor: 'Labor' };
+  var TABS = { overview: 'Overview', summary: 'Sales summary', trends: 'Trends', channels: 'Channels', pmix: 'Product mix', trucks: 'Trucks', food: 'Food & prime cost', labor: 'Labor', kitchen: 'Kitchen speed', losses: 'Discounts & refunds', customers: 'Guests & loyalty', marketing: 'Marketing', events: 'Events & stops', balances: 'Taxes & balances' };
   var S = { tab: 'overview', range: '7', cmp: 'ly', truck: '', channel: '', daypart: '', from: '', to: '', cfrom: '', cto: '' };
   try { var saved = JSON.parse(localStorage.getItem('rpView') || 'null'); if (saved) for (var k in saved) if (k in S) S[k] = saved[k]; } catch (e) {}
+  if (!TABS[S.tab]) S.tab = 'overview';
   var D = null, P = null, reqN = 0, started = false, pmSort = { k: 'sales', dir: -1 }, pmQ = '';
 
   // ---------- formatting ----------
@@ -25579,7 +25609,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (P.soFar) lab += ' (so far, to ' + new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + ')';
     if (P.cf) lab += ' · compared with ' + dShort(P.cf) + ' – ' + dShort(new Date(P.ct - 1)) + (S.cmp === 'ly' ? ' (same weekdays last year)' : '');
     $('rpPeriod').textContent = lab;
-    var n = ++reqN; setBusy(true); showErr('');
+    var n = ++reqN; setBusy(true); showErr(''); resetMore();
     var p = { from: P.f.toISOString(), to: P.t.toISOString(), truck: S.truck || null, channel: S.channel || null, daypart: S.daypart || null };
     if (P.cf) { p.cmp_from = P.cf.toISOString(); p.cmp_to = P.ct.toISOString(); }
     sb.rpc('report_pack', { p: p }).then(function(res){
@@ -25665,12 +25695,25 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function paint(){
     document.querySelectorAll('#rpTabs [data-rp]').forEach(function(b){ b.setAttribute('aria-selected', b.getAttribute('data-rp') === S.tab ? 'true' : 'false'); });
     if (!D) return;
-    var html = ({ overview: rOverview, summary: rSummary, trends: rTrends, channels: rChannels, pmix: rPmix, labor: rLabor })[S.tab]();
+    var html = MORE[S.tab] ? rMore(S.tab) : ({ overview: rOverview, summary: rSummary, trends: rTrends, channels: rChannels, pmix: rPmix, labor: rLabor })[S.tab]();
     var src = D.source === 'square' ? 'Square sales (synced ' + (D.last_sync ? new Date(D.last_sync).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'recently') + ')' : 'Your own order records (Square sync hasn’t run yet)';
     var filt = [S.truck ? 'one truck' : '', S.channel ? S.channel : '', S.daypart ? S.daypart : ''].filter(Boolean);
     $('rpBody').innerHTML = html + '<p class="rp-note">Source: ' + esc(src) + '. Net sales = sales after discounts and refunds, before tax and tips.' +
       (filt.length ? ' Filtered to ' + esc(filt.join(', ')) + '.' + (S.channel || S.daypart ? ' Labor isn’t split by channel or time of day.' : '') : '') + '</p>';
+    if (S.tab === 'overview') overviewFood();
   }
+
+
+  // Food % and prime % tiles on the Overview (from report_more food; up to 92 days)
+  function foodTiles(tg){
+    var x = MD.food, d = x && x.data, long = (P.t - P.f) > 92.5 * 864e5;
+    if (long) return kpi('Food cost %', '<span class="muted">—</span>', '', '<div class="tg">Pick 92 days or less</div>') + kpi('Prime cost %', '<span class="muted">—</span>', '', '<div class="tg">Pick 92 days or less</div>');
+    if (!x) return kpi('Food cost %', '<span class="muted">…</span>') + kpi('Prime cost %', '<span class="muted">…</span>');
+    if (x.error) return kpi('Food cost %', '—', '', '<div class="tg">' + esc(x.error) + '</div>') + kpi('Prime cost %', '—');
+    return kpi('Food cost %', pct(d.food_pct), '', tgLine((tg && tg.food_pct) || d.inv_target_pct, d.food_pct, true) || '<div class="tg">' + big(d.food_cost) + ' from recipes</div>') +
+      kpi('Prime cost %', pct(d.prime_pct), '', tgLine(tg && tg.prime_pct, d.prime_pct, true) || '<div class="tg">Food + labor</div>');
+  }
+  function overviewFood(){ if (MD.food || MQ.food || (P.t - P.f) > 92.5 * 864e5) return; ensure('food').then(function(r){ if (r && S.tab === 'overview') paint(); }); }
 
   function rOverview(){
     var F = D.flash || {}, c = F.cur || {}, p = F.cmp || {}, tg = F.target || null, L = D.labor || {};
@@ -25686,7 +25729,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       kpi('Guests', int(c.guests), delta(c.guests, p.guests), '<div class="tg">Known by email, phone or rewards</div>') +
       kpi('Labor %', pct(c.labor_pct), delta(c.labor_pct, pl.labor_pct, true, true), labTg || '<div class="tg">' + big(c.labor_cost) + ' labor</div>') +
       kpi('Sales per labor hour', money(c.splh), delta(c.splh, pl.splh), '<div class="tg">' + hrs(c.labor_hours) + ' worked</div>') +
-      '</div>';
+      foodTiles(tg) + '</div>';
     var T = D.trends || {}, series = T.series || [], cmpS = T.cmp_series || [];
     var chart = '<div class="rp-card"><h3>Net sales</h3><p class="sub">Grouped by ' + esc(D.grain) + '</p><div class="rp-legend"><span><i style="background:var(--rp-s1)"></i>This period</span>' + (P.cf ? '<span><i style="background:var(--rp-s2)"></i>Compared period</span>' : '') + '</div>' + lineChart(series, cmpS, 'net', D.grain) + '</div>';
     var chs = (D.channels || []).slice(0, 6), mx = Math.max.apply(null, chs.map(function(x){ return Number(x.net) || 0; }).concat([0]));
@@ -25807,16 +25850,214 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       '<p class="rp-note">Labor comes from clock-ins (approved or not) at each person’s pay rate for that day, plus payroll taxes and benefits (set under Targets). Overtime = half-rate extra for hours over ' + esc(String(D.ot_weekly_hours || 40)) + ' a week.</p>';
   }
 
+
+  // ---------- phase 2 reports (report_more): loaded when their tab opens ----------
+  var MORE = { food: 1, customers: 1, marketing: 1, events: 1, kitchen: 1, losses: 1, balances: 1, trucks: 1 };
+  var MD = {}, MQ = {}, mGen = 0;
+  function moreParams(sec){
+    var p = { from: P.f.toISOString(), to: P.t.toISOString(), truck: S.truck || null, channel: S.channel || null, daypart: S.daypart || null, section: sec };
+    if (P.cf) { p.cmp_from = P.cf.toISOString(); p.cmp_to = P.ct.toISOString(); }
+    return p;
+  }
+  function moreErr(e){ var m = String((e && e.message) || e || ''); return /report_more|does not exist|schema cache/i.test(m) ? 'Run reports-more.sql in Supabase first.' : m || 'Couldn’t load the report.'; }
+  function ensure(sec){
+    if (MD[sec]) return Promise.resolve(MD[sec]);
+    if (MQ[sec]) return MQ[sec];
+    var g = mGen;
+    MQ[sec] = sb.rpc('report_more', { p: moreParams(sec) }).then(function(res){
+      if (g !== mGen) return null;
+      MD[sec] = res.error ? { error: moreErr(res.error) } : { data: (res.data || {}).data || {} }; delete MQ[sec]; return MD[sec];
+    }, function(){ if (g !== mGen) return null; delete MQ[sec]; return { error: 'Couldn’t reach the server. Check the connection and try again.' }; });
+    return MQ[sec];
+  }
+  function resetMore(){ MD = {}; MQ = {}; mGen++; }
+  function rMore(tab){
+    var x = MD[tab];
+    if (!x) { ensure(tab).then(function(r){ if (r && S.tab === tab) paint(); }); return '<div class="rp-loading">Loading ' + esc(TABS[tab].toLowerCase()) + '…</div>'; }
+    if (x.error) return '<div class="rp-card"><p class="rp-empty">' + esc(x.error) + '</p></div>';
+    return ({ food: rFood, customers: rCustomers, marketing: rMarketing, events: rEvents, kitchen: rKitchen, losses: rLosses, balances: rBalances, trucks: rTrucks })[tab](x.data);
+  }
+  function cap(x){ x = String(x || ''); return x.charAt(0).toUpperCase() + x.slice(1); }
+  function mmss(s){ s = N(s); if (s == null) return '—'; s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function tbl(head, rows, empty, cls){
+    return '<div class="rp-tw"><table class="rp-table' + (cls ? ' ' + cls : '') + '"><thead><tr>' + head.map(function(h){ return '<th' + (h.charAt(0) === '#' ? ' class="n">' + esc(h.slice(1)) : '>' + esc(h)) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="rp-empty">' + esc(empty || 'Nothing in these dates.') + '</td></tr>') + '</tbody></table></div>';
+  }
+  function tr(cells){ return '<tr>' + cells.map(function(c){ return typeof c === 'object' && c ? '<td class="' + (c.c || '') + '">' + c.h + '</td>' : '<td>' + c + '</td>'; }).join('') + '</tr>'; }
+  function n_(h, cls){ return { h: h, c: 'n' + (cls ? ' ' + cls : '') }; }
+  function card(title, sub, body){ return '<div class="rp-card"><h3>' + esc(title) + '</h3>' + (sub ? '<p class="sub">' + esc(sub) + '</p>' : '') + body + '</div>'; }
+  function when(ts){ return ts ? new Date(ts).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—'; }
+  function onDay(ts){ return ts ? new Date(ts).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '—'; }
+  function tgLine(t, v, lowerBetter){ t = N(t); v = N(v); if (t == null) return ''; var ok = v == null ? null : (lowerBetter ? v <= t : v >= t);
+    return '<div class="tg">Target ' + pct(t) + (ok == null ? '' : ok ? ' · on target' : ' · <span class="down">over target</span>') + '</div>'; }
+
+  function rFood(d){
+    var tg = d.target || {}, A = d.actual || {};
+    var k = '<div class="rp-kpis">' +
+      kpi('Food cost %', pct(d.food_pct), '', tgLine(tg.food_pct || d.inv_target_pct, d.food_pct, true) || '<div class="tg">Recipe cost of what sold</div>') +
+      kpi('Prime cost %', pct(d.prime_pct), '', tgLine(tg.prime_pct, d.prime_pct, true) || '<div class="tg">Food + labor ÷ net sales</div>') +
+      kpi('Food cost', big(d.food_cost), '', '<div class="tg">On ' + big(d.net_sales) + ' net sales</div>') +
+      kpi('Labor cost', big(d.labor), '', '<div class="tg">' + pct(d.labor_pct) + ' of net sales</div>') +
+      kpi('Waste', money(d.waste), '', '<div class="tg">Logged on the Inventory page</div>') +
+      kpi('Purchases', big(d.buys), '', '<div class="tg">Stock bought in these dates</div>') + '</div>';
+    var cov = N(d.coverage_pct), nr = d.no_recipe || [], zc = d.zero_cost || [];
+    var call = '<div class="rp-callout"><b>How food cost is worked out.</b> Each dish’s recipe × ingredient cost, for what sold. ' +
+      (cov != null && cov < 99 ? 'Recipes cover <b>' + pct(cov, 0) + '</b> of item sales, so the recipe food % is applied to all net sales. Add recipes for the dishes below to make it exact. ' : '') +
+      (zc.length ? 'These ingredients have no cost yet: ' + esc(zc.join(', ')) + '. ' : '') + '</div>';
+    var act = A.ready ? card('Counted vs recipes', 'From your stock count on ' + onDay(A.from) + ' to the count on ' + onDay(A.to) + '. Counted cost = opening stock + buys − closing stock.',
+        '<div class="rp-kpis">' + kpi('Counted food cost', money(A.cost), '', '<div class="tg">' + pct(A.pct) + ' of ' + big(A.sales) + ' sales</div>') +
+          kpi('Recipes say', money(A.theoretical)) + kpi('Gap', money(N(A.cost) - N(A.theoretical)), '', '<div class="tg">Waste, portions, theft or missed counts</div>') + '</div>' +
+        tbl(['Ingredient', '#Used (counted)', '#Recipes say', '#Waste logged', '#Gap', '#Gap cost'], (A.items || []).map(function(x){
+          return tr([esc(x.name), n_(esc(x.actual) + ' ' + esc(x.unit)), n_(esc(x.theoretical) + ' ' + esc(x.unit)), n_(esc(x.waste)), n_(esc(x.gap), N(x.gap_cost) > 5 ? 'down' : ''), n_(money(x.gap_cost), N(x.gap_cost) > 5 ? 'down' : '')]); })))
+      : card('Counted vs recipes', '', '<p class="rp-empty">' + esc(A.hint || 'Count your stock at the start and end of the dates to compare.') + '</p>');
+    var target = N(tg.food_pct || d.inv_target_pct);
+    var plates = card('Plate cost by dish', 'Biggest food spend first. Red = above your food % target.', tbl(['Dish', '#Price', '#Plate cost', '#Food %', '#Sold', '#Food cost'], (d.plates || []).map(function(x){
+      var hi = target != null && N(x.pct) > target;
+      return tr([esc(x.name) + (x.variant ? ' <span class="rp-pill">' + esc(x.variant) + '</span>' : ''), n_(money(x.price)), n_(money(x.plate)), n_(pct(x.pct), hi ? 'down' : ''), n_(int(x.sold)), n_(money(N(x.plate) * N(x.sold)))]); }), 'No dishes with recipes sold.'));
+    var nrc = card('Sold with no recipe', 'Add recipes on the Inventory page to include these.', tbl(['Dish', '#Sold', '#Sales'], nr.map(function(x){ return tr([esc(x.name), n_(int(x.sold)), n_(money(x.sales))]); }), 'Every dish sold has a recipe.'));
+    var waste = card('Waste log', 'Latest 15', tbl(['Day', 'Item', 'Why', '#Cost'], (d.waste_list || []).map(function(x){
+      return tr([esc(dShort(new Date(x.at))), esc(x.name) + '<div style="font-size:12px;color:var(--ds-text-3)">' + esc(x.qty) + ' ' + esc(x.unit) + (x.by ? ' · ' + esc(x.by) : '') + '</div>', esc(cap(x.reason)), n_(money(x.cost))]); }), 'No waste logged.'));
+    return k + call + act + '<div class="rp-grid"><div>' + plates + '</div><div>' + nrc + waste + '</div></div>' +
+      '<p class="rp-note">Food cost covers up to 92 days at a time. Prime cost = food cost + labor cost (wages + payroll taxes and benefits). Targets come from the Targets button.</p>';
+  }
+
+  function rCustomers(d){
+    var g = N(d.guests) || 0, rep = N(d.repeat_guests) || 0, Mb = d.members || {}, Pt = d.points || {}, Ps = d.pass || {}, Fb = d.feedback || {};
+    var k = '<div class="rp-kpis">' +
+      kpi('Guests', int(d.guests), '', '<div class="tg">Known by email, phone or rewards</div>') +
+      kpi('New guests', int(d.new_guests), '', '<div class="tg">First order in these dates</div>') +
+      kpi('Returning guests', int(d.returning_guests), '', '<div class="tg">Ordered before these dates</div>') +
+      kpi('Came back', g ? pct(100 * rep / g, 0) : '—', '', '<div class="tg">' + int(rep) + ' ordered 2+ times in these dates</div>') +
+      kpi('Visits per guest', N(d.visits_per_guest) == null ? '—' : Number(d.visits_per_guest).toFixed(2)) +
+      kpi('Spend per guest', money(d.spend_per_guest)) + '</div>';
+    var fq = d.frequency || [], fm = Math.max.apply(null, fq.map(function(x){ return N(x.guests) || 0; }).concat([0]));
+    var freq = card('How often guests ordered', 'In these dates', tbl(['Orders', '', '#Guests', '#Share'], fq.map(function(x){
+      return tr([x.visits >= 5 ? '5 or more' : x.visits + (x.visits === 1 ? ' order' : ' orders'), inbar(x.guests, fm), n_(int(x.guests)), n_(g ? pct(100 * x.guests / g, 0) : '—')]); })));
+    var co = d.cohorts || [];
+    var coh = card('Do new guests come back?', 'Guests grouped by the month of their first order, and the share who ordered again 1–5 months later.',
+      tbl(['First order', '#Guests', '+1 mo', '+2 mo', '+3 mo', '+4 mo', '+5 mo'], co.map(function(c){
+        var cells = [1, 2, 3, 4, 5].map(function(k2){ var b = (c.back || []).filter(function(x){ return x.after === k2; })[0];
+          if (!b) return { h: '', c: 'c' }; var a = Math.min(0.85, 0.08 + Number(b.pct) / 100);
+          return { h: '<span style="background:color-mix(in srgb, var(--rp-s1) ' + Math.round(a * 100) + '%, transparent);color:' + (a > 0.45 ? '#fff' : 'inherit') + '">' + b.pct + '%</span>', c: 'c' }; });
+        return tr([esc(new Date(c.month + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })), n_(int(c.guests))].concat(cells)); }), 'Not enough history yet.', 'rp-cohort'));
+    var net = N(d.net) || 0;
+    var mem = card('Rewards members', '', tbl(['', '#'], [
+      tr(['Members (all time)', n_(int(Mb.total))]), tr(['Joined in these dates', n_(int(Mb.joined))]),
+      tr(['Orders by members', n_(int(Mb.member_orders))]), tr(['Member sales', n_(money(Mb.member_sales) + (net ? ' · ' + pct(100 * N(Mb.member_sales) / net, 0) : ''))]),
+      tr(['Points earned', n_(int(Pt.earned))]), tr(['Points spent', n_(int(Pt.redeemed))]), tr(['Rewards used', n_(int(Pt.rewards_used))])]));
+    var payback = (N(Ps.revenue) || 0) - (N(Ps.upgrade_cost) || 0) - (N(Ps.fees_waived) || 0);
+    var pass = card('Roll-In Pass', '', tbl(['', '#'], [
+      tr(['Active passes now', n_(int(Ps.active))]), tr(['Passes sold', n_(int(Ps.sold))]), tr(['Pass sales', n_(money(Ps.revenue))]),
+      tr(['Orders by pass holders', n_(int(Ps.member_orders))]), tr(['Free upgrades given', n_(int(Ps.upgrades) + ' · ' + money(Ps.upgrade_cost))]),
+      tr(['Online fees waived', n_(money(Ps.fees_waived))]), tr(['<b>Pass sales after perks</b>', n_('<b>' + money(payback) + '</b>', payback < 0 ? 'down' : '')])]));
+    var top = card('Top guests', 'By net sales in these dates', tbl(['Guest', '#Orders', '#Spent'], (d.top_guests || []).map(function(x){
+      return tr([esc(x.name) + (x.member ? ' <span class="rp-pill">Member</span>' : ''), n_(int(x.visits)), n_(money(x.spend))]); }), 'No known guests yet.'));
+    var fb = card('Guest ratings', 'From the after-order feedback email', tbl(['', '#'], [tr(['Ratings', n_(int(Fb.n))]), tr(['Average', n_(N(Fb.avg) == null ? '—' : Number(Fb.avg).toFixed(1) + ' / 5')]), tr(['3 stars or less', n_(int(Fb.low), N(Fb.low) ? 'down' : '')])]));
+    return k + '<div class="rp-grid"><div>' + coh + freq + top + '</div><div>' + mem + pass + fb + '</div></div>' +
+      '<p class="rp-note">Guests are counted by email, phone or rewards account; walk-up cash orders without these aren’t counted as guests. “New” means no order in the 3 years before.</p>';
+  }
+
+  function rMarketing(d){
+    var pr = d.programs || [], net = N(d.net) || 0, cost = pr.reduce(function(a, x){ return a + (N(x.cost) || 0); }, 0), sales = pr.reduce(function(a, x){ return a + (N(x.sales) || 0); }, 0);
+    var k = '<div class="rp-kpis">' + kpi('Marketing cost', big(cost), '', '<div class="tg">Discounts, credits and ad spend</div>') +
+      kpi('Discounts on orders', big(d.discount_total), '', '<div class="tg">' + (net ? pct(100 * N(d.discount_total) / (net + N(d.discount_total)), 1) + ' of gross sales' : '') + '</div>') +
+      kpi('Sales with an offer', big(sales)) + kpi('Return per $1', cost > 0 ? money(sales / cost) : '—', '', '<div class="tg">Sales ÷ cost</div>') + '</div>';
+    var rows = pr.slice().sort(function(a, b){ return (N(b.cost) || 0) - (N(a.cost) || 0); }).map(function(x){
+      var ret = N(x.cost) > 0 && N(x.sales) != null ? N(x.sales) / N(x.cost) : null;
+      return tr(['<span class="rp-pill">' + esc(x.kind) + '</span> ' + esc(x.name), n_(int(x.uses)), n_(money(x.cost)), n_(x.sales == null ? '—' : money(x.sales)), n_(ret == null ? '—' : money(ret)),
+        n_(x.new_guests != null ? int(x.new_guests) + ' new' : x.clicks != null ? int(x.clicks) + ' clicks' : '')]); });
+    var mo = (d.member_offers || []).map(function(x){ return tr([esc(x.subject), esc(onDay(x.sent_at)), n_(int(x.sent)), x.code ? '<span class="rp-pill">' + esc(x.code) + '</span>' : '—', n_(int(x.uses)), n_(money(x.sales))]); });
+    return k + card('What each offer cost and brought in', 'Uses = orders that used it. Return per $1 = sales on those orders ÷ what it cost.', tbl(['Offer', '#Uses', '#Cost', '#Sales', '#Return per $1', '#Guests'], rows, 'No offers used in these dates.')) +
+      card('Member emails', 'Offers emailed to members (sent up to 30 days before these dates)', tbl(['Email', 'Sent', '#People', 'Code', '#Uses', '#Sales'], mo, 'No member emails sent.')) +
+      '<p class="rp-note">Ad sales count orders that came through the ad’s link. Santa giveaway cost = $10 per credit used.</p>';
+  }
+
+  function rEvents(d){
+    var st = d.stops || [], C = d.catering || {};
+    var tot = st.reduce(function(a, x){ a.s += N(x.sales) || 0; a.h += N(x.hours) || 0; a.o += N(x.orders) || 0; return a; }, { s: 0, h: 0, o: 0 });
+    var k = '<div class="rp-kpis">' + kpi('Stop days', int(st.length)) + kpi('Sales at stops', big(tot.s)) + kpi('Sales per open hour', tot.h ? money(tot.s / tot.h) : '—') +
+      kpi('Catering and invoices', big((N(C.sales) || 0) + (N(C.invoice_sales) || 0)), '', '<div class="tg">' + int((N(C.orders) || 0) + (N(C.invoices_paid) || 0)) + ' paid</div>') + '</div>';
+    var stops = card('Stops and events', 'Confirmed calendar stops. Best stops per hour first.', tbl(['Stop', 'Day', '#Hours', '#Orders', '#Sales', '#Per hour', '#Avg ticket', '#New guests', '#Labor %'],
+      st.slice().sort(function(a, b){ return (N(b.per_hour) || 0) - (N(a.per_hour) || 0); }).map(function(x){
+        var lp = N(x.sales) > 0 && N(x.labor) > 0 ? 100 * N(x.labor) / N(x.sales) : null;
+        return tr([esc(x.name) + (x.where ? '<div class="sub" style="font-size:12px;color:var(--ds-text-3)">' + esc(x.where) + '</div>' : ''), esc(onDay(x.day + 'T12:00:00')), n_(hrs(x.hours)), n_(int(x.orders)), n_(money(x.sales)), n_(money(x.per_hour)), n_(money(x.avg)), n_(int(x.new_guests)), n_(pct(lp))]); }), 'No confirmed stops in these dates.'));
+    var onl = card('On location now sessions', 'Started from the Today page', tbl(['Where', 'When', '#Orders', '#Sales'], (d.on_location || []).map(function(x){ return tr([esc(x.name || '—'), esc(when(x.starts)), n_(int(x.orders)), n_(money(x.sales))]); }), 'None in these dates.'));
+    var corp = card('Corporate events', '', tbl(['Event', 'Day', '#Guests expected', '#Orders', '#Sales', 'Billing'], (d.corporate || []).map(function(x){
+      return tr([esc(x.name) + (x.company ? ' · ' + esc(x.company) : ''), esc(onDay(x.day)), n_(int(x.guests)), n_(int(x.orders)), n_(money(x.sales)), esc(x.billing || '')]); }), 'None in these dates.'));
+    return k + stops + '<div class="rp-grid-2"><div>' + onl + '</div><div>' + corp + '</div></div>' +
+      '<p class="rp-note">Stop sales count orders placed or picked up during the stop’s hours. Labor % uses everyone clocked in that day.</p>';
+  }
+
+  function rKitchen(d){
+    var lateMin = N(d.late_after_min) || 12, timed = N(d.timed) || 0;
+    var k = '<div class="rp-kpis">' + kpi('Average ticket time', mmss(d.avg_s), '', '<div class="tg">Order placed → ready</div>') + kpi('Typical (median)', mmss(d.median_s)) +
+      kpi('Slowest 10%', mmss(d.p90_s), '', '<div class="tg">Took longer than this</div>') +
+      kpi('On time', pct(d.on_time_pct, 0), '', '<div class="tg">Ready within ' + lateMin + ' min</div>') +
+      kpi('Late orders', int(d.late)) + kpi('Orders timed', int(timed), '', '<div class="tg">Of ' + int(d.orders) + ' (pre-orders left out)</div>') + '</div>';
+    var bh = d.by_hour || [], mx = Math.max.apply(null, bh.map(function(x){ return N(x.avg_s) || 0; }).concat([lateMin * 60]));
+    var hour = card('By hour', 'Bars = average ticket time. Red = average over ' + lateMin + ' min.', tbl(['Hour', '', '#Orders', '#Avg time', '#On time'], bh.map(function(x){
+      var slow = N(x.avg_s) > lateMin * 60; return tr([hourLabel(x.hour), inbar(x.avg_s, mx), n_(int(x.orders)), n_(mmss(x.avg_s), slow ? 'down' : ''), n_(pct(x.on_time_pct, 0))]); })));
+    var ch = card('By channel', '', tbl(['Channel', '#Orders', '#Avg time', '#On time'], (d.by_channel || []).map(function(x){ return tr([esc(x.channel), n_(int(x.orders)), n_(mmss(x.avg_s)), n_(pct(x.on_time_pct, 0))]); })));
+    var day = card('Day by day', '', tbl(['Day', '#Orders', '#Avg time', '#On time'], (d.by_day || []).map(function(x){ return tr([esc(dayLabel(x.day)), n_(int(x.orders)), n_(mmss(x.avg_s)), n_(pct(x.on_time_pct, 0))]); })));
+    var slow = card('Slowest orders', '', tbl(['Order', 'Placed', '#Time'], (d.slowest || []).map(function(x){ return tr([esc(x.ref || '') + '<div style="font-size:12px;color:var(--ds-text-3)">' + esc(x.channel) + ' · ' + int(x.items) + (x.items === 1 ? ' item' : ' items') + '</div>', esc(when(x.placed)), n_(mmss(x.ticket_s), 'down')]); })));
+    return k + '<div class="rp-grid"><div>' + hour + day + '</div><div>' + ch + slow + '</div></div>' +
+      '<p class="rp-note">Ready time comes from the kitchen screen (last item marked ready). The late limit is set on the kitchen screen settings.</p>';
+  }
+
+  function rLosses(d){
+    var Ds = d.discounts || {}, R = d.refunds || {}, Cx = d.canceled || {}, SC = d.store_credit || {}, W = d.waste || {}, net = N(d.net) || 0;
+    var k = '<div class="rp-kpis">' + kpi('Discounts', big(Ds.total), '', '<div class="tg">' + int(Ds.orders) + ' orders</div>') + kpi('Refunds', big(R.total), '', '<div class="tg">' + int(R.count) + ' orders</div>') +
+      kpi('Canceled orders', int(Cx.count), '', '<div class="tg">' + money(Cx.value) + ' not charged</div>') + kpi('Store credit given', big(SC.given)) + kpi('Food waste', big(W.cost), '', '<div class="tg">' + int(W.count) + ' entries</div>') +
+      kpi('All of it', big((N(Ds.total) || 0) + (N(R.total) || 0) + (N(SC.given) || 0) + (N(W.cost) || 0)), '', '<div class="tg">' + (net ? pct(100 * ((N(Ds.total) || 0) + (N(R.total) || 0) + (N(SC.given) || 0) + (N(W.cost) || 0)) / net, 1) + ' of net sales' : '') + '</div>') + '</div>';
+    var dk = card('Discounts by type', '', tbl(['Type', '#Amount'], [tr(['Promo codes', n_(money(Ds.promo))]), tr(['Rewards redeemed', n_(money(Ds.rewards))]), tr(['Free first roll', n_(money(Ds.first_roll))]), tr(['Roll-In Pass upgrades', n_(money(Ds.pass))])]));
+    var rf = card('Refunds', 'Latest first', tbl(['When', 'Order', 'Channel', '#Refunded'], (R.list || []).map(function(x){ return tr([esc(when(x.at)), esc(x.ref || ''), esc(x.channel), n_(money(x.amount))]); }), 'No refunds.'));
+    var cx = card('Canceled orders', 'Latest first', tbl(['When', 'Order', 'Guest', '#Total'], (Cx.list || []).map(function(x){ return tr([esc(when(x.at)), esc(x.ref || ''), esc(x.name || ''), n_(money(x.total))]); }), 'No canceled orders.'));
+    var sc = card('Store credit given', 'By reason and by who gave it', tbl(['Reason', '#Times', '#Amount'], (SC.by_reason || []).map(function(x){ return tr([esc(x.reason), n_(int(x.count)), n_(money(x.amount))]); }), 'None given.') +
+      tbl(['Given by', '#Times', '#Amount'], (SC.by_person || []).map(function(x){ return tr([esc(x.name), n_(int(x.count)), n_(money(x.amount))]); }), 'None given.'));
+    var wr = card('Waste by reason', '', tbl(['Reason', '#Cost'], (W.by_reason || []).map(function(x){ return tr([esc(cap(x.reason)), n_(money(x.cost))]); }), 'No waste logged.'));
+    return k + '<div class="rp-grid"><div>' + rf + cx + '</div><div>' + dk + sc + wr + '</div></div>';
+  }
+
+  function rBalances(d){
+    var O = d.owed || [], Rc = d.receivables || {}, Tp = d.tips || {}, mo = d.tax_by_month || [];
+    var owedTot = O.reduce(function(a, x){ return a + (N(x.amount) || 0); }, 0);
+    var k = '<div class="rp-kpis">' + kpi('Owed to guests now', big(owedTot), '', '<div class="tg">Credit, points, pass days, giveaways</div>') +
+      kpi('Unpaid invoices', big(Rc.amount), '', '<div class="tg">' + int(Rc.open) + ' open' + (N(Rc.overdue) ? ' · <span class="down">' + int(Rc.overdue) + ' overdue</span>' : '') + '</div>') +
+      kpi('Unpaid company tabs', big(Rc.unpaid_tabs)) + kpi('Card tips', big(Tp.card), '', '<div class="tg">In these dates</div>') + kpi('Cash tips', big(Tp.cash), '', '<div class="tg">Entered on Payroll</div>') + '</div>';
+    var ow = card('What you owe guests', 'As of right now, whatever dates are picked', tbl(['Balance', '#Amount', '#How many', 'Note'], O.map(function(x){
+      return tr([esc(x.name), n_(x.amount == null ? '—' : money(x.amount)), n_(x.count == null ? '—' : int(x.count) + ' ' + esc(x.what)), esc(x.note || (x.count == null ? x.what : ''))]); })));
+    var tm = card('Sales tax and tips by month', d.tax_is_with_fees ? 'Tax column includes online processing fees until the Square sync runs. File from the Sales tax page.' : 'File from the Sales tax page.',
+      tbl(['Month', '#Net sales', '#' + (d.tax_is_with_fees ? 'Tax and fees' : 'Sales tax'), '#Card tips'], mo.map(function(x){
+        return tr([esc(new Date(x.month + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })), n_(money(x.net)), n_(money(x.tax)), n_(money(x.tips))]); })));
+    return k + '<div class="rp-grid"><div>' + tm + '</div><div>' + ow + card('Tips paid out', '', tbl(['', '#'], [tr(['Card tips collected', n_(money(Tp.card))]), tr(['Cash tips entered', n_(money(Tp.cash))]), tr(['Cash tips paid out', n_(money(Tp.paid_out_cash))])])) + '</div></div>' +
+      '<p class="rp-note">Points are valued at the cheapest reward per point. Pass days left = the unused share of each active pass. Square keeps exact gift card balances.</p>';
+  }
+
+  function rTrucks(d){
+    var T = d.trucks || [], L = d.locations || [], net = T.reduce(function(a, x){ return a + (N(x.net) || 0); }, 0);
+    var rows = T.map(function(x){ var lp = N(x.net) > 0 && N(x.labor) > 0 ? 100 * N(x.labor) / N(x.net) : null, splh = N(x.hours) > 0 ? N(x.net) / N(x.hours) : null;
+      var chs = (x.channels || []).slice(0, 3).map(function(c){ return esc(c.label) + ' ' + (N(x.net) ? Math.round(100 * N(c.net) / N(x.net)) + '%' : ''); }).join(' · ');
+      return tr([esc(x.name) + (x.status && x.status !== 'live' ? ' <span class="rp-pill">' + esc(x.status) + '</span>' : '') +
+          '<div style="font-size:12px;color:var(--ds-text-3);max-width:340px">' + chs + (x.top ? '<br>Top: ' + esc(x.top) : '') + '</div>',
+        n_(money(x.net)), n_(net ? pct(100 * N(x.net) / net, 0) : '—'), n_(P.cf ? delta(x.net, x.cmp_net) : ''), n_(int(x.orders)), n_(money(x.avg)), n_(int(x.guests)), n_(hrs(x.hours)), n_(pct(lp)), n_(money(splh))]); });
+    var t = card('Your trucks', 'Every truck, whatever truck is picked above.', tbl(['Truck', '#Net sales', '#Share', '#Change', '#Orders', '#Avg ticket', '#Guests', '#Hours', '#Labor %', '#Sales / labor hr'], rows, 'No trucks yet.'));
+    var l = L.length ? card('Franchise locations', 'From each location’s daily sales feed (HQ page)', tbl(['Location', '#Net sales', '#Change', '#Orders', '#Royalty %', '#Royalty', 'Last feed'], L.map(function(x){
+      return tr([esc(x.name) + ' <span class="rp-pill">' + esc(x.status || x.kind || '') + '</span>', n_(money(x.net)), n_(P.cf ? delta(x.net, x.cmp_net) : ''), n_(int(x.orders)), n_(pct(x.royalty_pct)), n_(money(x.royalty)), esc(x.last_feed ? when(x.last_feed) : 'Never')]); }))) : '';
+    return '<div class="rp-kpis">' + kpi('Trucks', int(T.length)) + kpi('Net sales, all trucks', big(net)) + (L.length ? kpi('Franchise sales', big(L.reduce(function(a, x){ return a + (N(x.net) || 0); }, 0)), '', '<div class="tg">Royalties ' + money(L.reduce(function(a, x){ return a + (N(x.royalty) || 0); }, 0)) + '</div>') : '') + '</div>' + t + l +
+      '<p class="rp-note">Window sales from Square without a location count for your main truck. Labor is split by the truck each person clocked in at.</p>';
+  }
+
   // ---------- exports ----------
   function tablesFor(tab){
     var host = document.createElement('div'), save = S.tab; S.tab = tab;
-    host.innerHTML = ({ overview: rOverview, summary: rSummary, trends: rTrends, channels: rChannels, pmix: rPmix, labor: rLabor })[tab]();
+    if (MORE[tab] && !(MD[tab] && MD[tab].data)) { S.tab = save; return []; }
+    host.innerHTML = MORE[tab] ? rMore(tab) : ({ overview: rOverview, summary: rSummary, trends: rTrends, channels: rChannels, pmix: rPmix, labor: rLabor })[tab]();
     S.tab = save;
-    var out = [];
-    if (tab === 'overview') {
-      var rows = [['Measure', 'This period', 'Compared']];
-      host.querySelectorAll('.rp-kpi').forEach(function(k){ rows.push([k.querySelector('.l').textContent, k.querySelector('.v').textContent, (k.querySelector('.d') || {}).textContent || '']); });
-      out.push({ name: 'Overview', rows: rows });
+    var out = [], ks = host.querySelectorAll(':scope > .rp-kpis .rp-kpi');
+    if (ks.length) {
+      var rows = [['Measure', 'This period', 'Change / note']];
+      ks.forEach(function(k){ rows.push([k.querySelector('.l').textContent, k.querySelector('.v').textContent, ((k.querySelector('.d') || {}).textContent || '').trim() || ((k.querySelector('.tg') || {}).textContent || '')]); });
+      out.push({ name: tab === 'overview' ? 'Overview' : 'Key numbers', rows: rows });
     }
     host.querySelectorAll('.rp-card').forEach(function(card){
       var tbl = card.querySelector('table'); if (!tbl) return;
@@ -25831,6 +26072,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function download(blob, name){ var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500); }
   function csvCell(v){ v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   function exportCsv(){
+    if (MORE[S.tab] && !(MD[S.tab] && MD[S.tab].data)) { showErr('Wait for the report to load, then export.'); return; }
     var t = tablesFor(S.tab), lines = ['Roll-In Shawarma — ' + TABS[S.tab], $('rpPeriod').textContent, ''];
     t.forEach(function(x){ lines.push(x.name); x.rows.forEach(function(r){ lines.push(r.map(csvCell).join(',')); }); lines.push(''); });
     download(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), fileBase() + '_' + S.tab + '.csv');
@@ -25844,7 +26086,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   }
   function exportXlsx(){
     var btn = $('rpExportBtn'); btn.disabled = true; btn.textContent = 'Building…';
-    loadXlsx().then(function(X){
+    Promise.all([loadXlsx()].concat(Object.keys(MORE).filter(function(k){ return k !== 'food' || (P.t - P.f) <= 92.5 * 864e5; }).map(ensure))).then(function(r){ var X = r[0];
       var wb = X.utils.book_new(), used = {};
       var info = [['Roll-In Shawarma reports'], [$('rpPeriod').textContent], ['Truck', $('rpTruck').selectedOptions[0] ? $('rpTruck').selectedOptions[0].textContent : 'All trucks'], ['Channel', S.channel || 'All channels'], ['Time of day', S.daypart || 'All day'], ['Made', new Date().toLocaleString('en-US')]];
       X.utils.book_append_sheet(wb, X.utils.aoa_to_sheet(info), 'About');
@@ -25857,7 +26099,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         });
       });
       X.writeFile(wb, fileBase() + '.xlsx');
-    }, function(){ showErr('Couldn’t load the Excel maker. Try CSV, or check the connection.'); }).then(function(){ btn.disabled = false; btn.textContent = 'Export'; });
+    }).catch(function(){ showErr('Couldn’t load the Excel maker. Try CSV, or check the connection.'); }).then(function(){ btn.disabled = false; btn.textContent = 'Export'; });
   }
   function exportPdf(){ document.body.classList.add('rp-printing'); setTimeout(function(){ window.print(); setTimeout(function(){ document.body.classList.remove('rp-printing'); }, 300); }, 50); }
 
@@ -25927,7 +26169,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     $('rpTabs').addEventListener('click', function(e){ var b = e.target.closest('[data-rp]'); if (!b) return; S.tab = b.getAttribute('data-rp'); save(); paint(); });
     $('rpTabs').addEventListener('keydown', function(e){
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      var ks = Object.keys(TABS), i = ks.indexOf(S.tab) + (e.key === 'ArrowRight' ? 1 : -1); S.tab = ks[(i + ks.length) % ks.length]; save(); paint();
+      var ks = Array.prototype.map.call(document.querySelectorAll('#rpTabs [data-rp]'), function(b){ return b.getAttribute('data-rp'); }), i = ks.indexOf(S.tab) + (e.key === 'ArrowRight' ? 1 : -1); S.tab = ks[(i + ks.length) % ks.length]; save(); paint();
       var nb = document.querySelector('#rpTabs [data-rp="' + S.tab + '"]'); if (nb) nb.focus();
     });
     $('rpBody').addEventListener('click', function(e){
