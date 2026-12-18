@@ -4714,6 +4714,75 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 #panelReports .rp-stack i{ display:block; height:100%; }
 #panelReports td.down, #panelReports span.down{ color:var(--rp-bad); }
 </style>
+<style id="shell-css">/* Portal shell, phase 3 (Dec 18 2026): menu by jobs, Settings, wide layout, save bar. */
+
+/* S1: managers' own pages live in the avatar "Me" menu on computers (the phone's More sheet still lists them) */
+@media (min-width: 900px){
+  body.shell-mgr #tabs .nav-me{ display:none !important; }
+}
+/* S2: Settings sits apart at the bottom of the menu */
+#tabs .nav-set-sec{ margin-top:10px; border-top:1px solid var(--ds-border); padding-top:14px; }
+.p-top .p-icon-btn.on{ background:rgba(255,255,255,.12); }
+.p-top .p-icon-btn use{ stroke:currentColor; }
+.p-top #pGear svg{ width:19px; height:19px; }
+
+/* S4: use the width of a computer screen */
+@media (min-width: 900px){
+  body.p-shell #mainContent{ max-width:1280px; }
+  body.p-shell #mainContent .page-head .hint, body.p-shell #mainContent .tab-panel > .hint, body.p-shell #mainContent .tab-panel > p.hint{ max-width:78ch; }
+  /* the page bar's tabs stay in view under the top bar */
+  body.p-shell .nv-tabs{ top:var(--ds-top-h, 56px); }
+}
+@media (min-width: 1500px){
+  body.p-shell #mainContent{ padding-left:40px; padding-right:40px; }
+}
+
+/* S5: unsaved changes bar */
+.sh-save{ position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:450; display:flex; align-items:center; gap:18px; padding:10px 10px 10px 16px;
+  border-radius:14px; background:var(--ds-top, #1a1a1a); color:#fff; box-shadow:0 12px 32px rgba(0,0,0,.28); font-size:14px; font-weight:600; max-width:calc(100vw - 24px); }
+.sh-save.hidden{ display:none; }
+.sh-save-t{ display:flex; align-items:center; gap:8px; white-space:nowrap; }
+.sh-save-t i{ width:8px; height:8px; border-radius:50%; background:#f0a500; }
+.sh-save-a{ display:flex; gap:8px; }
+.sh-save .btn-ghost{ background:rgba(255,255,255,.12); color:#fff; box-shadow:none; border:0; }
+.sh-save .btn-primary{ background:#fff; color:#111; box-shadow:none; }
+@media (max-width: 899px){
+  .sh-save{ bottom:calc(72px + env(safe-area-inset-bottom, 0px)); left:12px; right:12px; transform:none; justify-content:space-between; }
+}
+@media (prefers-reduced-motion: no-preference){
+  .sh-save:not(.hidden){ animation:shUp .18s ease-out; }
+  @keyframes shUp{ from{ opacity:0; translate:0 8px; } to{ opacity:1; translate:0 0; } }
+}
+
+/* S6: Today, "Right now" strip (managers) */
+.tp-strip{ margin:0 0 16px; }
+.tp-h{ display:flex; align-items:baseline; gap:10px; margin:0 0 8px; }
+.tp-h span{ font-size:15px; font-weight:700; color:var(--ds-text); }
+.tp-h small{ font-size:12.5px; color:var(--ds-text-3); }
+.tp-row{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; }
+.tp-t{ display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:3px; text-align:left; padding:12px 14px; border-radius:12px; background:var(--ds-surface, #fff); border:1px solid var(--ds-border); color:var(--ds-text); box-shadow:none; min-width:0; font:inherit; }
+button.tp-t{ cursor:pointer; }
+button.tp-t:hover{ border-color:var(--ds-text-3); }
+button.tp-t:focus-visible{ box-shadow:var(--ds-ring); outline:none; }
+.tp-t .l{ font-size:12.5px; font-weight:600; color:var(--ds-text-2); }
+.tp-t b{ font-size:24px; font-weight:750; letter-spacing:-.01em; line-height:1.15; font-variant-numeric:tabular-nums; }
+.tp-t small{ font-size:12px; color:var(--ds-text-3); line-height:1.35; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+.tp-t small .up{ color:#1d7a46; font-weight:650; } .tp-t small .dn{ color:#c8361f; font-weight:650; }
+.tp-t.bad{ border-color:#e9b4aa; } .tp-t.bad b{ color:#c8361f; }
+.tp-t.good b{ color:inherit; }
+:root[data-theme="dark"] .tp-t small .up{ color:#5ccf8b; } :root[data-theme="dark"] .tp-t small .dn, :root[data-theme="dark"] .tp-t.bad b{ color:#ff8a75; }
+:root[data-theme="dark"] .tp-t.bad{ border-color:#7a3328; }
+@media (max-width: 1100px){ .tp-row{ grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 899px){
+  .tp-row{ display:flex; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; gap:8px; margin:0 -16px; padding:0 16px; }
+  .tp-row::-webkit-scrollbar{ display:none; }
+  .tp-t{ flex:0 0 72%; scroll-snap-align:start; }
+}
+/* Needs you: an item with a one-tap action */
+.todo-row{ display:flex; align-items:center; gap:8px; }
+.todo-row > .todo{ flex:1; min-width:0; }
+.todo-row > .todo-act{ flex:none; white-space:nowrap; }
+</style>
 </head>
 <body>
 <style>/* First-open loading screen (Dec 2). Same cone + logo as the website. It covers the
@@ -4895,40 +4964,30 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <div class="nav-section-label">Today</div>
       <button class="nav-link active" data-tab="home"><svg class="icon"><use href="#ic-home"/></svg>Today</button>
       <button class="nav-link" data-tab="teamboard" id="tabTeamboardBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Team board<span class="nav-badge hidden" id="navTeamBadge"></span></button>
-      <div class="nav-section-label">My work</div>
+      <div class="nav-section-label nav-me" id="navMySection">My work</div>
       <button type="button" class="nav-link nav-hub hidden" data-hub-id="myschedule" id="navHub_myschedule"><svg class="icon"><use href="#ic-calendar"/></svg>My schedule<span class="nav-badge hidden"></span></button>
       <button class="nav-link nav-member" data-tab="schedule" data-hub="myschedule" data-tab-label="Shifts" id="tabScheduleBtn"><svg class="icon"><use href="#ic-calendar"/></svg>Shifts</button>
       <button class="nav-link nav-member" data-tab="absence" data-hub="myschedule" data-tab-label="Time off"><svg class="icon"><use href="#ic-calendar"/></svg>Time off</button>
-      <button class="nav-link" data-tab="clock"><svg class="icon"><use href="#ic-clock"/></svg>My hours</button>
-      <button class="nav-link hidden" data-tab="mypay" id="tabMypayBtn"><svg class="icon"><use href="#ic-dollar"/></svg>My pay<span class="nav-badge hidden" id="navMypayBadge"></span></button>
-      <button class="nav-link" data-tab="dashboard"><svg class="icon"><use href="#ic-chart"/></svg>My stats</button>
-      <button class="nav-link" data-tab="documents"><svg class="icon"><use href="#ic-file"/></svg>My documents</button>
-      <div class="nav-section-label">Service</div>
-      <button class="nav-link hidden" data-tab="kitchen" id="tabKitchenBtn"><svg class="icon"><use href="#ic-flame"/></svg>Kitchen</button>
-      <button class="nav-link hidden" data-tab="soldout" id="tabSoldoutBtn"><svg class="icon"><use href="#ic-ban"/></svg>Sold out<span class="nav-badge nav-badge-soft hidden" id="navSoldBadge"></span></button>
-      <button class="nav-link hidden" data-tab="cashorders" id="tabCashOrdersBtn"><svg class="icon"><use href="#ic-dollar"/></svg>Cash log</button>
-      <button class="nav-link hidden" data-tab="customerInfo" id="tabCustomerInfoBtn"><svg class="icon"><use href="#ic-heart"/></svg>Customers</button>
-      <button type="button" class="nav-link nav-hub hidden" data-hub-id="rewards" id="navHub_rewards"><svg class="icon"><use href="#ic-gift"/></svg>Rewards &amp; credit<span class="nav-badge hidden"></span></button>
-      <button class="nav-link nav-member hidden" data-tab="perks" data-hub="rewards" data-tab-label="Redeem rewards" id="tabPerksBtn"><svg class="icon"><use href="#ic-gift"/></svg>Redeem rewards</button>
-      <button class="nav-link nav-member" data-tab="storecredit" data-hub="rewards" data-tab-label="Store credit" id="tabStorecreditBtn"><svg class="icon"><use href="#ic-dollar"/></svg>Store credit</button>
-      <button class="nav-link nav-member hidden" data-tab="loyalty" data-hub="rewards" data-tab-label="Loyalty" id="tabLoyaltyBtn"><svg class="icon"><use href="#ic-heart"/></svg>Loyalty</button>
-      <div class="nav-section-label">Kitchen ops</div>
-      <button class="nav-link" data-tab="checklists" id="tabChecklistsBtn"><svg class="icon"><use href="#ic-check"/></svg>Checklists</button>
-      <button class="nav-link" data-tab="prep" id="tabPrepBtn"><svg class="icon"><use href="#ic-flame"/></svg>Prep list</button>
-      <button class="nav-link hidden" data-tab="inventory" id="tabInventoryBtn"><svg class="icon"><use href="#ic-chart"/></svg>Inventory</button>
-      <button class="nav-link" data-tab="supplies" id="tabSuppliesBtn"><svg class="icon"><use href="#ic-gift"/></svg>Supplies<span class="nav-badge hidden" id="navSupBadge"></span></button>
-      <div class="nav-section-label">Ordering</div>
-      <button type="button" class="nav-link nav-hub hidden" data-hub-id="menu" id="navHub_menu"><svg class="icon"><use href="#ic-tag"/></svg>Menu<span class="nav-badge hidden"></span></button>
-      <button class="nav-link nav-member hidden" data-tab="menustudio" data-hub="menu" data-tab-label="Items" id="tabMenuBtn"><svg class="icon"><use href="#ic-tag"/></svg>Items<span class="nav-badge nav-badge-soft hidden" id="navMenuBadge"></span></button>
-      <button class="nav-link nav-member hidden" data-tab="features" data-hub="menu" data-tab-label="Secret menu" id="tabFeaturesBtn"><svg class="icon"><use href="#ic-gift"/></svg>Secret menu<span class="nav-badge nav-badge-soft hidden" id="navFeatSecret">Off</span></button>
-      <button class="nav-link nav-member hidden" data-tab="upsell" data-hub="menu" data-tab-label="Add-ons" id="tabUpsellBtn"><svg class="icon"><use href="#ic-tag"/></svg>Add-ons</button>
-      <button class="nav-link nav-member hidden" data-tab="menueng" data-hub="menu" data-tab-label="Menu engineering" id="tabMenuengBtn"><svg class="icon"><use href="#ic-chart"/></svg>Menu engineering</button>
-      <button type="button" class="nav-link nav-hub hidden" data-hub-id="hours" id="navHub_hours"><svg class="icon"><use href="#ic-clock"/></svg>Hours &amp; pickup<span class="nav-badge hidden"></span></button>
-      <button class="nav-link nav-member hidden" data-tab="storehours" data-hub="hours" data-tab-label="Store hours" id="tabStoreHoursBtn"><svg class="icon"><use href="#ic-clock"/></svg>Store hours<span class="nav-badge hidden" id="navHoursBadge"></span></button>
-      <button class="nav-link nav-member hidden" data-tab="slots" data-hub="hours" data-tab-label="Pickup slots" id="tabSlotsBtn"><svg class="icon"><use href="#ic-clock"/></svg>Pickup slots</button>
-      <button class="nav-link hidden" data-tab="alerts" id="tabAlertsBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Texting</button>
-      <button class="nav-link hidden" data-tab="groups" id="tabGroupsBtn"><svg class="icon"><use href="#ic-users"/></svg>Group orders</button>
-      <div class="nav-section-label">Events &amp; catering</div>
+      <button class="nav-link nav-me" data-tab="clock"><svg class="icon"><use href="#ic-clock"/></svg>My hours</button>
+      <button class="nav-link nav-me hidden" data-tab="mypay" id="tabMypayBtn"><svg class="icon"><use href="#ic-dollar"/></svg>My pay<span class="nav-badge hidden" id="navMypayBadge"></span></button>
+      <button class="nav-link nav-me" data-tab="dashboard"><svg class="icon"><use href="#ic-chart"/></svg>My stats</button>
+      <button class="nav-link nav-me" data-tab="documents"><svg class="icon"><use href="#ic-file"/></svg>My documents</button>
+      <div class="nav-section-label">Run the truck</div>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="orders" id="navHub_orders"><svg class="icon"><use href="#ic-flame"/></svg>Orders &amp; kitchen<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="kitchen" data-hub="orders" data-tab-label="Kitchen" id="tabKitchenBtn"><svg class="icon"><use href="#ic-flame"/></svg>Kitchen</button>
+      <button class="nav-link nav-member hidden" data-tab="soldout" data-hub="orders" data-tab-label="Sold out" id="tabSoldoutBtn"><svg class="icon"><use href="#ic-ban"/></svg>Sold out<span class="nav-badge nav-badge-soft hidden" id="navSoldBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="cashorders" data-hub="orders" data-tab-label="Cash log" id="tabCashOrdersBtn"><svg class="icon"><use href="#ic-dollar"/></svg>Cash log</button>
+      <button class="nav-link nav-member hidden" data-tab="groups" data-hub="orders" data-tab-label="Group orders" id="tabGroupsBtn"><svg class="icon"><use href="#ic-users"/></svg>Group orders</button>
+      <button class="nav-link nav-member hidden" data-tab="alerts" data-hub="orders" data-tab-label="Texting" id="tabAlertsBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Texting</button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="kops" id="navHub_kops"><svg class="icon"><use href="#ic-check"/></svg>Kitchen ops<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member" data-tab="checklists" data-hub="kops" data-tab-label="Checklists" id="tabChecklistsBtn"><svg class="icon"><use href="#ic-check"/></svg>Checklists</button>
+      <button class="nav-link nav-member" data-tab="prep" data-hub="kops" data-tab-label="Prep list" id="tabPrepBtn"><svg class="icon"><use href="#ic-flame"/></svg>Prep list</button>
+      <button class="nav-link nav-member hidden" data-tab="inventory" data-hub="kops" data-tab-label="Inventory" id="tabInventoryBtn"><svg class="icon"><use href="#ic-chart"/></svg>Inventory</button>
+      <button class="nav-link nav-member" data-tab="supplies" data-hub="kops" data-tab-label="Supplies" id="tabSuppliesBtn"><svg class="icon"><use href="#ic-gift"/></svg>Supplies<span class="nav-badge hidden" id="navSupBadge"></span></button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="customers" id="navHub_customers"><svg class="icon"><use href="#ic-users"/></svg>Customers<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="customerInfo" data-hub="customers" data-tab-label="Orders &amp; guests" id="tabCustomerInfoBtn"><svg class="icon"><use href="#ic-heart"/></svg>Customers</button>
+      <button class="nav-link nav-member hidden" data-tab="perks" data-hub="customers" data-tab-label="Redeem rewards" id="tabPerksBtn"><svg class="icon"><use href="#ic-gift"/></svg>Redeem rewards</button>
+      <button class="nav-link nav-member" data-tab="storecredit" data-hub="customers" data-tab-label="Store credit" id="tabStorecreditBtn"><svg class="icon"><use href="#ic-dollar"/></svg>Store credit</button>
       <button type="button" class="nav-link nav-hub hidden" data-hub-id="events" id="navHub_events"><svg class="icon"><use href="#ic-calendar"/></svg>Events<span class="nav-badge hidden"></span></button>
       <button class="nav-link nav-member hidden" data-tab="eventhub" data-hub="events" data-tab-label="Overview" id="tabEventHubBtn"><svg class="icon"><use href="#ic-calendar"/></svg>Overview<span class="nav-badge nav-badge-soft hidden" id="navHubBadge"></span></button>
       <button class="nav-link nav-member hidden" data-tab="events" data-hub="events" data-tab-label="Calendar" id="tabEventsBtn"><svg class="icon"><use href="#ic-calendar"/></svg>Calendar</button>
@@ -4937,13 +4996,20 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <button class="nav-link nav-member hidden" data-tab="corpevents" data-hub="events" data-tab-label="Corporate" id="tabCorpBtn"><svg class="icon"><use href="#ic-building"/></svg>Corporate<span class="nav-badge nav-badge-soft hidden" id="navCorpBadge"></span></button>
       <button class="nav-link nav-member hidden" data-tab="onloc" data-hub="events" data-tab-label="On Location" id="tabOnlocBtn"><svg class="icon"><use href="#ic-calendar"/></svg>On Location</button>
       <button class="nav-link nav-member hidden" data-tab="nextdoor" data-hub="events" data-tab-label="Next Door" id="tabDoorBtn"><svg class="icon"><use href="#ic-building"/></svg>Next Door<span class="nav-badge nav-badge-soft hidden" id="navDoorBadge"></span></button>
-      <button class="nav-link hidden" data-tab="catering" id="tabCateringBtn"><svg class="icon"><use href="#ic-gift"/></svg>Catering<span class="nav-badge hidden" id="navCaterBadge"></span></button>
-      <button class="nav-link hidden" data-tab="invoices" id="tabInvoicesBtn"><svg class="icon"><use href="#ic-file"/></svg>Invoices<span class="nav-badge hidden" id="navInvBadge"></span></button>
-      <div class="nav-section-label">Marketing</div>
-      <button type="button" class="nav-link nav-hub hidden" data-hub-id="offers" id="navHub_offers"><svg class="icon"><use href="#ic-tag"/></svg>Offers<span class="nav-badge hidden"></span></button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="catering" id="navHub_catering"><svg class="icon"><use href="#ic-mail"/></svg>Catering &amp; invoices<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="catering" data-hub="catering" data-tab-label="Catering" id="tabCateringBtn"><svg class="icon"><use href="#ic-gift"/></svg>Catering<span class="nav-badge hidden" id="navCaterBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="invoices" data-hub="catering" data-tab-label="Invoices" id="tabInvoicesBtn"><svg class="icon"><use href="#ic-file"/></svg>Invoices<span class="nav-badge hidden" id="navInvBadge"></span></button>
+      <div class="nav-section-label">Grow</div>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="menu" id="navHub_menu"><svg class="icon"><use href="#ic-tag"/></svg>Menu<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="menustudio" data-hub="menu" data-tab-label="Items" id="tabMenuBtn"><svg class="icon"><use href="#ic-tag"/></svg>Items<span class="nav-badge nav-badge-soft hidden" id="navMenuBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="features" data-hub="menu" data-tab-label="Secret menu" id="tabFeaturesBtn"><svg class="icon"><use href="#ic-gift"/></svg>Secret menu<span class="nav-badge nav-badge-soft hidden" id="navFeatSecret">Off</span></button>
+      <button class="nav-link nav-member hidden" data-tab="upsell" data-hub="menu" data-tab-label="Add-ons" id="tabUpsellBtn"><svg class="icon"><use href="#ic-tag"/></svg>Add-ons</button>
+      <button class="nav-link nav-member hidden" data-tab="menueng" data-hub="menu" data-tab-label="Menu engineering" id="tabMenuengBtn"><svg class="icon"><use href="#ic-chart"/></svg>Menu engineering</button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="offers" id="navHub_offers"><svg class="icon"><use href="#ic-gift"/></svg>Offers &amp; loyalty<span class="nav-badge hidden"></span></button>
       <button class="nav-link nav-member hidden" data-tab="tacoday" data-hub="offers" data-tab-label="Day offers" id="tabTacodayBtn"><svg class="icon"><use href="#ic-tag"/></svg>Day offers</button>
       <button class="nav-link nav-member hidden" data-tab="promotions" data-hub="offers" data-tab-label="Promo codes" id="tabPromotionsBtn"><svg class="icon"><use href="#ic-tag"/></svg>Promo codes</button>
       <button class="nav-link nav-member hidden" data-tab="offers" data-hub="offers" data-tab-label="Member offers" id="tabOffersBtn"><svg class="icon"><use href="#ic-mail"/></svg>Member offers</button>
+      <button class="nav-link nav-member hidden" data-tab="loyalty" data-hub="offers" data-tab-label="Loyalty &amp; pass" id="tabLoyaltyBtn"><svg class="icon"><use href="#ic-heart"/></svg>Loyalty</button>
       <button class="nav-link nav-member hidden" data-tab="referrals" data-hub="offers" data-tab-label="Refer a friend" id="tabReferralsBtn"><svg class="icon"><use href="#ic-heart"/></svg>Refer a friend</button>
       <button class="nav-link nav-member" data-tab="santa" data-hub="offers" data-tab-label="Santa giveaway" id="tabSantaBtn"><svg class="icon"><use href="#ic-gift"/></svg>Santa giveaway</button>
       <button type="button" class="nav-link nav-hub hidden" data-hub-id="social" id="navHub_social"><svg class="icon"><use href="#ic-megaphone"/></svg>Social &amp; ads<span class="nav-badge hidden"></span></button>
@@ -4952,28 +5018,31 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <button class="nav-link nav-member hidden" data-tab="ads" data-hub="social" data-tab-label="Ads" id="tabAdsBtn"><svg class="icon"><use href="#ic-target"/></svg>Ads<span class="nav-badge hidden" id="navAdsBadge"></span></button>
       <button type="button" class="nav-link nav-hub hidden" data-hub-id="website" id="navHub_website"><svg class="icon"><use href="#ic-heart"/></svg>Website<span class="nav-badge hidden"></span></button>
       <button class="nav-link nav-member hidden" data-tab="studio" data-hub="website" data-tab-label="Site Studio" id="tabStudioBtn"><svg class="icon"><use href="#ic-heart"/></svg>Site Studio</button>
-      <button class="nav-link nav-member hidden" data-tab="brand" data-hub="website" data-tab-label="Brand" id="tabBrandBtn"><svg class="icon"><use href="#ic-tag"/></svg>Brand</button>
       <button class="nav-link nav-member hidden" data-tab="banner" data-hub="website" data-tab-label="Banner" id="tabBannerBtn"><svg class="icon"><use href="#ic-megaphone"/></svg>Banner</button>
       <button class="nav-link nav-member hidden" data-tab="visitors" data-hub="website" data-tab-label="Visitors" id="tabVisitorsBtn"><svg class="icon"><use href="#ic-chart"/></svg>Visitors</button>
-      <button class="nav-link hidden" data-tab="sign" id="tabSignBtn"><svg class="icon"><use href="#ic-flame"/></svg>LED signs</button>
-      <div class="nav-section-label">Money</div>
+      <div class="nav-section-label">Manage</div>
+      <button class="nav-link hidden" data-tab="approve" id="tabApproveBtn"><svg class="icon"><use href="#ic-check"/></svg>Approvals<span class="nav-badge hidden" id="navApproveBadge"></span></button>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="team" id="navHub_team"><svg class="icon"><use href="#ic-users"/></svg>Team<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="people" data-hub="team" data-tab-label="Files" id="tabPeopleBtn"><svg class="icon"><use href="#ic-users"/></svg>Files<span class="nav-badge hidden" id="navPeopleBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="admin" data-hub="team" data-tab-label="Pay rates" id="tabAdminBtn"><svg class="icon"><use href="#ic-users"/></svg>Pay rates</button>
+      <button class="nav-link nav-member hidden" data-tab="hiring" data-hub="team" data-tab-label="Hiring" id="tabHiringBtn"><svg class="icon"><use href="#ic-users"/></svg>Hiring<span class="nav-badge hidden" id="navHireBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="payroll" data-hub="team" data-tab-label="Payroll" id="tabPayrollBtn"><svg class="icon"><use href="#ic-download"/></svg>Payroll</button>
       <button type="button" class="nav-link nav-hub hidden" data-hub-id="reports" id="navHub_reports"><svg class="icon"><use href="#ic-chart"/></svg>Reports<span class="nav-badge hidden"></span></button>
       <button class="nav-link nav-member hidden" data-tab="reports" data-hub="reports" data-tab-label="Reports" id="tabReportsBtn"><svg class="icon"><use href="#ic-chart"/></svg>Reports</button>
       <button class="nav-link nav-member hidden" data-tab="salesreport" data-hub="reports" data-tab-label="Sales story" id="tabSalesBtn"><svg class="icon"><use href="#ic-chart"/></svg>Sales story</button>
+      <button class="nav-link nav-member hidden" data-tab="stops" data-hub="reports" data-tab-label="Stop scorecard" id="tabStopsBtn"><svg class="icon"><use href="#ic-trophy"/></svg>Stop scorecard<span class="nav-badge nav-badge-soft">Soon</span></button>
       <button type="button" class="nav-link nav-hub hidden" data-hub-id="taxes" id="navHub_taxes"><svg class="icon"><use href="#ic-file"/></svg>Taxes<span class="nav-badge hidden"></span></button>
       <button class="nav-link nav-member hidden" data-tab="salestax" data-hub="taxes" data-tab-label="Sales tax" id="tabTaxBtn"><svg class="icon"><use href="#ic-file"/></svg>Sales tax<span class="nav-badge hidden" id="navTaxBadge"></span></button>
       <button class="nav-link nav-member hidden" data-tab="taxvault" data-hub="taxes" data-tab-label="Tax vault" id="tabTaxVaultBtn"><svg class="icon"><use href="#ic-file"/></svg>Tax vault<span class="nav-badge hidden" id="navTvBadge"></span></button>
-      <button class="nav-link hidden" data-tab="payroll" id="tabPayrollBtn"><svg class="icon"><use href="#ic-download"/></svg>Payroll</button>
-      <button class="nav-link hidden" data-tab="stops" id="tabStopsBtn"><svg class="icon"><use href="#ic-trophy"/></svg>Stop scorecard<span class="nav-badge nav-badge-soft">Soon</span></button>
-      <div class="nav-section-label">Team &amp; business</div>
-      <button class="nav-link hidden" data-tab="approve" id="tabApproveBtn"><svg class="icon"><use href="#ic-check"/></svg>Approvals<span class="nav-badge hidden" id="navApproveBadge"></span></button>
-      <button type="button" class="nav-link nav-hub hidden" data-hub-id="people" id="navHub_people"><svg class="icon"><use href="#ic-users"/></svg>People<span class="nav-badge hidden"></span></button>
-      <button class="nav-link nav-member hidden" data-tab="people" data-hub="people" data-tab-label="Files" id="tabPeopleBtn"><svg class="icon"><use href="#ic-users"/></svg>Files<span class="nav-badge hidden" id="navPeopleBadge"></span></button>
-      <button class="nav-link nav-member hidden" data-tab="admin" data-hub="people" data-tab-label="Pay rates" id="tabAdminBtn"><svg class="icon"><use href="#ic-users"/></svg>Pay rates</button>
-      <button class="nav-link hidden" data-tab="hiring" id="tabHiringBtn"><svg class="icon"><use href="#ic-users"/></svg>Hiring<span class="nav-badge hidden" id="navHireBadge"></span></button>
       <button type="button" class="nav-link nav-hub hidden" data-hub-id="trucks" id="navHub_trucks"><svg class="icon"><use href="#ic-building"/></svg>Trucks &amp; permits<span class="nav-badge hidden"></span></button>
       <button class="nav-link nav-member hidden" data-tab="trucks" data-hub="trucks" data-tab-label="Trucks" id="tabTrucksBtn"><svg class="icon"><use href="#ic-building"/></svg>Trucks</button>
       <button class="nav-link nav-member hidden" data-tab="truck" data-hub="trucks" data-tab-label="Permits" id="tabTruckBtn"><svg class="icon"><use href="#ic-file"/></svg>Permits</button>
+      <div class="nav-section-label nav-set-sec" id="navSetSection">Settings</div>
+      <button type="button" class="nav-link nav-hub hidden" data-hub-id="settings" id="navHub_settings"><svg class="icon"><use href="#ic-gear"/></svg>Settings<span class="nav-badge hidden"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="storehours" data-hub="settings" data-tab-label="Store hours" id="tabStoreHoursBtn"><svg class="icon"><use href="#ic-clock"/></svg>Store hours<span class="nav-badge hidden" id="navHoursBadge"></span></button>
+      <button class="nav-link nav-member hidden" data-tab="slots" data-hub="settings" data-tab-label="Pickup slots" id="tabSlotsBtn"><svg class="icon"><use href="#ic-clock"/></svg>Pickup slots</button>
+      <button class="nav-link nav-member hidden" data-tab="brand" data-hub="settings" data-tab-label="Brand" id="tabBrandBtn"><svg class="icon"><use href="#ic-tag"/></svg>Brand</button>
+      <button class="nav-link nav-member hidden" data-tab="sign" data-hub="settings" data-tab-label="LED signs" id="tabSignBtn"><svg class="icon"><use href="#ic-flame"/></svg>LED signs</button>
     </div>
     <div class="spacer"></div>
     <button class="nav-link" id="signOutBtn"><svg class="icon"><use href="#ic-logout"/></svg>Sign out</button>
@@ -8893,7 +8962,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     <symbol id="ic-megaphone" viewBox="0 0 24 24"><path d="M3 10v4h3l8 5V5L6 10H3zM18 9a4 4 0 0 1 0 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
     <symbol id="ic-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8L3 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="8.5" r="1.5" fill="currentColor"/></symbol>
     <symbol id="ic-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-9-9.2C2 7.5 4.2 5 7 5c2 0 3.4 1.2 5 3 1.6-1.8 3-3 5-3 2.8 0 5 2.5 4 5.8C19.5 15.4 12 20 12 20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
-    <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="ic-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></g></symbol><symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </defs>
 </svg>
 
@@ -9330,6 +9399,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   window.homeFrAlert = function(a){ if (JSON.stringify(a || null) !== JSON.stringify(homeState.frAlert || null)) { homeState.frAlert = a || null; renderHomeTodo(); } };
   window.homeTvAlerts = function(list){ if (JSON.stringify(list) !== JSON.stringify(homeState.tvAlerts || [])) { homeState.tvAlerts = list; renderHomeTodo(); } };
   window.homePeAlerts = function(list){ if (JSON.stringify(list) !== JSON.stringify(homeState.peAlerts || [])) { homeState.peAlerts = list; renderHomeTodo(); } };
+  // Today command center (40-today-pulse.js): late orders, low stock, overdue invoices. Items may carry a one-tap action.
+  window.homePulseAlerts = function(list){ if (JSON.stringify(list) !== JSON.stringify(homeState.pulse || [])) { homeState.pulse = list; renderHomeTodo(); } };
   window.homeTaxAlerts = function(list){ if (JSON.stringify(list) !== JSON.stringify(homeState.salesTax || [])) { homeState.salesTax = list; renderHomeTodo(); } };
   function renderHomeTodo(){
     var h = homeState, out = [];
@@ -9361,6 +9432,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       (h.peAlerts || []).slice(0, 3).forEach(function(a){ // public-events.sql: vendor applications to act on
         var dd = a.deadline ? new Date(String(a.deadline).slice(0, 10) + 'T12:00:00') : null;
         out.push(todoHtml('!', a.deadline ? 'Apply to ' + a.name + ' by ' + dd.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'Vendor applications open for ' + a.name, 'Public events: big crowds, worth the spot.', 'pubevents', false));
+      });
+      (h.pulse || []).forEach(function(x){
+        out.push(x.act ? '<div class="todo-row">' + todoHtml(x.n, x.title, x.sub, x.tab, x.red) + '<button type="button" class="btn-ghost btn-small todo-act" data-todo-act="' + esc(x.act) + '">' + esc(x.actLabel || 'Do it') + '</button></div>' : todoHtml(x.n, x.title, x.sub, x.tab, x.red));
       });
       if (h.caterNew) out.push(todoHtml(h.caterNew, 'New catering ' + (h.caterNew === 1 ? 'request' : 'requests'), 'Reply within a day to win the booking.', 'catering'));
       if (h.adsPending) out.push(todoHtml(h.adsPending, (h.adsPending === 1 ? 'Ad' : 'Ads') + ' waiting for approval', adsState.isAdmin ? 'Check it and tap Approve & launch.' : 'An admin needs to approve it.', 'ads'));
@@ -17182,8 +17256,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
    header, header line on scroll, pull down to refresh the page, install card. */
 (function(){
   var mq = window.matchMedia('(max-width: 899px)');
-  var PRI = ['home', 'kitchen', 'checklists', 'alerts', 'clock', 'soldout', 'schedule', 'dashboard', 'documents'];
-  var SHORT = { home: 'Today', kitchen: 'Kitchen', checklists: 'Checks', alerts: 'Texting', clock: 'Hours', soldout: 'Sold out', schedule: 'Schedule', dashboard: 'Stats', documents: 'Docs' };
+  // Phase 3 (Dec 18): managers get Today · Orders · Kitchen · Reports · More; crew get their first 4 of the rest.
+  var PRI = ['home', 'customerInfo', 'kitchen', 'reports', 'checklists', 'clock', 'schedule', 'soldout', 'alerts', 'dashboard', 'documents'];
+  var SHORT = { home: 'Today', customerInfo: 'Orders', kitchen: 'Kitchen', reports: 'Reports', checklists: 'Checks', alerts: 'Texting', clock: 'Hours', soldout: 'Sold out', schedule: 'Schedule', dashboard: 'Stats', documents: 'Docs' };
   var EVSUB = { onloc: 1, slots: 1, events: 1, corpevents: 1, nextdoor: 1, community: 1 };
   var MORE_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>';
   var bar, picked = '', drawer, backdrop;
@@ -17205,7 +17280,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   }
   function paint(){
     if (!bar) return;
-    var act = document.querySelector('#tabs .nav-link.active'), at = act ? act.getAttribute('data-tab') : '';
+    var act = document.querySelector('#tabs .nav-link.active[data-tab]'), at = act ? act.getAttribute('data-tab') : '';
     var inBar = picked.split(','), sheetOpen = drawer && drawer.classList.contains('open');
     // a page inside a group lights up the bar button of the same group (e.g. Time off -> Schedule)
     var hubOf = window.navHubOf || function(){ return null; };
@@ -17250,7 +17325,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (y0 == null) return; y0 = null;
       if (dy > 80 && window.scrollY <= 0) {
         busy = true; ptr.classList.add('spin'); ptr.style.transform = 'translateY(30px)';
-        var act = document.querySelector('#tabs .nav-link.active'); if (act) act.click();
+        var act = document.querySelector('#tabs .nav-link.active[data-tab]'); if (act) act.click();
         if (window.loadTodayGlance) try { window.loadTodayGlance(); } catch (e) {}
         setTimeout(function(){ ptr.classList.remove('spin'); ptr.style.opacity = 0; ptr.style.transform = ''; busy = false; }, 900);
       } else { ptr.style.opacity = 0; ptr.style.transform = ''; }
@@ -17318,7 +17393,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function alertOf(b){ var bd = b && b.querySelector('.nav-badge:not(.nav-badge-soft)'); var t = bd && !bd.classList.contains('hidden') ? (bd.textContent || '').trim() : ''; return t && t !== '0' ? t : ''; }
   function iconOf(b){ var u = b && b.querySelector('svg use'); return u ? '<svg class="icon" aria-hidden="true"><use href="' + u.getAttribute('href') + '"/></svg>' : IC.page; }
   function go(tab){ var l = document.querySelector('#tabs .nav-link[data-tab="' + tab + '"]'); if (l) l.click(); }
-  function activeTab(){ var a = document.querySelector('#tabs .nav-link.active:not([data-tab="eventhub"])') || document.querySelector('#tabs .nav-link.active'); return a ? a.getAttribute('data-tab') : ''; }
+  function activeTab(){ var a = document.querySelector('#tabs .nav-link.active[data-tab]:not([data-tab="eventhub"])') || document.querySelector('#tabs .nav-link.active[data-tab]'); return a ? a.getAttribute('data-tab') : ''; }
   function evSubs(){ var bar = document.querySelector('.ev-subtabs'); return bar ? Array.prototype.map.call(bar.querySelectorAll('[data-ev-go]'), function(b){ return { tab: b.getAttribute('data-ev-go'), label: b.textContent.trim(), hidden: b.classList.contains('hidden') }; }) : []; }
   function alerts(){
     var out = [];
@@ -17348,15 +17423,24 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function profileHtml(){
     var name = ($('whoName') && $('whoName').textContent.trim()) || 'Staff', role = ($('whoRole') && $('whoRole').textContent.trim()) || '';
     var pref = window.ds ? ds.pref() : 'light';
+    // "Me": your own pages (managers find them here instead of the sidebar)
+    var me = [['schedule', 'My schedule', 'ic-calendar'], ['absence', 'Time off', 'ic-calendar'], ['clock', 'My hours', 'ic-clock'], ['mypay', 'My pay', 'ic-dollar'], ['dashboard', 'My stats', 'ic-trophy'], ['documents', 'My documents', 'ic-file']]
+      .filter(function(x){ var l = document.querySelector('#tabs .nav-link[data-tab="' + x[0] + '"]'); return l && !l.classList.contains('hidden'); });
+    var gear = document.getElementById('navHub_settings'), hasSet = gear && !gear.classList.contains('hidden');
     return '<div class="p-who"><span class="p-av">' + esc(initials(name)) + '</span><div><b>' + esc(name) + '</b><span>' + esc(role) + '</span></div></div><div class="p-sep"></div>' +
+      (me.length ? '<h4>Me</h4>' + me.map(function(x){ return '<button type="button" class="p-item" data-me-go="' + x[0] + '"><svg class="icon" aria-hidden="true"><use href="#' + x[2] + '"/></svg><span>' + x[1] + '</span></button>'; }).join('') + '<div class="p-sep"></div>' : '') +
+      (hasSet ? '<button type="button" class="p-item" data-act="settings"><svg class="icon" aria-hidden="true"><use href="#ic-gear"/></svg><span>Settings</span></button><div class="p-sep"></div>' : '') +
       '<h4>Theme</h4><div class="p-themes">' + [['light', 'Light'], ['dark', 'Dark'], ['system', 'Auto']].map(function(t){ return '<button type="button" data-theme-set="' + t[0] + '"' + (pref === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="p-sep"></div><button type="button" class="p-item" data-act="search">' + IC.search + '<span>Search</span><small style="margin-left:auto;color:var(--ds-text-3);font-weight:500">⌘K</small></button>' +
       '<button type="button" class="p-item" data-act="signout">' + IC.out + '<span>Sign out</span></button>';
   }
   function profileClick(e){
     var t = e.target.closest('[data-theme-set]'); if (t && window.ds) { ds.setTheme(t.getAttribute('data-theme-set')); pop.querySelectorAll('[data-theme-set]').forEach(function(b){ b.classList.toggle('on', b === t); }); return; }
+    var m = e.target.closest('[data-me-go]'); if (m) { closePop(); go(m.getAttribute('data-me-go')); return; }
     var a = e.target.closest('[data-act]'); if (!a) return; closePop();
-    if (a.getAttribute('data-act') === 'signout') { var s = $('signOutBtn'); if (s) s.click(); } else openCmd();
+    if (a.getAttribute('data-act') === 'signout') { var s = $('signOutBtn'); if (s) s.click(); }
+    else if (a.getAttribute('data-act') === 'settings') { var g = $('navHub_settings'); if (g) g.click(); }
+    else openCmd();
   }
   function initials(n){ var p = n.split(/\s+/).filter(Boolean); return ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase(); }
 
@@ -17421,11 +17505,13 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
     top.innerHTML = '<div class="p-brand">' + (logo ? '<img src="' + logo.src + '" alt="">' : '') + '<span>Roll-In Shawarma</span><small>Staff</small></div>' +
       '<button type="button" class="p-search" id="pSearch" aria-label="Search pages and actions">' + IC.search + '<span>Search pages and actions</span><kbd>' + (mac ? '⌘' : 'Ctrl ') + 'K</kbd></button>' +
-      '<div class="p-right"><button type="button" class="p-icon-btn" id="pBell" aria-label="Alerts">' + IC.bell + '</button>' +
+      '<div class="p-right"><button type="button" class="p-icon-btn hidden" id="pGear" aria-label="Settings" title="Settings"><svg aria-hidden="true"><use href="#ic-gear"/></svg></button>' +
+      '<button type="button" class="p-icon-btn" id="pBell" aria-label="Alerts">' + IC.bell + '</button>' +
       '<button type="button" class="p-profile" id="pProfile" aria-label="Account"><span class="p-av" id="pAv">·</span><span id="pName">Staff</span></button></div>';
     document.body.insertBefore(top, document.body.firstChild);
     $('pSearch').addEventListener('click', openCmd);
     $('pBell').addEventListener('click', function(){ openPop($('pBell'), bellHtml(), bellClick); });
+    $('pGear').addEventListener('click', function(){ var g = $('navHub_settings'); if (g) g.click(); });
     $('pProfile').addEventListener('click', function(){ openPop($('pProfile'), profileHtml(), profileClick); });
     bellBtns.push($('pBell'));
     // phone header: search + alerts next to the avatar
@@ -26209,6 +26295,192 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     else if (++tries > 600) clearInterval(tt);
   }, 500);
   window.rpRefresh = function(){ if (started) load(); };
+})();
+</script>
+<script id="shell-js">/* Portal shell, phase 3 (Dec 18 2026).
+   S1 menu by jobs: managers' own pages (My hours, pay, stats, documents) live in the
+      avatar "Me" menu; their schedule group moves to Manage as "Schedule". Crew keep "My work".
+   S2 Settings: hours, pickup slots, brand and LED signs sit in one Settings group,
+      opened from the gear in the top bar (or the bottom of the menu).
+   S5 one page pattern: an "Unsaved changes" bar on settings-style pages, with Undo and Save.
+   Old pins to renamed groups are moved over. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function usable(b){ return b && !b.classList.contains('hidden'); }
+  function load(k, d){ try { var v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } }
+  function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  // ---------- pins: renamed groups ----------
+  (function(){
+    var MAP = { 'h:hours': 'h:settings', 'h:rewards': 'h:customers', 'h:people': 'h:team' }, pins = load('navPins', null);
+    if (!pins || !pins.length) return;
+    var out = []; pins.forEach(function(k){ k = MAP[k] || k; if (out.indexOf(k) < 0) out.push(k); });
+    if (out.join() !== pins.join()) save('navPins', out);
+  })();
+
+  // ---------- role: managers ----------
+  var isMgr = false;
+  function setRole(role){
+    isMgr = role === 'manager' || role === 'admin';
+    document.body.classList.toggle('shell-mgr', isMgr);
+    var hub = $('navHub_myschedule'), ap = document.querySelector('#tabs .nav-link[data-tab="approve"]');
+    if (!hub) return;
+    // the label is the button's own text node (icon and badge are elements)
+    var tn = Array.prototype.filter.call(hub.childNodes, function(n){ return n.nodeType === 3 && n.textContent.trim(); })[0];
+    if (isMgr && ap && hub.previousElementSibling !== ap) { ap.insertAdjacentElement('afterend', hub); if (tn) tn.textContent = 'Schedule'; }
+    if (!isMgr) { var my = $('navMySection'); if (my && my.nextElementSibling !== hub) my.insertAdjacentElement('afterend', hub); if (tn) tn.textContent = 'My schedule'; }
+  }
+  var tries = 0, tt = setInterval(function(){
+    var e = window.currentEmployee || (typeof currentEmployee !== 'undefined' ? currentEmployee : null);
+    if (e && e.role) { clearInterval(tt); setRole(e.role); }
+    else if (++tries > 600) clearInterval(tt);
+  }, 400);
+
+  // ---------- the gear shows when Settings has a page this person can use ----------
+  function gear(){ var g = $('pGear'), h = $('navHub_settings'); if (g) g.classList.toggle('hidden', !usable(h)); if (g) g.classList.toggle('on', !!(h && h.classList.contains('active'))); }
+
+  // ---------- S5: unsaved changes bar ----------
+  // Settings-style pages: one form, one Save button. Editing shows the bar; Undo puts the
+  // values back; Save clicks the page's own Save button (same checks, same messages).
+  var FORMS = { panelBrand: 'brSave', panelBanner: 'siteBannerSaveBtn', panelKitchen: 'ktSave', panelLoyalty: 'lySave', panelSign: 'lsSave',
+    panelSlots: 'rsSave', panelTacoday: 'tdSave', panelEventhub: 'edSave', panelPayroll: 'prSaveSettings' };
+  var bar = null, cur = null;   // cur = { panel, btn, scope, orig: Map(el -> value) }
+  function val(el){ return el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value; }
+  function setVal(el, v){ if (el.type === 'checkbox' || el.type === 'radio') el.checked = v; else el.value = v; }
+  function scopeOf(btn){ var el = btn.parentElement; while (el && el.querySelectorAll('input, select, textarea').length < 2 && !/^panel/.test(el.id || '')) el = el.parentElement; return el; }
+  function formFor(el){
+    var panel = el.closest && el.closest('.tab-panel'); if (!panel || !FORMS[panel.id]) return null;
+    var btn = $(FORMS[panel.id]); if (!btn || btn.offsetParent === null) return null;
+    var scope = scopeOf(btn); if (!scope || !scope.contains(el)) return null;
+    if (el.closest('.rp-drawer, [role="dialog"], .mn-modal, .mn-drawer')) return null;
+    if (el.type === 'search' || el.type === 'file' || el.readOnly) return null;
+    return { panel: panel, btn: btn, scope: scope };
+  }
+  function ensureBar(){
+    if (bar) return bar;
+    bar = document.createElement('div'); bar.className = 'sh-save hidden'; bar.id = 'shSave'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Unsaved changes');
+    bar.innerHTML = '<span class="sh-save-t"><i aria-hidden="true"></i>Unsaved changes</span><span class="sh-save-a"><button type="button" class="btn-ghost btn-small" id="shUndo">Undo</button><button type="button" class="btn-primary btn-small" id="shDo">Save changes</button></span>';
+    document.body.appendChild(bar);
+    $('shUndo').addEventListener('click', function(){
+      if (!cur) return;
+      cur.orig.forEach(function(v, el){ setVal(el, v); try { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {} });
+      hide();
+    });
+    $('shDo').addEventListener('click', function(){ if (!cur) return; var b = cur.btn; hide(); b.click(); });
+    return bar;
+  }
+  function hide(){ cur = null; if (bar) bar.classList.add('hidden'); document.body.classList.remove('sh-dirty'); }
+  function dirty(){ if (!cur) return false; var d = false; cur.orig.forEach(function(v, el){ if (val(el) !== v) d = true; }); return d; }
+  var snap = new Map();   // value when an input got focus (before typing)
+  document.addEventListener('focusin', function(e){ var el = e.target; if (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) && !snap.has(el)) snap.set(el, val(el)); }, true);
+  document.addEventListener('pointerdown', function(e){ var el = e.target.closest && e.target.closest('input[type=checkbox], input[type=radio], label'); if (!el) return;
+    if (el.tagName === 'LABEL') el = el.control || el.querySelector('input'); if (el && !snap.has(el)) snap.set(el, val(el)); }, true);
+  function onEdit(e){
+    var el = e.target; if (!e.isTrusted || !/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) return;
+    var f = formFor(el); if (!f) return;
+    if (!cur || cur.btn !== f.btn) cur = { panel: f.panel, btn: f.btn, scope: f.scope, orig: new Map() };
+    if (!cur.orig.has(el)) cur.orig.set(el, snap.has(el) ? snap.get(el) : val(el));
+    var d = dirty(); ensureBar().classList.toggle('hidden', !d); document.body.classList.toggle('sh-dirty', d);
+  }
+  document.addEventListener('input', onEdit, true); document.addEventListener('change', onEdit, true);
+  // the page's own Save button saves: the bar goes away; changing page drops it too
+  document.addEventListener('click', function(e){ if (cur && e.target.closest && e.target.closest('#' + cur.btn.id)) { hide(); snap = new Map(); } }, true);
+
+  // ---------- watch the menu ----------
+  function boot(){
+    var tabs = $('tabs'); if (!tabs) return;
+    var q = false;
+    try { new MutationObserver(function(){ if (q) return; q = true; requestAnimationFrame(function(){ q = false; gear();
+        if (cur && cur.panel.classList.contains('hidden')) { hide(); snap = new Map(); } }); })
+      .observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+    gear();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.shellSetRole = setRole;
+})();
+</script>
+<script id="pulse-js">/* Today command center (phase 3, Dec 18 2026): managers.
+   A "Right now" strip at the top of Today: sales so far vs the same time last week,
+   labor % and sales per labor hour right now, ticket time and on-time %, orders running late.
+   It also feeds "Needs you": late orders, stock below par (one tap adds it to Supplies),
+   overdue invoices. Data: today_pulse() (today-pulse.sql); refreshes every minute
+   while Today is open. Without the SQL the strip simply doesn't show. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  var panel = $('panelHome'); if (!panel || typeof sb === 'undefined') return;
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function N(v){ return v == null || v === '' || isNaN(Number(v)) ? null : Number(v); }
+  function money(v, c){ v = N(v); return v == null ? '—' : '$' + v.toLocaleString('en-US', { minimumFractionDigits: c ? 2 : 0, maximumFractionDigits: c ? 2 : 0 }); }
+  function mmss(s){ s = N(s); if (s == null) return '—'; s = Math.round(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function go(tab){ var l = document.querySelector('#tabs .nav-link[data-tab="' + tab + '"]'); if (l) l.click(); }
+  function usable(tab){ var l = document.querySelector('#tabs .nav-link[data-tab="' + tab + '"]'); return l && !l.classList.contains('hidden'); }
+  var D = null, busy = false, timer = null, off = false, mgr = false;
+
+  function strip(){
+    var s = $('tpStrip');
+    if (!s) {
+      s = document.createElement('section'); s.className = 'tp-strip'; s.id = 'tpStrip'; s.setAttribute('aria-label', 'Right now');
+      var grid = $('tbGrid'), anchor = grid || panel.querySelector('.today-head');
+      panel.insertBefore(s, anchor);
+      s.addEventListener('click', function(e){ var t = e.target.closest('[data-tp-go]'); if (t) go(t.getAttribute('data-tp-go')); });
+    }
+    var g = $('tbGrid'); if (g && s.nextElementSibling !== g) panel.insertBefore(s, g);   // under the greeting, above the board
+    return s;
+  }
+  function tile(label, val, sub, tab, cls){
+    var tag = tab && usable(tab) ? 'button type="button" data-tp-go="' + tab + '"' : 'div';
+    return '<' + tag + ' class="tp-t' + (cls ? ' ' + cls : '') + '"><span class="l">' + esc(label) + '</span><b>' + val + '</b><small>' + sub + '</small></' + tag.split(' ')[0] + '>';
+  }
+  function paint(){
+    if (!D) return;
+    var s = strip(), K = D.kitchen || {}, late = (D.late_now || []).length;
+    var lw = N(D.last_week_net), net = N(D.net) || 0, vs = '';
+    if (lw != null && lw > 0) { var p = Math.round((net - lw) / lw * 100); vs = '<span class="' + (p >= 0 ? 'up' : 'dn') + '">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '%</span> vs last ' + new Date(D.now).toLocaleDateString('en-US', { weekday: 'long' }) + ' at this time'; }
+    else vs = 'Last week at this time: ' + money(lw);
+    var tgt = N(D.labor_target_pct), lp = N(D.labor_pct), labCls = tgt != null && lp != null ? (lp <= tgt ? 'good' : 'bad') : '';
+    s.innerHTML = '<div class="tp-h"><span>Right now</span><small>Updated ' + new Date(D.now).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + '</small></div><div class="tp-row">' +
+      tile('Sales so far', money(net), vs + ' · ' + (N(D.orders) || 0) + ' orders', 'reports') +
+      tile('Labor %', lp == null ? '—' : lp.toFixed(1) + '%', (tgt != null ? 'Target ' + tgt + '% · ' : '') + money(D.labor_cost) + ' · ' + (N(D.on_clock) || 0) + ' on the clock', 'reports', labCls) +
+      tile('Sales per labor hour', money(D.splh), (N(D.labor_hours) || 0).toFixed(1) + ' hours worked so far', 'reports') +
+      tile('Ticket time', mmss(K.avg_s), K.on_time_pct == null ? 'No tickets yet' : K.on_time_pct + '% ready within ' + D.late_after_min + ' min', 'kitchen', N(K.on_time_pct) != null && K.on_time_pct < 80 ? 'bad' : '') +
+      tile('Running late', String(late), late ? esc(D.late_now.slice(0, 2).map(function(x){ return (x.name || x.ref) + ' ' + x.min + ' min'; }).join(', ')) : 'Nothing over ' + D.late_after_min + ' min', 'kitchen', late ? 'bad' : 'good') +
+      '</div>';
+    // Needs you
+    var out = [];
+    if (late) out.push({ n: late, title: (late === 1 ? 'Order is' : 'Orders are') + ' running late', sub: D.late_now.slice(0, 3).map(function(x){ return (x.name || x.ref) + ' (' + x.min + ' min)'; }).join(', ') + '. Check the kitchen board.', tab: 'kitchen', red: true });
+    var ls = D.low_stock || [];
+    if (ls.length) out.push({ n: ls.length, title: (ls.length === 1 ? 'Item is' : 'Items are') + ' below par', sub: ls.slice(0, 3).map(function(x){ return x.name + ' (' + x.qty + ' of ' + x.par + ' ' + x.unit + ')'; }).join(', ') + (ls.length > 3 ? ' and more' : '') + '.', tab: 'inventory', act: 'lowstock', actLabel: 'Add to Supplies' });
+    var iv = D.invoices_overdue || {};
+    if (N(iv.n)) out.push({ n: iv.n, title: (iv.n === 1 ? 'Invoice is' : 'Invoices are') + ' overdue', sub: money(iv.amount, true) + ' unpaid past the due date. Send a reminder.', tab: 'invoices', red: true });
+    if (window.homePulseAlerts) window.homePulseAlerts(out);
+  }
+  function load(){
+    if (busy || off || !mgr || panel.classList.contains('hidden')) return;
+    busy = true;
+    sb.rpc('today_pulse', {}).then(function(res){
+      busy = false;
+      if (res.error) { if (/today_pulse|does not exist|schema cache/i.test(res.error.message || '')) { off = true; var s = $('tpStrip'); if (s) s.remove(); } return; }
+      D = res.data; paint();
+    }, function(){ busy = false; });
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-todo-act="lowstock"]'); if (!b) return;
+    b.disabled = true; b.textContent = 'Adding…';
+    sb.rpc('inv_low_to_supplies').then(function(res){
+      if (res.error) { b.disabled = false; b.textContent = 'Add to Supplies'; if (window.ds) ds.toast(res.error.message, 'error'); return; }
+      var n = (res.data || {}).added || 0;
+      b.textContent = n ? 'Added ' + n : 'Already on the list';
+      if (window.ds) ds.toast(n ? n + ' item' + (n === 1 ? '' : 's') + ' added to the Supplies list' : 'Everything below par is already on the Supplies list', 'ok');
+    }, function(){ b.disabled = false; b.textContent = 'Add to Supplies'; });
+  });
+  function tick(){ if (timer) clearInterval(timer); timer = setInterval(load, 60000); }
+  new MutationObserver(function(){ if (!panel.classList.contains('hidden')) load(); }).observe(panel, { attributes: true, attributeFilter: ['class'] });
+  var tries = 0, tt = setInterval(function(){
+    var e = window.currentEmployee || (typeof currentEmployee !== 'undefined' ? currentEmployee : null);
+    if (e && e.role) { clearInterval(tt); mgr = e.role === 'manager' || e.role === 'admin'; if (mgr) { load(); tick(); } }
+    else if (++tries > 600) clearInterval(tt);
+  }, 500);
+  window.tpRefresh = load;
 })();
 </script>
 <script id="nav-hubs-js">/* Sidebar groups ("hubs"), the page bar and pins (Dec 14 reorganization).
