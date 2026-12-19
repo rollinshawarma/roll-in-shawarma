@@ -588,6 +588,9 @@
   .iv-banner.paid{ background:rgba(48,179,90,0.12); color:var(--ds-green-ink); }
   .iv-banner.void{ background:var(--ds-subtle); color:var(--ds-text-2); }
   .iv-banner.stale{ background:var(--ds-amber-bg); color:var(--ds-amber-ink); }
+  .iv-banner.zelle{ background:rgba(48,179,90,0.12); color:var(--ds-green-ink); display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  .iv-banner.zelle span{ flex:1; min-width:220px; }
+  .iv-banner.zelle .btn-small{ width:auto; }
   .iv-banner.sent{ background:var(--ds-blue-bg); color:var(--ds-blue-ink); }
   .iv-hist{ font-size:13px; padding:6px 0; border-top:1px solid var(--ds-border); color:var(--ink); }
   .iv-hist:first-child{ border-top:0; }
@@ -5857,7 +5860,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
             <div><label for="isWeb">Website</label><input type="text" id="isWeb" maxlength="80"></div>
             <div><label for="isDep">Deposit on new invoices</label><select id="isDep"><option value="0">Off</option><option value="25">25%</option><option value="30">30%</option><option value="40">40%</option><option value="50">50%</option><option value="60">60%</option><option value="75">75%</option></select></div>
             <div><label for="isDays">New invoices are due in</label><select id="isDays"><option value="0">On receipt</option><option value="7">7 days (Net 7)</option><option value="14">14 days (Net 14)</option><option value="30">30 days (Net 30)</option></select></div>
-            <div class="iv-span"><label for="isPay">Other ways to pay (optional)</label><textarea id="isPay" rows="2" maxlength="400" placeholder="e.g. Zelle: billing@… (shown under “Pay by check”)"></textarea></div>
+            <div><label for="isZelleTo">Zelle (no card fee for customers)</label><input type="text" id="isZelleTo" maxlength="300" placeholder="Zelle tag, email or mobile, or the QR code link"><p class="hint" style="margin:4px 0 0">Customers who pay by Zelle skip the card fee. Blank turns Zelle off.</p></div>
+            <div><label for="isZelleName">Name in Zelle</label><input type="text" id="isZelleName" maxlength="80" placeholder="PK HOSPITALITY LLC"></div>
+            <div class="iv-span"><label for="isPay">Other ways to pay (optional)</label><textarea id="isPay" rows="2" maxlength="400" placeholder="e.g. ACH details (shown under “Pay by check”)"></textarea></div>
             <div class="iv-span"><label for="isTerms">Terms (bottom of the invoice)</label><textarea id="isTerms" rows="2" maxlength="600"></textarea></div>
             <div class="iv-span"><label for="isNotes">Default note on new invoices</label><input type="text" id="isNotes" maxlength="400" placeholder="Thank you for your business!"></div>
           </div>
@@ -12855,6 +12860,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (i.fulfillment === 'delivery' && i.deliver_date && i.status !== 'void') meta.push('Delivery ' + ivFmt(i.deliver_date));
       if (i.status === 'paid' && i.paid_at) meta.push('Paid ' + ivWhen(i.paid_at));
       if (i.link_stale) meta.push('Changes not sent');
+      if (i.status === 'sent' && i.zelle_claim_at) meta.unshift('Zelle sent ' + ivMoney(i.zelle_claim_cents) + ': check your bank');
       return '<button type="button" class="iv-row" data-iv="' + esc(i.id) + '"><span class="iv-no">INV-' + esc(i.number) + '</span>' +
         '<span style="min-width:0"><span class="iv-who" style="display:block">' + esc(i.customer_name) + '</span><span class="iv-meta" style="display:block">' + esc(meta.filter(Boolean).join(' · ')) + '</span></span>' +
         '<span class="iv-amt">' + ivMoney(i.total_cents) + ivChip(i) + '</span></button>';
@@ -12955,6 +12961,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     else if (inv.link_stale) banner = '<div class="iv-banner stale">You changed this invoice after sending it. The customer’s pay link still has the old amount, so tap <b>Send update</b> to make a new link.</div>';
     else if (inv.status === 'sent' && inv.paid_cents > 0) banner = '<div class="iv-banner paid">✓ ' + esc(ivMoney(inv.paid_cents)) + ' received. ' + esc(ivMoney(inv.total_cents - inv.paid_cents)) + ' left to pay' + (inv.due_date ? ', due ' + esc(ivFmt(inv.due_date)) : '') + '. The customer pays the balance from the same invoice link.</div>';
     else if (inv.status === 'sent') banner = '<div class="iv-banner sent">Sent' + (inv.sent_at ? ' ' + esc(ivWhen(inv.sent_at)) : '') + (inv.customer_email && inv.last_emailed_at ? ' to ' + esc(inv.customer_email) : '') + ' · ' + (inv.viewed_at ? 'opened ' + esc(ivWhen(inv.viewed_at)) : 'not opened yet') + '. Paid by card shows up here by itself.</div>';
+    if (inv.status === 'sent' && inv.zelle_claim_at) banner = '<div class="iv-banner zelle"><span>Zelle: the customer says they sent <b>' + esc(ivMoney(inv.zelle_claim_cents)) + '</b> ' + esc(ivWhen(inv.zelle_claim_at)) +
+      '. Check your bank for it, then confirm. That records the payment and takes the card fee off.</span><button type="button" class="btn-approve btn-small" id="ivZelleGot">Zelle received</button></div>' + banner;
     g('ivBanner').innerHTML = banner;
     var a = '';
     if (!inv.status || inv.status === 'draft') {
@@ -13132,7 +13140,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     g('ivBack').addEventListener('click', ivBack);
     g('ivPriceBtn').addEventListener('click', function(){ g('ivSet').classList.add('hidden'); g('ivPrice').classList.toggle('hidden'); if (!iv.cat) ivLoadCatalog(); else ivRenderPrice(); });
     g('ivPriceClose').addEventListener('click', function(){ g('ivPrice').classList.add('hidden'); });
-    var IS = { isName: 'business_name', isLegal: 'legal_name', isAddr: 'address', isPayable: 'check_payable', isTax: 'tax_id', isPhone: 'phone', isEmail: 'email', isWeb: 'website', isDays: 'default_due_days', isDep: 'default_deposit_pct', isPay: 'pay_instructions', isTerms: 'terms', isNotes: 'default_notes' };
+    var IS = { isZelleTo: 'zelle_to', isZelleName: 'zelle_name', isName: 'business_name', isLegal: 'legal_name', isAddr: 'address', isPayable: 'check_payable', isTax: 'tax_id', isPhone: 'phone', isEmail: 'email', isWeb: 'website', isDays: 'default_due_days', isDep: 'default_deposit_pct', isPay: 'pay_instructions', isTerms: 'terms', isNotes: 'default_notes' };
     var isFill = function(d){ Object.keys(IS).forEach(function(id){ var v = d && d[IS[id]]; g(id).value = v == null ? (id === 'isDays' ? '14' : id === 'isDep' ? '0' : '') : String(v); }); };
     g('ivSetBtn').addEventListener('click', function(){
       var box = g('ivSet'); box.classList.toggle('hidden'); g('ivPrice').classList.add('hidden'); clearMsg('ivSetMsg');
@@ -13222,9 +13230,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (a === 'wa') { var ph = String(inv.customer_phone || '').replace(/\D/g, ''); if (ph.length === 10) ph = '1' + ph; window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(text), '_blank', 'noopener'); return; }
       if (a === 'remind') return ivRun(b, function(){ return ivCall({ action: 'remind', id: inv.id }).then(function(r){ if (r.error) { showMsg('ivEditMsg', r.error, 'error'); return ivReload(); } return ivReload(r.emailed ? 'Reminder emailed to ' + inv.customer_email + '.' : 'The reminder didn’t go through. Try again or text the link.', r.emailed ? 'ok' : 'error'); }); });
       if (a === 'paidform') {
-        var left = inv.total_cents - (inv.paid_cents || 0);
-        g('ivPaidAmt').value = (left / 100).toFixed(2);
-        g('ivPaidHint').textContent = 'Leave it at ' + ivMoney(left) + ' to mark the invoice paid. A smaller amount (a deposit by check, say) is recorded and the rest stays open on the same link.';
+        ivPaidHintSet();
         g('ivPaidForm').classList.toggle('hidden'); return;
       }
       if (a === 'void') {
@@ -13235,12 +13241,31 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     };
     g('ivActs').addEventListener('click', act);
     g('ivShare').addEventListener('click', act);
+    g('ivBanner').addEventListener('click', function(e){
+      var b = e.target.closest('#ivZelleGot'), inv = iv.cur && iv.cur.invoice; if (!b || !inv) return;
+      ivRun(b, function(){ return ivCall({ action: 'mark_paid', id: inv.id, method: 'zelle', note: 'Zelle', cents: inv.zelle_claim_cents }).then(function(r){
+        var m = r.error || ((r.full ? 'Zelle payment recorded. The invoice is paid.' : 'Zelle payment of ' + ivMoney(inv.zelle_claim_cents) + ' recorded. ' + ivMoney(r.balance_cents) + ' left.') + (r.fee_waived_cents > 0 ? ' Card fee of ' + ivMoney(r.fee_waived_cents) + ' taken off.' : ''));
+        return ivReload(m, r.error ? 'error' : 'ok').then(function(){ ivLoad(false); }); }); });
+    });
+    var ivPaidHintSet = function(){
+      var inv = iv.cur && iv.cur.invoice; if (!inv) return;
+      var left = inv.total_cents - (inv.paid_cents || 0), fee = Number(inv.fee_cents) || 0;
+      if (g('ivPaidMethod').value === 'zelle' && fee > 0) {
+        var z = left >= inv.total_cents ? inv.total_cents - fee : Math.round(left * (inv.total_cents - fee) / inv.total_cents);
+        g('ivPaidAmt').value = (z / 100).toFixed(2);
+        g('ivPaidHint').textContent = 'Zelle has no card fee: ' + ivMoney(z) + ' pays it off (the ' + ivMoney(left - z) + ' card fee comes off). A smaller amount takes off its share of the fee.';
+      } else {
+        g('ivPaidAmt').value = (left / 100).toFixed(2);
+        g('ivPaidHint').textContent = 'Leave it at ' + ivMoney(left) + ' to mark the invoice paid. A smaller amount (a deposit by check, say) is recorded and the rest stays open on the same link.';
+      }
+    };
+    g('ivPaidMethod').addEventListener('change', ivPaidHintSet);
     g('ivPaidGo').addEventListener('click', function(){
       var inv = iv.cur && iv.cur.invoice, b = this; if (!inv) return;
       var cents = Math.round(Number(g('ivPaidAmt').value || 0) * 100);
       if (!(cents > 0)) { showMsg('ivEditMsg', 'Enter the amount you received.', 'error'); g('ivPaidAmt').focus(); return; }
       ivRun(b, function(){ return ivCall({ action: 'mark_paid', id: inv.id, method: g('ivPaidMethod').value, note: g('ivPaidNote').value, cents: cents }).then(function(r){
-        var m = r.error || (r.full ? 'Marked as paid. The pay link is off.' : 'Recorded ' + ivMoney(cents) + '. ' + ivMoney(r.balance_cents) + ' left; the customer can pay it from the same invoice link.');
+        var m = r.error || ((r.full ? 'Marked as paid. The pay link is off.' : 'Recorded ' + ivMoney(cents) + '. ' + ivMoney(r.balance_cents) + ' left; the customer can pay it from the same invoice link.') + (r.fee_waived_cents > 0 ? ' Card fee of ' + ivMoney(r.fee_waived_cents) + ' taken off.' : ''));
         return ivReload(m, r.error ? 'error' : 'ok').then(function(){ ivLoad(false); }); }); });
     });
     window.addEventListener('beforeunload', function(e){ if (iv.dirty && !g('ivEditView').classList.contains('hidden')) { e.preventDefault(); e.returnValue = ''; } });
