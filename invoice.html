@@ -8,13 +8,13 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#f2f2f5">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#f4f1ec">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <style>
-  :root{ --bg:#f5f5f7; --paper:#ffffff; --ink:#111113; --text:#3c3c43; --muted:#77777d; --line:#ebebef; --soft:#fafafb; --brand:#c8102e; --green:#167a43; --red:#c4271b; }
+  :root{ --bg:#f4f1ec; --paper:#ffffff; --ink:#1d1712; --text:#3b332b; --muted:#7d7266; --line:#e9e2d6; --soft:#faf7f1; --brand:#2A1F16; --saffron:#FFA94D; --rust:#B4532A; --cream:#FBF6EC; --green:#1f7a45; --greenbg:#eaf6ee; --red:#c4271b; }
   *{ box-sizing:border-box; margin:0; padding:0; }
   html{ -webkit-text-size-adjust:100%; }
-  body{ background:var(--bg); color:var(--text); font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; font-size:14px; line-height:1.55; min-height:100vh; -webkit-font-smoothing:antialiased; font-feature-settings:"cv11","ss01"; }
+  body{ background:var(--bg); color:var(--text); font-family:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; font-size:14px; line-height:1.55; min-height:100vh; -webkit-font-smoothing:antialiased; font-feature-settings:"cv11","ss01"; }
   .hidden{ display:none !important; }
   .num{ font-variant-numeric:tabular-nums; }
 
@@ -27,25 +27,67 @@
   .btn-line{ background:transparent; border:1px solid #d9d9de; color:var(--ink); }
   .btn-line:hover{ background:#fff; }
   .btn-pay{ background:var(--ink); border:1px solid var(--ink); color:#fff; }
-  .btn-pay:hover{ background:#2c2c30; }
+  .btn-pay:hover{ background:#3a2c20; }
+  .btn-pay{ background:var(--brand) !important; border-color:var(--brand) !important; }
 
   /* the sheet */
   .sheet{ position:relative; max-width:820px; margin:0 auto 24px; background:var(--paper); border-radius:16px; border:1px solid var(--line); overflow:hidden; }
   .accent{ display:none; }
   .pad{ padding:48px 56px 40px; }
-  .top{ display:flex; justify-content:space-between; align-items:flex-start; gap:28px; }
+  /* letterhead band */
+  .band{ background:var(--brand); color:var(--cream); padding:30px 56px 26px; display:flex; justify-content:space-between; align-items:center; gap:24px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .stripe{ height:4px; background:linear-gradient(90deg, var(--saffron), var(--rust)); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .from{ display:flex; gap:14px; align-items:center; min-width:0; }
-  .from img{ width:44px; height:44px; border-radius:50%; object-fit:cover; flex:none; }
-  .from h2{ font-size:15px; font-weight:600; color:var(--ink); line-height:1.3; }
-  .from .addr{ font-size:12.5px; color:var(--muted); white-space:pre-line; line-height:1.5; }
+  .from img{ width:56px; height:56px; border-radius:50%; object-fit:cover; flex:none; border:2px solid var(--saffron); background:#fff; }
+  .from h2{ font-size:20px; font-weight:700; color:#fff; line-height:1.2; letter-spacing:-.2px; }
+  .from .addr{ font-size:12px; color:#d9cbb4; white-space:pre-line; line-height:1.5; margin-top:2px; }
   .title{ text-align:right; flex:none; }
-  .title h1{ font-size:13px; font-weight:500; letter-spacing:0; color:var(--muted); line-height:1.3; display:flex; align-items:center; justify-content:flex-end; gap:8px; }
-  .kv{ margin:6px 0 0 auto; border-collapse:collapse; font-size:13px; }
+  .title h1{ font-size:11.5px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--saffron); line-height:1.3; display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+  .title .no{ font-size:28px; font-weight:700; color:#fff; letter-spacing:-.5px; line-height:1.1; margin-top:2px; font-variant-numeric:tabular-nums; }
+  .kv{ margin:0 0 0 auto; border-collapse:collapse; font-size:13px; }
   .kv td{ padding:2px 0; }
-  .kv td:first-child{ color:var(--muted); padding-right:16px; text-align:left; }
-  .kv td:last-child{ font-weight:500; color:var(--ink); text-align:right; font-variant-numeric:tabular-nums; }
-  .kv tr:first-child td:last-child{ font-weight:600; }
-
+  .kv td:first-child{ color:var(--muted); padding-right:18px; text-align:left; }
+  .kv td:last-child{ font-weight:600; color:var(--ink); text-align:right; font-variant-numeric:tabular-nums; }
+  .due-side{ display:flex; flex-direction:column; align-items:flex-end; gap:16px; }
+  .due .zline{ font-size:14px; color:var(--text); margin-top:2px; }
+  .due .zline b{ color:var(--green); font-weight:700; }
+  .due .dep{ display:inline-block; margin-top:10px !important; background:#fff3e3; color:#8a4a12 !important; border-radius:7px; padding:4px 10px; font-size:12.5px !important; font-weight:600; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .due .dep b{ color:#8a4a12 !important; }
+  .totals tr.zel td{ color:var(--green) !important; font-weight:600; font-size:13px; padding-top:8px; }
+  /* delivery as a column next to Bill to */
+  .parties .deliv{ margin:0; background:none; border:0; border-radius:0; padding:0; display:block; }
+  .parties .deliv .lbl{ margin:0 0 4px; }
+  .parties .deliv .dv{ display:block; }
+  .parties .deliv .dv > div + div{ margin-top:2px; }
+  .parties .deliv .dv small{ display:none; }
+  .parties .deliv .dv p.when{ font-weight:700; }
+  .parties .deliv .dv p{ font-size:14px; }
+  .parties .deliv .deliv-btn{ margin-top:10px; }
+  .parties .deliv:has(.dform:not(.hidden)){ grid-column:1 / -1; background:var(--soft); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  /* ways to pay */
+  .ways-h{ font-size:15px; font-weight:700; color:var(--ink); margin-bottom:12px; }
+  .ways{ display:grid; grid-template-columns:1.25fr 1fr 1fr; gap:12px; }
+  .ways[data-n="2"]{ grid-template-columns:1.25fr 1fr; }
+  .ways[data-n="1"]{ grid-template-columns:1fr; max-width:420px; }
+  .way{ position:relative; border:1px solid var(--line); border-radius:12px; padding:16px; min-width:0; font-size:13px; }
+  .way.hidden{ display:none; }
+  .way.z{ border:1.5px solid var(--green); background:var(--greenbg); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .save-tag{ position:absolute; top:-10px; left:14px; background:var(--green); color:#fff; font-size:11px; font-weight:700; padding:2px 9px; border-radius:999px; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .save-tag.hidden{ display:none; }
+  .way h3{ font-size:14px !important; font-weight:700; color:var(--ink); margin-bottom:8px !important; }
+  .wrow{ display:flex; gap:12px; align-items:flex-start; }
+  .way .qr{ flex:none; width:80px; height:80px; padding:4px; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  .way .qr img, .way .qr canvas{ width:100%; height:100%; image-rendering:pixelated; display:block; }
+  .way .qr.hidden{ display:none; }
+  .way .big{ display:block; font-size:19px; font-weight:700; color:var(--ink); line-height:1.15; font-variant-numeric:tabular-nums; margin-bottom:4px; }
+  .way .big small{ display:block; font-size:12px; font-weight:500; color:var(--muted); margin-top:2px; }
+  .way.z .big{ color:var(--green); }
+  .way p{ font-size:12.5px !important; line-height:1.5; white-space:pre-line; color:var(--text); }
+  .way p b{ color:var(--ink); }
+  #payZelle .zbox{ background:none !important; padding:0 !important; border-radius:0; }
+  .way .url{ display:none; }
+  .payrow{ display:block !important; border-top:0 !important; margin-top:32px !important; padding-top:0 !important; }
+  .foot{ background:var(--soft); }
   /* status pill (PAID / VOID / PAST DUE) */
   .stamp{ display:inline-block; font-size:11px; font-weight:600; letter-spacing:.2px; padding:3px 9px; border-radius:999px; line-height:1.4; }
   .stamp.paid{ background:#e7f4ec; color:var(--green); }
@@ -54,7 +96,7 @@
   .stamp.open{ background:#f0f0f3; color:var(--text); }
 
   /* amount due */
-  .due{ margin-top:40px; padding-bottom:32px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:flex-end; gap:20px; flex-wrap:wrap; }
+  .due{ margin-top:0; padding-bottom:28px; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:flex-start; gap:20px; flex-wrap:wrap; }
   .lbl{ font-size:12.5px; font-weight:500; color:var(--muted); margin-bottom:4px; }
   .due .amt{ font-size:44px; font-weight:600; color:var(--ink); letter-spacing:-1.2px; line-height:1.05; font-variant-numeric:tabular-nums; }
   .due .when{ font-size:14px; color:var(--text); margin-top:6px; }
@@ -173,17 +215,51 @@
   .ps-done .ok{ width:56px; height:56px; border-radius:50%; background:var(--green); color:#fff; font-size:28px; font-weight:800; display:flex; align-items:center; justify-content:center; margin:0 auto 10px; }
   .ps-done h3{ margin:0; color:var(--ink); }
   .ps-done p{ color:var(--text); margin:6px 0 0; }
+  /* Zelle (no card fee) or card */
+  .pm{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:16px 0 0; }
+  .pm.hidden{ display:none; }
+  .pm label{ display:flex; flex-direction:column; gap:2px; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; cursor:pointer; background:#fff; }
+  .pm label:has(input:checked){ border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); }
+  .pm input{ position:absolute; opacity:0; pointer-events:none; }
+  .pm label:has(input:focus-visible){ outline:2px solid #2563eb; outline-offset:2px; }
+  .pm b{ font-size:15px; color:var(--ink); }
+  .pm small{ font-size:12.5px; color:var(--muted); line-height:1.35; }
+  .pm .save{ color:#1f7a45; font-weight:700; }
+  .zl{ margin:4px 0 0; }
+  .zl.hidden, .ps-card.hidden{ display:none; }
+  .zl-rows{ border:1px solid var(--line); border-radius:12px; overflow:hidden; margin:0 0 12px; }
+  .zl-row{ display:flex; align-items:center; gap:10px; padding:10px 12px; border-top:1px solid var(--line); }
+  .zl-row:first-child{ border-top:0; }
+  .zl-row .k{ width:74px; flex:none; color:var(--muted); font-size:12.5px; }
+  .zl-row .v{ flex:1; min-width:0; font-weight:600; color:var(--ink); overflow-wrap:anywhere; }
+  .zl-copy{ flex:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:5px 10px; font:inherit; font-size:12.5px; font-weight:600; cursor:pointer; color:var(--ink); }
+  .zl-qr{ display:flex; gap:14px; align-items:center; border:1px solid var(--line); border-radius:12px; padding:12px; margin:0 0 12px; background:#fff; }
+  .zl-qr .code{ flex:none; width:132px; height:132px; }
+  .zl-qr .code img{ width:100%; height:100%; image-rendering:pixelated; display:block; }
+  .zl-qr p{ margin:0; font-size:13.5px; line-height:1.45; color:var(--text); }
+  .zl-qr p b{ color:var(--ink); }
+  .zl-qr.hidden{ display:none; }
+  @media (max-width:640px){ .zl-qr .code{ width:112px; height:112px; } }
+  .zl-steps{ margin:0 0 12px; padding-left:20px; color:var(--text); font-size:13.5px; line-height:1.5; }
+  .zl-note{ color:var(--muted); font-size:12.5px; line-height:1.45; margin:10px 0 0; }
+  .banner.zwait{ background:#eef8f1; color:#1f5f3a; }
 
   @media (max-width:760px){
     .bar{ padding:14px 16px 10px; }
     .bar .hide-s{ display:none; }
     .sheet{ border-radius:0; border-left:0; border-right:0; }
     .pad{ padding:28px 20px 28px; }
-    .top{ flex-direction:column; gap:20px; }
+    .band{ padding:22px 20px 20px; flex-direction:column; align-items:flex-start; gap:14px; }
+    .from img{ width:46px; height:46px; } .from h2{ font-size:17px; }
+    .title .no{ font-size:24px; }
+    .due-side{ align-items:stretch; }
+    .kv{ margin:0; width:100%; }
+    .ways, .ways[data-n="2"]{ grid-template-columns:1fr; gap:16px; }
+    .way .qr{ width:84px; height:84px; }
     .title{ text-align:left; width:100%; }
     .title h1{ justify-content:flex-start; }
     .kv{ margin:6px 0 0; width:100%; }
-    .due{ margin-top:28px; padding-bottom:24px; flex-direction:column; align-items:stretch; }
+    .due{ margin-top:0; padding-bottom:24px; flex-direction:column; align-items:stretch; }
     .due .amt{ font-size:38px; }
     .due-act{ display:none; }
     .parties{ margin-top:24px; gap:20px; }
@@ -200,7 +276,7 @@
     .after.no-notes .totals{ grid-column:auto; }
     .after .notes{ order:2; }
     .payrow{ grid-template-columns:1fr; gap:24px; margin-top:32px; }
-    .online .qr, .online .url{ display:none; }
+    #payOnline .qr, #payOnline .url{ display:none; }
     .foot{ padding:16px 20px; }
     .deliv{ grid-template-columns:1fr; padding:14px 16px; }
     .deliv-btn{ justify-self:start; }
@@ -210,20 +286,28 @@
     body.has-pay .sheet{ margin-bottom:0; }
   }
   @media print{
-    @page{ size:letter; margin:0.5in; }
-    body{ background:#fff; font-size:12.5px; }
+    @page{ size:letter; margin:0; }
+    body{ background:#fff; font-size:11.5px; }
     .bar, .banner, .paybar, .due-act, .deliv-btn, .dform{ display:none !important; }
-    .sheet{ border:0; border-radius:0; max-width:none; margin:0; }
-    .pad{ padding:0 0 14px; }
-    .foot{ padding:10px 0 0; }
+    .sheet{ border:0; border-radius:0; max-width:none; margin:0; min-height:10.9in; display:flex; flex-direction:column; }
+    .band{ padding:0.32in 0.6in 0.24in; }
+    .pad{ padding:0.22in 0.6in 0.06in; flex:1; }
+    .foot{ padding:8px 0.6in 0.28in; }
     .stamp{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    .due{ margin-top:24px; padding-bottom:18px; } .due .amt{ font-size:32px; }
-    .parties{ margin-top:20px; }
-    table.items{ margin-top:22px; font-size:12.5px; } table.items td{ padding:8px 0; }
+    .due{ margin-top:0; padding-bottom:10px; } .due .amt{ font-size:30px; } .due-side{ gap:0; }
+    .kv{ font-size:12px; }
+    .parties{ margin-top:10px; gap:14px 28px; grid-template-columns:repeat(3, 1fr) !important; }
+    .parties p, .parties .deliv .dv p{ font-size:12px; }
+    table.items{ margin-top:12px; font-size:12px; } table.items td{ padding:6px 0; } table.items td .d{ font-size:11px; }
+    table.items thead th{ border-bottom:1.5px solid var(--ink); }
     table.items tr{ break-inside:avoid; }
-    .after{ gap:24px; } .totals td{ padding:4px 0; }
-    .payrow{ margin-top:24px; padding-top:16px; } .online .qr{ width:72px; height:72px; }
-    .terms{ margin-top:14px; }
+    .after{ gap:24px; margin-top:4px; } .totals{ font-size:12px; } .totals td{ padding:3px 0; } .totals tr.bal td{ font-size:14px; padding-top:7px; }
+    .notes{ padding-top:8px; } .notes p{ font-size:12px; }
+    .payrow{ margin-top:14px !important; padding-top:0; }
+    .ways-h{ font-size:13px; margin-bottom:10px; }
+    .ways{ gap:10px; } .way{ padding:12px; } .way .qr{ width:0.85in; height:0.85in; } .way .url{ display:none; }
+    .band .addr{ font-size:10.5px; } .from img{ width:48px; height:48px; } .title .no{ font-size:24px; } .way .big{ font-size:16px; } .way p{ font-size:11px !important; }
+    .terms{ margin-top:10px; font-size:11px; }
     .payrow, .after{ break-inside:avoid; }
   }
 </style>
@@ -243,49 +327,52 @@
   <div class="banner hidden" id="banner"></div>
 
   <div class="sheet">
-    <div class="pad">
-      <div class="top">
-        <div class="from">
-          <img src="logo.jpg" alt="">
-          <div><h2 id="bizName">Roll-In Shawarma</h2><div class="addr" id="bizAddr"></div></div>
-        </div>
-        <div class="title">
-          <h1>Invoice <span class="stamp hidden" id="stamp"></span></h1>
-          <table class="kv" id="kv"></table>
-        </div>
+    <div class="band">
+      <div class="from">
+        <img src="logo.jpg" alt="">
+        <div><h2 id="bizName">Roll-In Shawarma</h2><div class="addr" id="bizAddr"></div></div>
       </div>
-
+      <div class="title">
+        <h1>Invoice <span class="stamp hidden" id="stamp"></span></h1>
+        <div class="no" id="topNo"></div>
+      </div>
+    </div>
+    <div class="stripe"></div>
+    <div class="pad">
       <div class="due">
         <div>
           <div class="lbl" id="dueLbl">Amount due</div>
           <div class="amt" id="dueAmt"></div>
           <div class="when" id="dueWhen"></div>
+          <div class="zline hidden" id="dueZelle"></div>
           <div class="dep hidden" id="dueDep"></div>
           <div class="got hidden" id="dueGot"></div>
         </div>
+        <div class="due-side">
+        <table class="kv" id="kv"></table>
         <div class="due-act hidden" id="dueAct">
           <a class="btn-pay" id="payBtn" href="#pay" rel="noopener">Pay now</a>
-          <small>Card, Apple Pay or Google Pay &middot; Secured by Square</small>
+          <small id="payVia">Card, Apple Pay or Google Pay &middot; Secured by Square</small>
+        </div>
         </div>
       </div>
 
       <div class="parties">
         <div><div class="lbl">Bill to</div><p id="billTo"></p></div>
         <div id="svcBox"><div class="lbl" id="svcLbl">Event</div><p id="svc"></p></div>
-      </div>
-
       <div class="deliv hidden" id="deliv">
-        <div class="lbl" id="delivLbl">Deliver to</div>
-        <div class="dv" id="delivBody"></div>
-        <button type="button" class="deliv-btn hidden" id="delivEdit">Change address</button>
-        <form class="dform hidden" id="dform" novalidate>
-          <div><label for="dAddr">Delivery address</label><textarea id="dAddr" rows="3" maxlength="300" autocomplete="street-address" placeholder="Street, suite or floor&#10;City, State ZIP"></textarea></div>
-          <div class="row">
-            <div><label for="dContact">On-site contact (name and phone)</label><input type="text" id="dContact" maxlength="80" autocomplete="off" placeholder="Who should the driver ask for?"></div>
-            <div><label for="dNotes">Instructions (optional)</label><input type="text" id="dNotes" maxlength="300" autocomplete="off" placeholder="Loading dock, gate code, parking…"></div>
-          </div>
-          <div class="acts"><button type="submit" class="deliv-btn go" id="dSave">Save delivery address</button><button type="button" class="deliv-btn" id="dCancel">Cancel</button><span class="err" id="dErr" role="alert"></span></div>
-        </form>
+          <div class="lbl" id="delivLbl">Deliver to</div>
+          <div class="dv" id="delivBody"></div>
+          <button type="button" class="deliv-btn hidden" id="delivEdit">Change address</button>
+          <form class="dform hidden" id="dform" novalidate>
+            <div><label for="dAddr">Delivery address</label><textarea id="dAddr" rows="3" maxlength="300" autocomplete="street-address" placeholder="Street, suite or floor&#10;City, State ZIP"></textarea></div>
+            <div class="row">
+              <div><label for="dContact">On-site contact (name and phone)</label><input type="text" id="dContact" maxlength="80" autocomplete="off" placeholder="Who should the driver ask for?"></div>
+              <div><label for="dNotes">Instructions (optional)</label><input type="text" id="dNotes" maxlength="300" autocomplete="off" placeholder="Loading dock, gate code, parking…"></div>
+            </div>
+            <div class="acts"><button type="submit" class="deliv-btn go" id="dSave">Save delivery address</button><button type="button" class="deliv-btn" id="dCancel">Cancel</button><span class="err" id="dErr" role="alert"></span></div>
+          </form>
+        </div>
       </div>
 
       <table class="items">
@@ -299,15 +386,15 @@
       </div>
 
       <div class="payrow" id="payrow">
-        <div id="payOnline">
-          <h3>Pay online</h3>
-          <div class="online">
-            <div class="qr" id="qr" aria-hidden="true"></div>
-            <div><p>Card, Apple Pay or Google Pay. Secured by Square.</p>
-              <div class="url" id="payUrl"></div></div>
-          </div>
+        <h2 class="ways-h">Ways to pay</h2>
+        <div class="ways" id="ways">
+          <div id="payZelle" class="way z hidden"><span class="save-tag hidden" id="zelleSave"></span><h3>Zelle</h3>
+            <div class="wrow"><div class="qr hidden" id="zelleQr" aria-hidden="true"></div><div class="zbox" id="zelleText"></div></div></div>
+          <div id="payOnline" class="way"><h3>Card or wallet</h3>
+            <div class="wrow"><div class="qr" id="qr" aria-hidden="true"></div>
+              <div><span class="big" id="cardAmt"></span><p>Card, Apple Pay or Google Pay</p><div class="url" id="payUrl"></div></div></div></div>
+          <div id="payCheck" class="way"><h3>Check</h3><p id="checkText"></p></div>
         </div>
-        <div id="payCheck"><h3>Pay by check</h3><p id="checkText"></p></div>
       </div>
 
       <div class="terms" id="terms"></div>
@@ -325,7 +412,25 @@
         <label class="ps-opt"><input type="radio" name="psOpt" value="deposit" checked><b id="psDepT">Pay deposit</b><span class="am" id="psDepA"></span><small id="psDepS"></small></label>
         <label class="ps-opt"><input type="radio" name="psOpt" value="full"><b>Pay in full</b><span class="am" id="psFullA"></span><small>Nothing left to pay after this.</small></label>
       </div>
+      <div class="pm hidden" id="psMethod" role="radiogroup" aria-label="How to pay">
+        <label><input type="radio" name="psM" value="zelle"><b>Zelle</b><small><span class="save" id="pmSave">No card fee</span></small></label>
+        <label><input type="radio" name="psM" value="card"><b>Card</b><small>Card, Apple Pay or Google Pay</small></label>
+      </div>
       <div class="ps-amt" id="psAmt"></div>
+      <div class="zl hidden" id="psZelle">
+        <div class="zl-qr hidden" id="zlQrBox"><div class="code" id="zlQr" aria-hidden="true"></div>
+          <p><b>Scan with your bank’s app.</b> In Zelle, choose “Scan QR code”, then send the amount below. On your phone? Press and hold the code to save it, and pick it from your photos in the scanner.</p></div>
+        <div class="zl-rows">
+          <div class="zl-row"><span class="k">Zelle</span><span class="v" id="zlTo"></span><button type="button" class="zl-copy" data-copy="zlTo">Copy</button></div>
+          <div class="zl-row"><span class="k">Name</span><span class="v" id="zlName"></span></div>
+          <div class="zl-row"><span class="k">Amount</span><span class="v" id="zlAmt"></span><button type="button" class="zl-copy" data-copy="zlAmt">Copy</button></div>
+          <div class="zl-row"><span class="k">Memo</span><span class="v" id="zlMemo"></span><button type="button" class="zl-copy" data-copy="zlMemo">Copy</button></div>
+        </div>
+        <ol class="zl-steps"><li>Open your bank’s app and choose Zelle.</li><li>Scan the code, or send to <b id="zlTo2"></b>. Send the amount above with the invoice number in the memo.</li><li>Come back and tap the button below.</li></ol>
+        <button type="button" class="ps-pay" id="zlSent">I’ve sent it with Zelle</button>
+        <p class="zl-note" id="zlNote">We’ll confirm when it arrives in our account, usually within one business day, and email your receipt.</p>
+      </div>
+      <div class="ps-card" id="psCardBox">
       <div class="ps-wal"><div id="psApple" class="hidden" role="button" tabindex="0" aria-label="Pay with Apple Pay"></div><div id="psGoogle" class="hidden"></div></div>
       <div class="ps-or hidden" id="psOr">or pay with card</div>
       <div id="psCard"><div class="ps-loading">Loading secure card form&hellip;</div></div>
@@ -333,6 +438,7 @@
       <p class="ps-msg" id="psMsg" role="alert"></p>
       <p class="ps-foot">&#128274; Secured by Square. Your card number goes straight to Square, never to us.</p>
       <a class="ps-alt hidden" id="psAlt" href="#" rel="noopener">Having trouble? Pay on Square&rsquo;s page instead</a>
+      </div>
     </div>
     <div class="ps-done hidden" id="psDone" tabindex="-1"><div class="ok" aria-hidden="true">&check;</div><h3 id="psDoneH">Payment received</h3><p id="psDoneTxt">Thank you! A receipt is on its way.</p></div>
   </div>
@@ -381,10 +487,11 @@
     $('barFrom').textContent = 'from ' + (b.business_name || 'Roll-In Shawarma');
     // letterhead
     $('bizName').textContent = b.business_name || 'Roll-In Shawarma';
-    setLines($('bizAddr'), [b.legal_name && b.legal_name !== b.business_name ? b.legal_name : '', b.address || '', [b.phone, b.email].filter(Boolean).join(' · '), b.website || '']);
+    setLines($('bizAddr'), [[b.legal_name && b.legal_name !== b.business_name ? b.legal_name : '', String(b.address || '').replace(/\s*\n\s*/g, ', ')].filter(Boolean).join(' · '), [b.phone, b.email, b.website].filter(Boolean).join(' · ')]);
+    $('topNo').textContent = v.number;
     // invoice details
     var kv = $('kv'); kv.textContent = '';
-    [['Invoice #', v.number], ['Invoice date', fmt(v.issue_date)], ['Due date', v.due_date ? fmt(v.due_date) : 'On receipt'], ['Terms', v.terms_label || ''], ['PO #', v.po_number || '']].forEach(function(r){
+    [['Invoice date', fmt(v.issue_date)], ['Due date', v.due_date ? fmt(v.due_date) : 'On receipt'], ['Terms', v.terms_label || ''], ['PO #', v.po_number || '']].forEach(function(r){
       if (!r[1]) return; var tr = el('tr'); tr.appendChild(el('td', null, r[0])); tr.appendChild(el('td', null, r[1])); kv.appendChild(tr);
     });
     // parties
@@ -398,11 +505,14 @@
     var hasSvc = v.service_date || v.service_location;
     $('svcBox').classList.toggle('hidden', !hasSvc);
     if (hasSvc) setLines($('svc'), [v.service_date ? fmt(v.service_date) : '', v.service_location || '']);
-    document.querySelector('.parties').style.gridTemplateColumns = hasSvc ? '' : '1.4fr 1fr';
+
     renderDeliv(v);
     var paidSoFar = v.paid_cents || 0, bal = v.status === 'sent' ? (v.balance_cents != null ? v.balance_cents : v.total_cents - paidSoFar) : 0;
     $('dueLbl').textContent = v.status === 'paid' ? 'Paid' : v.status === 'void' ? 'Canceled' : paidSoFar > 0 ? 'Balance due' : 'Amount due';
     $('dueAmt').textContent = money(v.status === 'paid' ? v.total_cents : v.status === 'void' ? 0 : bal);
+    var dz = $('dueZelle'), zz = v.status === 'sent' && v.zelle && v.zelle.saves_cents > 0 ? v.zelle : null;
+    dz.classList.toggle('hidden', !zz);
+    if (zz) { dz.textContent = 'or '; dz.appendChild(el('b', null, money(paidSoFar > 0 ? zz.balance_cents : zz.full_cents) + ' by Zelle')); dz.appendChild(document.createTextNode(' (no card fee)')); }
     var dd = $('dueDep'), dg = $('dueGot');
     dd.classList.toggle('hidden', !(v.status === 'sent' && v.deposit_cents > 0));
     if (v.status === 'sent' && v.deposit_cents > 0) { dd.textContent = ''; dd.appendChild(document.createTextNode('or ')); dd.appendChild(el('b', null, money(v.deposit_cents))); dd.appendChild(document.createTextNode(' deposit (' + v.deposit_pct + '%) to confirm')); }
@@ -440,7 +550,10 @@
     if (v.status !== 'void' && pays.length) pays.forEach(function(y){ row(payLabel(y), '−' + money(y.cents), 'paid'); });
     if (v.status === 'paid') { if (!pays.length) row('Payment received', '−' + money(v.total_cents), 'paid'); row('Balance due', money(0), 'bal'); }
     else if (v.status === 'void') row('Balance due', money(0), 'bal');
-    else row('Balance due', money(bal), 'bal');
+    else {
+      row('Balance due', money(bal), 'bal');
+      if (v.zelle && v.zelle.saves_cents > 0) row('Pay by Zelle, no card fee', money(paidSoFar > 0 ? v.zelle.balance_cents : v.zelle.full_cents), 'zel');
+    }
     // notes & terms
     $('notesBox').classList.toggle('hidden', !v.notes);
     $('notesBox').parentNode.classList.toggle('no-notes', !v.notes);
@@ -457,7 +570,9 @@
       $('payBtn').textContent = lab;
       $('paybarBtn').textContent = lab;
       $('barPay').textContent = v.deposit_cents > 0 ? 'Pay now' : lab;
-      $('payUrl').textContent = 'Or scan the code to pay on your phone';
+      $('payUrl').textContent = 'Scan the code, or tap Pay on this page';
+      $('cardAmt').textContent = money(bal);
+      if (!(paidSoFar > 0) && v.deposit_cents > 0) { $('cardAmt').appendChild(el('small', null, 'or deposit ' + money(v.deposit_cents))); }
       // Printed copies: the code opens this invoice page, where they can pay.
       var PAGE = location.origin + location.pathname + '?i=' + encodeURIComponent(T);
       var tryQr = function(n){ if (typeof window.qrcode === 'function' || n > 20) drawQr(PAGE); else setTimeout(function(){ tryQr(n + 1); }, 150); };
@@ -469,12 +584,27 @@
     document.body.classList.toggle('has-pay', !!payable);
     var chk = [];
     if (b.check_payable) chk.push('Make checks payable to ' + b.check_payable + '.');
-    if (b.address) chk.push('Mail to:\n' + (b.legal_name || b.business_name || '') + '\n' + b.address);
-    chk.push('Please write ' + v.number + ' on your check.');
+    if (b.address) chk.push('Mail to ' + (b.legal_name || b.business_name || '') + '\n' + b.address);
+    chk.push('Write ' + v.number + ' on the check.');
     if (b.pay_instructions) chk.push(b.pay_instructions);
     $('checkText').textContent = chk.join('\n');
     $('payCheck').classList.toggle('hidden', !b.check_payable && !b.pay_instructions);
-    if (!payable && v.status === 'sent') $('payrow').style.gridTemplateColumns = '1fr';
+    var z = v.status === 'sent' ? v.zelle : null;
+    $('payZelle').classList.toggle('hidden', !z);
+    if ($('payVia')) $('payVia').textContent = z ? 'Zelle (no card fee), card, Apple Pay or Google Pay' : 'Card, Apple Pay or Google Pay · Secured by Square';
+    if (z) {
+      var za = paidSoFar > 0 ? z.balance_cents : z.full_cents, zs = paidSoFar > 0 ? z.saves_cents : z.saves_cents;
+      var zq = $('zelleQr'), drawZ = function(){ zq.classList.toggle('hidden', !qrInto(zq, z.qr)); };
+      if (typeof window.qrcode === 'function') drawZ(); else window.addEventListener('load', drawZ, { once: true });
+      var zt = $('zelleText'); zt.textContent = '';
+      var big = el('span', 'big', money(za)); zt.appendChild(big);
+      if (!(paidSoFar > 0) && z.deposit_cents > 0) big.appendChild(el('small', null, 'or deposit ' + money(z.deposit_cents)));
+      var kv2 = el('p'); kv2.appendChild(document.createTextNode('To ')); kv2.appendChild(el('b', null, z.to)); kv2.appendChild(document.createTextNode('\n' + z.name + '\nMemo ')); kv2.appendChild(el('b', null, z.memo));
+      zt.appendChild(kv2);
+      $('zelleSave').classList.toggle('hidden', !(zs > 0)); $('zelleSave').textContent = zs > 0 ? 'Saves ' + money(zs) : '';
+    }
+    var nWays = [].filter.call($('ways').children, function(w){ return !w.classList.contains('hidden'); }).length;
+    $('ways').setAttribute('data-n', String(nWays));
     // status
     var stamp = $('stamp'), banner = $('banner');
     stamp.className = 'stamp hidden'; banner.className = 'banner hidden';
@@ -486,6 +616,10 @@
       banner.className = 'banner part';
       var firstDep = pays.length && pays[0].kind === 'deposit';
       banner.textContent = (firstDep ? '✓ Deposit received. Your order is confirmed. ' : '✓ ' + money(paidSoFar) + ' received, thank you. ') + 'Balance ' + money(bal) + (v.due_date && v.due_date !== v.issue_date ? ' due ' + fmt(v.due_date) : ' due on receipt') + '.';
+    }
+    if (v.status === 'sent' && v.zelle && v.zelle.claim) {
+      banner.className = 'banner zwait';
+      banner.textContent = 'Zelle payment of ' + money(v.zelle.claim.cents) + ' noted on ' + new Date(v.zelle.claim.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '. We’ll confirm when it arrives in our account.';
     }
     if (v.status === 'sent' && !payable) { banner.className = 'banner wait'; banner.textContent = 'We’re updating this invoice. Please check back shortly, or call ' + (b.phone || 'us') + '.'; }
     // footer
@@ -506,11 +640,11 @@
     var cell = function(k, val, cls){ var d = el('div'); d.appendChild(el('small', null, k)); d.appendChild(el('p', cls || null, val)); body.appendChild(d); };
     var when = [v.deliver_date ? fmt(v.deliver_date) : '', v.deliver_window || ''].filter(Boolean).join(', ');
     if (f === 'delivery') {
+      if (when) cell('When', when, 'when');
       if (v.deliver_address) cell('Address', v.deliver_address);
       else cell('Address', v.can_edit_delivery ? 'Please add your delivery address' + (v.status === 'sent' ? ' before paying.' : '.') : 'To be confirmed', v.can_edit_delivery ? 'need' : null);
-      if (when) cell('When', when);
-      if (v.deliver_contact) cell('On-site contact', v.deliver_contact);
-    } else cell('When', when || 'Time to be confirmed');
+      if (v.deliver_contact) cell('On-site contact', 'On site: ' + v.deliver_contact);
+    } else cell('When', when || 'Time to be confirmed', 'when');
     if (v.deliver_notes) cell('Instructions', v.deliver_notes);
     var eb = $('delivEdit');
     eb.classList.toggle('hidden', !v.can_edit_delivery || !$('dform').classList.contains('hidden'));
@@ -576,14 +710,55 @@
   // What this payment is: the balance once something is paid; otherwise the deposit or the full amount, as picked.
   function payOption(){ if (!CUR || CUR.paid_cents > 0 || !(CUR.deposit_cents > 0)) return 'full'; var r = document.querySelector('input[name="psOpt"]:checked'); return r ? r.value : 'deposit'; }
   function payAmount(){ if (!CUR) return 0; if (CUR.paid_cents > 0) return CUR.balance_cents; return payOption() === 'deposit' ? CUR.deposit_cents : CUR.total_cents; }
+  // Zelle: same choice (deposit / in full / balance), without the card fee
+  var Z = null;
+  function zelleOn(){ return !!(CUR && CUR.zelle && CUR.status === 'sent'); }
+  function payMethod(){ if (!zelleOn()) return 'card'; var r = document.querySelector('input[name="psM"]:checked'); return r ? r.value : 'zelle'; }
+  function zAmount(){ var z = CUR && CUR.zelle; if (!z) return 0; if (CUR.paid_cents > 0) return z.balance_cents; return payOption() === 'deposit' ? z.deposit_cents : z.full_cents; }
+  function qrInto(box, url){
+    box.textContent = '';
+    if (!url || typeof window.qrcode !== 'function') return false;
+    try { var q = window.qrcode(0, 'M'); q.addData(url); q.make(); var img = new Image(); img.alt = 'Zelle QR code'; img.src = q.createDataURL(4, 0); box.appendChild(img); return true; } catch (e) { return false; }
+  }
+  function paintMethod(){
+    var zel = payMethod() === 'zelle';
+    $('psZelle').classList.toggle('hidden', !zel); $('psCardBox').classList.toggle('hidden', zel);
+    if (zel) {
+      var z = CUR.zelle, a = zAmount(), save = payAmount() - a;
+      $('psAmt').textContent = money(a);
+      $('zlQrBox').classList.toggle('hidden', !qrInto($('zlQr'), z.qr));
+      $('zlTo').textContent = z.to; $('zlTo2').textContent = z.to; $('zlName').textContent = z.name; $('zlAmt').textContent = money(a); $('zlMemo').textContent = z.memo;
+      $('zlSent').textContent = 'I’ve sent ' + money(a) + ' with Zelle'; $('zlSent').disabled = false;
+    } else {
+      $('psAmt').textContent = money(payAmount());
+      if (!card) setupPay(); else psBusy(false);
+    }
+    var sv = CUR.zelle ? (CUR.paid_cents > 0 ? CUR.zelle.saves_cents : payOption() === 'deposit' ? CUR.zelle.saves_deposit_cents : CUR.zelle.saves_cents) : 0;
+    $('pmSave').textContent = sv > 0 ? 'No card fee · save ' + money(sv) : 'Free bank transfer';
+  }
+  document.querySelectorAll('input[name="psM"]').forEach(function(r){ r.addEventListener('change', function(){ psMsg(''); paintMethod(); }); });
+  document.querySelectorAll('.zl-copy').forEach(function(b){ b.addEventListener('click', function(){
+    var t = $(b.getAttribute('data-copy')).textContent.replace(/^\$/, ''), done = function(){ b.textContent = 'Copied'; setTimeout(function(){ b.textContent = 'Copy'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function(){}); else done();
+  }); });
+  $('zlSent').addEventListener('click', function(){
+    var b = this; if (b.disabled) return; b.disabled = true; b.textContent = 'Saving…'; psMsg('');
+    payFn({ action: 'zelle_sent', token: T, option: payOption() }).then(function(r){
+      if (!r.ok || !r.d || !r.d.ok) { b.disabled = false; paintMethod(); psMsg((r.d && r.d.error) || 'Something went wrong. Please try again, or call us.'); return; }
+      $('psForm').classList.add('hidden'); $('psDone').classList.remove('hidden');
+      $('psDoneH').textContent = 'Thanks! We’ll watch for it';
+      $('psDoneTxt').textContent = 'We’ll confirm your Zelle payment of ' + money(r.d.cents || zAmount()) + ' for ' + CUR.number + ' when it arrives, usually within one business day, and email your receipt.';
+      $('psDone').focus(); go();
+    }, function(){ b.disabled = false; paintMethod(); psMsg('We couldn’t reach our server. Please try again.'); });
+  });
   function psBusy(on, label){ busy = on; $('psPay').disabled = on || !card; $('psPay').textContent = on ? (label || 'Processing…') : 'Pay ' + money(payAmount()); }
   var PREQ = null;
   function syncAmount(){
-    $('psAmt').textContent = money(payAmount());
+    $('psAmt').textContent = money(payMethod() === 'zelle' ? zAmount() : payAmount());
     if (!busy) psBusy(false);
     if (PREQ) try { PREQ.update({ total: { amount: (payAmount() / 100).toFixed(2), label: 'Roll-In Shawarma ' + CUR.number + (payOption() === 'deposit' ? ' deposit' : '') } }); } catch (e) {}
   }
-  document.querySelectorAll('input[name="psOpt"]').forEach(function(r){ r.addEventListener('change', function(){ psMsg(''); syncAmount(); }); });
+  document.querySelectorAll('input[name="psOpt"]').forEach(function(r){ r.addEventListener('change', function(){ psMsg(''); syncAmount(); if (zelleOn()) paintMethod(); }); });
   function closeSheet(){ $('ps').classList.add('hidden'); document.body.style.overflow = ''; if (lastFocus) try { lastFocus.focus(); } catch (e) {} }
   function showAlt(){ if (CUR && CUR.pay_url) { $('psAlt').href = CUR.pay_url; $('psAlt').classList.remove('hidden'); } }
   function charge(tokenRes){
@@ -663,7 +838,12 @@
     $('psForm').classList.remove('hidden'); $('psDone').classList.add('hidden'); psMsg('');
     $('ps').classList.remove('hidden'); document.body.style.overflow = 'hidden';
     $('psX').focus();
-    if (!card) setupPay(); else { psBusy(false); syncAmount(); }
+    $('psMethod').classList.toggle('hidden', !zelleOn());
+    if (zelleOn()) {
+      var picked = document.querySelector('input[name="psM"]:checked');
+      if (!picked) document.querySelector('input[name="psM"][value="zelle"]').checked = true;   // Zelle first: no card fee
+      paintMethod();
+    } else { $('psZelle').classList.add('hidden'); $('psCardBox').classList.remove('hidden'); if (!card) setupPay(); else { psBusy(false); syncAmount(); } }
   }
   ['payBtn', 'barPay', 'paybarBtn'].forEach(function(id){ $(id).addEventListener('click', openSheet); });
   $('psX').addEventListener('click', closeSheet);
