@@ -4872,6 +4872,15 @@ dialog.ds-side-dlg::backdrop{ background:rgba(15,15,20,.32); }
 #phStatsBtn, .ph-rp-sum, .ph-days{ display:none; }
 
 @media (max-width: 899px){
+  /* The page never pans sideways; the More sheet sits flush with the screen edges and only scrolls up and down */
+  html, body{ overflow-x:clip; }
+  html.ds-sheet-lock, html.ds-sheet-lock body{ overflow:hidden; overscroll-behavior:none; }
+  .nav-drawer{ overflow-x:hidden !important; overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain; left:0 !important; right:0 !important; width:100% !important; max-width:100% !important; box-sizing:border-box; padding-left:max(16px, env(safe-area-inset-left)) !important; padding-right:max(16px, env(safe-area-inset-right)) !important; }
+  .nav-drawer .tabs{ min-width:0; width:100%; box-sizing:border-box; }
+  .nav-drawer .tabs > *{ min-width:0; box-sizing:border-box; max-width:100%; }
+  .nav-drawer .tabs .nav-section-label{ padding-left:10px; padding-right:10px; margin-left:0; margin-right:0; }
+  .nav-drawer .who-block{ padding-left:10px; }
+  .nav-backdrop{ touch-action:none; }
   /* A. top bar carries the page name; the "Section > Page" row and Pin go away on phones */
   .nv-bar .nv-head{ display:none; }
   .nv-bar{ padding-top:2px; }
@@ -17569,12 +17578,29 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (!btn || !logo || btn.querySelector('img')) return;
     var im = document.createElement('img'); im.src = logo.src; im.alt = ''; btn.appendChild(im); btn.classList.add('has-avatar'); btn.setAttribute('aria-label', 'Menu and account');
   }
-  // Swipe the sheet down to close it.
+  // Swipe the sheet down to close it. Only from the top strip (handle + name), so scrolling the list
+  // never moves the sheet (Dec 19: on phones the sheet "kept moving" while scrolling).
   function swipe(){
     var y0 = null, dy = 0;
-    drawer.addEventListener('touchstart', function(e){ if (!mq.matches || !drawer.classList.contains('open') || drawer.scrollTop > 0) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
-    drawer.addEventListener('touchmove', function(e){ if (y0 == null) return; dy = Math.max(0, e.touches[0].clientY - y0); if (dy > 4) { drawer.classList.add('dragging'); drawer.style.transform = 'translateY(' + dy + 'px)'; } }, { passive: true });
+    drawer.addEventListener('touchstart', function(e){
+      y0 = null;
+      if (!mq.matches || !drawer.classList.contains('open')) return;
+      var top = drawer.getBoundingClientRect().top, y = e.touches[0].clientY;
+      if (y - top > 72 || (e.target.closest && e.target.closest('button, a, .nav-link'))) return;
+      y0 = y; dy = 0;
+    }, { passive: true });
+    drawer.addEventListener('touchmove', function(e){
+      if (y0 == null) return;
+      dy = Math.max(0, e.touches[0].clientY - y0);
+      if (e.cancelable) e.preventDefault();
+      if (dy > 4) { drawer.classList.add('dragging'); drawer.style.transform = 'translateY(' + dy + 'px)'; }
+    }, { passive: false });
     drawer.addEventListener('touchend', function(){ if (y0 == null) return; drawer.classList.remove('dragging'); drawer.style.transform = ''; if (dy > 90) closeSheet(); y0 = null; });
+    // While the sheet is open the page behind it stays still.
+    var lock = function(){ document.documentElement.classList.toggle('ds-sheet-lock', mq.matches && drawer.classList.contains('open')); };
+    new MutationObserver(lock).observe(drawer, { attributes: true, attributeFilter: ['class'] });
+    if (backdrop) backdrop.addEventListener('touchmove', function(e){ if (e.cancelable) e.preventDefault(); }, { passive: false });
+    lock();
   }
   // Pull down at the top of a page to reload it (useful in the home-screen app, which has no reload button).
   function pull(){
