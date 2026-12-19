@@ -4789,6 +4789,78 @@ button.tp-t:focus-visible{ box-shadow:var(--ds-ring); outline:none; }
 .ac-fix.hidden{ display:none; }
 .ac-fix input{ max-width:210px; }
 .ac-fix .btn-primary{ width:auto; flex:none; }
+
+/* ---------- Phase 4, S3: side panel ---------- */
+.ds-side-scrim{ position:fixed; inset:0; z-index:470; background:rgba(15,15,20,.32); }
+.ds-side-scrim.hidden, .ds-side.hidden{ display:none; }
+.ds-side{ position:fixed; top:0; right:0; bottom:0; z-index:480; width:min(520px, 100vw); display:flex; flex-direction:column;
+  background:var(--ds-surface, #fff); color:var(--ds-text); box-shadow:-18px 0 48px rgba(0,0,0,.18); border-left:1px solid var(--ds-border); }
+.ds-side-h{ display:flex; align-items:center; gap:12px; padding:14px 16px 12px 20px; border-bottom:1px solid var(--ds-border); padding-top:max(14px, env(safe-area-inset-top, 0px)); }
+.ds-side-h h3{ margin:0; font-size:17px; font-weight:700; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ds-side-x{ width:36px; height:36px; min-height:0; padding:0; border-radius:10px; background:transparent; color:var(--ds-text-2); font-size:24px; line-height:1; box-shadow:none; border:0; flex:none; }
+.ds-side-x:hover{ background:var(--ds-subtle); color:var(--ds-text); }
+.ds-side-b{ flex:1; overflow-y:auto; padding:16px 20px calc(24px + env(safe-area-inset-bottom, 0px)); overscroll-behavior:contain; }
+.ds-side-b > .ds-in-side{ border:0 !important; box-shadow:none !important; background:none !important; padding:0 !important; margin:0 !important; }
+.ds-side-b > .ds-in-side > h2:first-child, .ds-side-b > .ds-in-side > h3:first-child,
+.ds-side-b > .ds-in-side > .iv-price-head, #pbEditTitle{ display:none; }
+.ds-side-b > .ds-in-side .row2, .ds-side-b > .ds-in-side .iv-set-grid{ grid-template-columns:1fr !important; }
+body.ds-side-open{ overflow:hidden; }
+@media (prefers-reduced-motion: no-preference){ .ds-side:not(.hidden){ animation:dsSideIn .2s ease-out; } @keyframes dsSideIn{ from{ transform:translateX(24px); opacity:.6; } to{ transform:none; opacity:1; } } }
+/* a <dialog> shown as the side panel (People → person's file) */
+dialog.ds-side-dlg{ inset:0 0 0 auto !important; margin:0 0 0 auto !important; height:100vh !important; max-height:100vh !important; width:min(600px, 100vw) !important; border-radius:0 !important;
+  box-shadow:-18px 0 48px rgba(0,0,0,.18); }
+dialog.ds-side-dlg::backdrop{ background:rgba(15,15,20,.32); }
+@media (prefers-reduced-motion: no-preference){ dialog.ds-side-dlg[open]{ animation:dsSideIn .2s ease-out; } }
+
+/* ---------- list bar: search + chips + main button ---------- */
+.ls-bar{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:0 0 12px; }
+.ls-q{ flex:1 1 240px; min-width:0; max-width:420px; }
+.ls-chips{ display:flex; gap:4px; flex-wrap:wrap; }
+.ls-chips button{ min-height:32px; padding:4px 12px; border-radius:999px; border:1px solid var(--ds-border); background:transparent; color:var(--ds-text-2); font-size:13px; font-weight:600; box-shadow:none; }
+.ls-chips button[aria-pressed="true"]{ background:var(--ds-text); color:var(--ds-surface, #fff); border-color:var(--ds-text); }
+.ls-chips button .n{ font-weight:500; opacity:.75; margin-left:2px; }
+.ls-new{ margin-left:auto; }
+.ls-hide{ display:none !important; }
+.ls-card .ls-bar{ margin-bottom:10px; }
+.sold-toolbar{ flex-wrap:wrap; gap:10px; }
+.iv-q, .pp-q{ display:block; width:100%; max-width:420px; margin:0 0 12px; }
+
+/* People as a table */
+.pp-list:has(.pp-table){ display:block; }
+.pp-table{ width:100%; border-collapse:collapse; background:var(--ds-surface, #fff); border:1px solid var(--ds-border); border-radius:12px; overflow:hidden; font-size:14px; }
+.pp-table th{ text-align:left; font-size:12.5px; font-weight:600; color:var(--ds-text-2); padding:10px 12px; background:var(--ds-subtle); }
+.pp-table td{ padding:10px 12px; border-top:1px solid var(--ds-border); vertical-align:middle; }
+.pp-table td small{ display:block; color:var(--ds-text-3); font-size:12.5px; }
+.pp-table .n{ text-align:right; white-space:nowrap; }
+.pp-row{ cursor:pointer; }
+.pp-row:hover{ background:var(--ds-subtle); }
+.pp-row:focus-visible{ outline:2px solid var(--ds-accent, #2563eb); outline-offset:-2px; }
+.pp-table .pp-prog{ max-width:140px; margin:0 0 4px; }
+.pp-table .pp-tags{ display:flex; flex-wrap:wrap; gap:4px; }
+@media (max-width: 760px){
+  .pp-table thead{ display:none; }
+  .pp-table, .pp-table tbody, .pp-table tr, .pp-table td{ display:block; }
+  .pp-table tr{ border-top:1px solid var(--ds-border); padding:8px 4px; }
+  .pp-table td{ border:0; padding:3px 10px; }
+  .pp-table td.n{ text-align:left; }
+}
+@media (max-width: 899px){
+  .ds-side{ left:0; right:0; width:auto; border-left:0; box-shadow:none; }
+  dialog.ds-side-dlg{ width:100vw !important; max-width:100vw !important; }
+  .ds-side:not(.hidden), dialog.ds-side-dlg[open]{ animation:dsFade .15s ease-out !important; }
+  @keyframes dsFade{ from{ opacity:.4; } to{ opacity:1; } }
+}
+/* forms inside the side panel: one column, never wider than the panel */
+.ds-side-b{ overflow-x:hidden; }
+.ds-side-b .pb-form, .ds-side-b .wo-rules-grid{ grid-template-columns:1fr !important; }
+.ds-side-b .ds-in-side *{ min-width:0; }
+.ds-side-b .ds-in-side input, .ds-side-b .ds-in-side select, .ds-side-b .ds-in-side textarea{ max-width:100%; box-sizing:border-box; }
+.ds-side-b .ds-in-side [class*="span"]{ grid-column:auto !important; }
+/* Public events: the status chips scroll sideways on phones instead of widening the page */
+@media (max-width: 899px){ #panelPubevents .pb-pipe{ overflow-x:auto; scrollbar-width:none; max-width:100%; } #panelPubevents .pb-pipe::-webkit-scrollbar{ display:none; } #panelPubevents .pb-pipe > *{ flex:none; } }
+#panelPubevents .pb-chips{ min-width:0; flex-wrap:wrap; }
+#panelPubevents .pb-typ{ white-space:normal; max-width:100%; overflow-wrap:anywhere; }
+.ls-bar .ls-new{ width:auto !important; flex:none; margin-top:0; }
 </style>
 </head>
 <body>
@@ -5493,6 +5565,11 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     <div class="sold-summary hidden" id="soldSummary"></div>
     <div class="toolbar sold-toolbar">
       <input type="search" id="soldSearch" placeholder="Search the menu" aria-label="Search the menu">
+      <div class="ls-chips" id="soldChips" role="group" aria-label="Show">
+        <button type="button" data-sold-f="all" aria-pressed="true">All <span class="n"></span></button>
+        <button type="button" data-sold-f="out" aria-pressed="false">Sold out <span class="n"></span></button>
+        <button type="button" data-sold-f="on" aria-pressed="false">On menu <span class="n"></span></button>
+      </div>
       <button type="button" class="btn-ghost btn-small" id="soldSyncBtn">Check Square now</button>
     </div>
     <div id="soldMsg"></div>
@@ -8302,7 +8379,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       </div>
     </div>
 
-    <div class="card">
+    <div class="card hidden" id="promoAddCard">
       <h2>Add a promo code</h2>
       <p class="hint">Customers enter this code at checkout on the website.</p>
       <div id="addPromoMsg"></div>
@@ -8336,8 +8413,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <button class="btn-primary" id="addPromoBtn" style="width:100%; margin-top:8px;">Add promo code</button>
     </div>
 
-    <div class="section-title">All promo codes</div>
-    <div class="card">
+    <div class="section-title">Promo codes</div>
+    <div class="card ls-card">
       <div style="overflow-x:auto;">
         <table class="stack">
           <thead><tr><th>Code</th><th>Discount</th><th>Used</th><th>Expires</th><th>Status</th><th>Actions</th></tr></thead>
@@ -8716,7 +8793,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       </div>
     </div>
 
-    <dialog class="pp-dialog" id="ppPerson" aria-labelledby="ppPersonTitle"><div class="pp-dlg-body" id="ppPersonBody"></div></dialog>
+    <dialog class="pp-dialog ds-side-dlg" id="ppPerson" aria-labelledby="ppPersonTitle"><div class="pp-dlg-body" id="ppPersonBody"></div></dialog>
     <dialog class="pp-dialog" id="ppHire" aria-labelledby="ppHireTitle">
       <form class="pp-dlg-body" id="ppHireForm" method="dialog">
         <div class="pp-dlg-head"><h3 id="ppHireTitle">Hire someone</h3><button type="button" class="pp-x" data-close aria-label="Close">&times;</button></div>
@@ -9492,7 +9569,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   }
 
   // ---------------- SOLD OUT ----------------
-  var soldItems = [];
+  var soldItems = [], soldF = 'all';
   function soldLabel(it){ return it.name + (it.variant_name ? ' (' + it.variant_name + ')' : ''); }
   function renderSoldOut(){
     var list = document.getElementById('soldList');
@@ -9500,6 +9577,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var cats = [], byCat = {};
     soldItems.forEach(function(it){
       if (q && soldLabel(it).toLowerCase().indexOf(q) === -1 && String(it.category || '').toLowerCase().indexOf(q) === -1) return;
+      if (soldF === 'out' && it.is_available !== false) return;
+      if (soldF === 'on' && it.is_available === false) return;
       var c = it.category || 'Other';
       if (!byCat[c]) { byCat[c] = []; cats.push(c); }
       byCat[c].push(it);
@@ -9513,7 +9592,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
           '<button type="button" class="switch" role="switch" aria-checked="' + on + '" aria-label="' + esc(soldLabel(it)) + ' on the menu" data-sold-id="' + esc(it.id) + '"></button>' +
         '</div>';
       }).join('') + '</div></div>';
-    }).join('') || '<p class="hint">' + (q ? 'Nothing matches that search.' : 'No menu items found.') + '</p>';
+    }).join('') || '<p class="hint">' + (soldF === 'out' && !q ? 'Nothing is sold out right now.' : q || soldF !== 'all' ? 'Nothing matches.' : 'No menu items found.') + '</p>';
+    var nOut = soldItems.filter(function(it){ return it.is_available === false; }).length;
+    document.querySelectorAll('#soldChips [data-sold-f]').forEach(function(b){ var f = b.getAttribute('data-sold-f'); b.setAttribute('aria-pressed', f === soldF ? 'true' : 'false');
+      b.querySelector('.n').textContent = f === 'all' ? soldItems.length : f === 'out' ? nOut : soldItems.length - nOut; });
     var out = soldItems.filter(function(it){ return it.is_available === false; });
     homeState.soldOut = out.length;
     var sum = document.getElementById('soldSummary');
@@ -9530,6 +9612,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     });
   }
   document.getElementById('soldSearch').addEventListener('input', renderSoldOut);
+  document.getElementById('soldChips').addEventListener('click', function(e){ var b = e.target.closest('[data-sold-f]'); if (b) { soldF = b.getAttribute('data-sold-f'); renderSoldOut(); } });
   // Runs the Square sold-out sync right now and says what it found.
   document.getElementById('soldSyncBtn').addEventListener('click', function(){
     var btn = this;
@@ -15420,7 +15503,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         return;
       }
       if (!res.data.length) {
-        tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No promo codes yet \u2014 add one above.</td></tr>';
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No promo codes yet. Tap + New promo code.</td></tr>';
         return;
       }
       tbody.innerHTML = res.data.map(function(p){
@@ -15429,7 +15512,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         var expires = p.expires_at ? new Date(p.expires_at).toLocaleDateString() : 'Never';
         var isExpired = p.expires_at && new Date(p.expires_at) < new Date();
         var statusLabel = isExpired ? 'Expired' : (p.is_active ? 'Active' : 'Inactive');
-        return '<tr>' +
+        return '<tr data-state="' + (isExpired ? 'expired' : p.is_active ? 'active' : 'inactive') + '">' +
           '<td>' + esc(p.code) + '</td>' +
           '<td>' + discount + '</td>' +
           '<td>' + used + '</td>' +
@@ -15493,6 +15576,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       document.getElementById('promoUsageLimit').value = '';
       document.getElementById('promoMinOrder').value = '';
       document.getElementById('promoExpiresAt').value = '';
+      document.getElementById('promoAddCard').classList.add('hidden');   // side panel closes
+      if (window.ds) ds.toast('Promo code ' + code + ' added', 'ok');
       loadPromotions();
     });
   });
@@ -17488,8 +17573,11 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   }
   function render(q){
     q = (q || '').toLowerCase().trim(); var words = q.split(/\s+/).filter(Boolean);
-    results = items().filter(function(it){ var hay = (it.label + ' ' + it.sub + ' ' + it.kind).toLowerCase(); return words.every(function(w){ return hay.indexOf(w) >= 0; }); });
+    results = items().filter(function(it){ var hay = (it.label + ' ' + it.sub + ' ' + it.kind + ' ' + (it.keys || '')).toLowerCase(); return words.every(function(w){ return hay.indexOf(w) >= 0; }); });
     if (q) results.sort(function(a, b){ var A = a.label.toLowerCase().indexOf(q) === 0 ? 0 : 1, B = b.label.toLowerCase().indexOf(q) === 0 ? 0 : 1; return A - B; });
+    // Phase 4 (S8): actions worked out from what you typed ("86 falafel", "approve Eli", "sales last Friday"), 42-cmd-actions.js
+    var dyn = (window.cmdProviders || []).reduce(function(a, p){ try { return a.concat(p(q) || []); } catch (e) { return a; } }, []);
+    results = dyn.concat(results);
     sel = Math.min(sel, Math.max(0, results.length - 1));
     var list = cmd.querySelector('.p-cmd-list'), html = '', last = '';
     results.forEach(function(it, i){ if (it.kind !== last) { html += '<h4>' + esc(it.kind) + '</h4>'; last = it.kind; } html += '<button type="button" class="p-item' + (i === sel ? ' sel' : '') + '" data-i="' + i + '">' + it.icon + '<span>' + esc(it.label) + '</span><small>' + esc(it.sub) + '</small></button>'; });
@@ -17500,7 +17588,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     closePop();
     if (!cmd) {
       cmd = document.createElement('div'); cmd.className = 'p-cmd-wrap hidden'; cmd.id = 'pCmd';
-      cmd.innerHTML = '<div class="p-cmd" role="dialog" aria-modal="true" aria-label="Search"><div class="p-cmd-in">' + IC.search + '<input type="text" id="pCmdInput" placeholder="Search pages and actions" autocomplete="off" spellcheck="false" aria-label="Search pages and actions"><kbd>Esc</kbd></div><div class="p-cmd-list" role="listbox"></div><div class="p-cmd-foot"><span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>↵</kbd>open</span><span><kbd>esc</kbd>close</span></div></div>';
+      cmd.innerHTML = '<div class="p-cmd" role="dialog" aria-modal="true" aria-label="Search"><div class="p-cmd-in">' + IC.search + '<input type="text" id="pCmdInput" placeholder="Search, or type: 86 falafel · approve Eli · sales last Friday" autocomplete="off" spellcheck="false" aria-label="Search pages and actions"><kbd>Esc</kbd></div><div class="p-cmd-list" role="listbox"></div><div class="p-cmd-foot"><span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>↵</kbd>open</span><span><kbd>esc</kbd>close</span></div></div>';
       document.body.appendChild(cmd);
       var inp = cmd.querySelector('input');
       inp.addEventListener('input', function(){ sel = 0; render(inp.value); });
@@ -17514,7 +17602,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       cmd.addEventListener('mousemove', function(e){ var b = e.target.closest('[data-i]'); if (b && +b.getAttribute('data-i') !== sel) { sel = +b.getAttribute('data-i'); cmd.querySelectorAll('.p-item').forEach(function(x){ x.classList.toggle('sel', x === b); }); } });
     }
     sel = 0; cmd.classList.remove('hidden'); var inp = $('pCmdInput'); inp.value = ''; render(''); setTimeout(function(){ inp.focus(); }, 0);
+    (window.cmdOnOpen || []).forEach(function(f){ try { f(); } catch (e) {} });
   }
+  window.cmdRerender = function(){ var inp = $('pCmdInput'); if (cmd && !cmd.classList.contains('hidden') && inp) render(inp.value); };
   function closeCmd(){ if (cmd) cmd.classList.add('hidden'); }
   window.pOpenSearch = openCmd;
   document.addEventListener('keydown', function(e){
@@ -21009,7 +21099,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (S.filter === 'past') return !p.active || p.status === 'leaving' || p.status === 'terminated';
       return p.active && p.status !== 'terminated';
     });
-    $('ppList').innerHTML = list.length ? list.map(function(p){
+    var rowsHtml = list.map(function(p){
       var ob = p.onboarding || { total: 0, done: 0, overdue: 0 }, pct = ob.total ? Math.round(100 * ob.done / ob.total) : 100;
       var tags = [];
       if (p.minor_band) tags.push('<span class="pr-pill warn">' + esc(BAND[p.minor_band] || 'Under 18') + '</span>');
@@ -21017,11 +21107,16 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (p.status === 'leaving') tags.push('<span class="pr-pill bad">Last day ' + esc(d8(p.last_day)) + '</span>');
       if (p.below_next_floor) tags.push('<span class="pr-pill bad">Below Jan minimum</span>');
       tags.push(p.square_linked ? '<span class="pr-pill ok">Square ✓</span>' : '<span class="pr-pill">Square not linked</span>');
-      return '<button type="button" class="pp-card" data-person="' + p.id + '"><div class="pp-card-top"><b>' + esc(p.name) + '</b><span>' + esc(p.position || p.role) + (p.rate != null && Number(p.rate) ? ' · ' + money(p.rate) + '/hr' : '') + '</span></div>' +
-        '<div class="pp-prog" aria-label="Onboarding ' + ob.done + ' of ' + ob.total + '"><i style="width:' + pct + '%"' + (ob.overdue ? ' class="late"' : '') + '></i></div>' +
-        '<small>' + (ob.done >= ob.total ? 'Onboarding done' : !ob.tracked ? 'Checklist ' + ob.done + ' of ' + ob.total + ' (optional: hired before it started)' : 'Onboarding ' + ob.done + ' of ' + ob.total + (ob.overdue ? ', ' + ob.overdue + ' overdue' : '')) + (p.hire_date ? ' · started ' + esc(dY(p.hire_date)) : '') + '</small>' +
-        '<div class="pp-tags">' + tags.join('') + '</div></button>';
-    }).join('') : '<p class="hint">Nobody here.</p>';
+      // Phase 4 (S3): one row per person; the file opens in the side panel
+      return '<tr class="pp-row" data-person="' + p.id + '" tabindex="0" role="button" aria-label="Open ' + esc(p.name) + '’s file">' +
+        '<td><b>' + esc(p.name) + '</b><small>' + esc(p.position || p.role) + '</small></td>' +
+        '<td class="n">' + (p.rate != null && Number(p.rate) ? money(p.rate) + '/hr' : '—') + '</td>' +
+        '<td><div class="pp-prog" aria-label="Onboarding ' + ob.done + ' of ' + ob.total + '"><i style="width:' + pct + '%"' + (ob.overdue ? ' class="late"' : '') + '></i></div>' +
+        '<small>' + (ob.done >= ob.total ? 'Done' : !ob.tracked ? ob.done + ' of ' + ob.total + ' (optional)' : ob.done + ' of ' + ob.total + (ob.overdue ? ', ' + ob.overdue + ' overdue' : '')) + '</small></td>' +
+        '<td>' + (p.hire_date ? esc(dY(p.hire_date)) : '—') + '</td>' +
+        '<td><div class="pp-tags">' + tags.join('') + '</div></td></tr>';
+    }).join('');
+    $('ppList').innerHTML = list.length ? '<table class="pp-table"><thead><tr><th>Name</th><th class="n">Pay</th><th>Onboarding</th><th>Started</th><th>Notes</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' : '<p class="hint">Nobody here.</p>';
   }
   function field(label, key, val, type, extra){
     return '<div><label>' + esc(label) + '</label><input type="' + (type || 'text') + '" data-pf="' + key + '" value="' + esc(val == null ? '' : val) + '"' + (extra || '') + '></div>';
@@ -21431,6 +21526,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       document.querySelectorAll('[data-pp-filter]').forEach(function(b){ b.addEventListener('click', function(){
         document.querySelectorAll('[data-pp-filter]').forEach(function(x){ x.classList.toggle('on', x === b); }); S.filter = b.getAttribute('data-pp-filter'); ppList(); }); });
       $('ppList').addEventListener('click', function(e){ var c = e.target.closest('[data-person]'); if (c) ppOpenPerson(c.getAttribute('data-person')); });
+      $('ppList').addEventListener('keydown', function(e){ if (e.key !== 'Enter' && e.key !== ' ') return; var c = e.target.closest('[data-person]'); if (c) { e.preventDefault(); ppOpenPerson(c.getAttribute('data-person')); } });
       $('ppAlerts').addEventListener('click', function(e){
         var f = e.target.closest('[data-floor]'); if (!f) return;
         if (!confirm('Give everyone below the new minimum wage a raise to it, starting ' + dY(f.getAttribute('data-floor')) + '?')) return;
@@ -26322,6 +26418,11 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     else if (++tries > 600) clearInterval(tt);
   }, 500);
   window.rpRefresh = function(){ if (started) load(); };
+  // Ctrl K ("sales last Friday"): open Reports on given dates and tab
+  window.rpOpen = function(o){
+    S.range = 'custom'; S.from = o.from; S.to = o.to; if (o.tab && TABS[o.tab]) S.tab = o.tab; if (o.cmp) S.cmp = o.cmp; save();
+    if (started) { syncInputs(); load(); }
+  };
 })();
 </script>
 <script id="shell-js">/* Portal shell, phase 3 (Dec 18 2026).
@@ -26430,8 +26531,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
    A "Right now" strip at the top of Today: sales so far vs the same time last week,
    labor % and sales per labor hour right now, ticket time and on-time %, orders running late.
    It also feeds "Needs you": late orders, stock below par (one tap adds it to Supplies),
-   overdue invoices. Data: today_pulse() (today-pulse.sql); refreshes every minute
-   while Today is open. Without the SQL the strip simply doesn't show. */
+   overdue invoices. Data: today_pulse() (today-pulse.sql); refreshes every 2 minutes
+   while Today is open and the tab is visible. Without the SQL the strip simply doesn't show. */
 (function(){
   function $(id){ return document.getElementById(id); }
   var panel = $('panelHome'); if (!panel || typeof sb === 'undefined') return;
@@ -26482,7 +26583,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (window.homePulseAlerts) window.homePulseAlerts(out);
   }
   function load(){
-    if (busy || off || !mgr || panel.classList.contains('hidden')) return;
+    if (busy || off || !mgr || panel.classList.contains('hidden') || document.hidden) return;   // not while the tab is in the background
     busy = true;
     sb.rpc('today_pulse', {}).then(function(res){
       busy = false;
@@ -26500,7 +26601,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (window.ds) ds.toast(n ? n + ' item' + (n === 1 ? '' : 's') + ' added to the Supplies list' : 'Everything below par is already on the Supplies list', 'ok');
     }, function(){ b.disabled = false; b.textContent = 'Add to Supplies'; });
   });
-  function tick(){ if (timer) clearInterval(timer); timer = setInterval(load, 60000); }
+  // every 2 minutes (the server also shares one copy for 90 s across all managers: disk-io-fix-2.sql)
+  function tick(){ if (timer) clearInterval(timer); timer = setInterval(load, 120000); }
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) load(); });
   new MutationObserver(function(){ if (!panel.classList.contains('hidden')) load(); }).observe(panel, { attributes: true, attributeFilter: ['class'] });
   var tries = 0, tt = setInterval(function(){
     var e = window.currentEmployee || (typeof currentEmployee !== 'undefined' ? currentEmployee : null);
@@ -26508,6 +26611,286 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     else if (++tries > 600) clearInterval(tt);
   }, 500);
   window.tpRefresh = load;
+})();
+</script>
+<script id="listpanel-js">/* Phase 4 (Dec 18 2026), S3: lists with a side panel.
+   dsSide.bind(el, { title, titleEl, onClose }): when a page shows an editor or settings card
+   (removes .hidden from el), it opens in a panel on the right instead of pushing the list down.
+   Closing (×, Esc, click outside, or the page's own Cancel/Close that re-hides el) puts it back.
+   The page's own code is unchanged: it still just shows and hides the element.
+   Also: promo codes, people and invoices get search + filters over their lists. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  // ---------- side panel ----------
+  var host, scrim, body, titleH, cur = null, lastFocus = null;
+  function build(){
+    if (host) return;
+    scrim = document.createElement('div'); scrim.className = 'ds-side-scrim hidden'; scrim.id = 'dsSideScrim';
+    host = document.createElement('aside'); host.className = 'ds-side hidden'; host.id = 'dsSide';
+    host.setAttribute('role', 'dialog'); host.setAttribute('aria-modal', 'true'); host.setAttribute('aria-labelledby', 'dsSideT');
+    host.innerHTML = '<header class="ds-side-h"><h3 id="dsSideT"></h3><button type="button" class="ds-side-x" id="dsSideX" aria-label="Close">&times;</button></header><div class="ds-side-b" id="dsSideB"></div>';
+    document.body.appendChild(scrim); document.body.appendChild(host);
+    body = $('dsSideB'); titleH = $('dsSideT');
+    $('dsSideX').addEventListener('click', close); scrim.addEventListener('click', close);
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && cur && !document.querySelector('dialog[open]')) { e.preventDefault(); close(); } });
+  }
+  function close(){ if (!cur) return; var c = cur; c.el.classList.add('hidden'); if (c.o.onClose) try { c.o.onClose(); } catch (e) {} }
+  function bind(el, o){
+    if (!el || el.__dsSide) return; el.__dsSide = true; o = o || {};
+    var home = { p: el.parentNode, n: null }, panel = el.closest('.tab-panel');
+    function show(){
+      build();
+      if (cur && cur.el !== el) cur.el.classList.add('hidden');
+      home.n = el.nextSibling;
+      cur = { el: el, o: o, panel: panel };
+      var t = o.titleEl ? (o.titleEl() || {}).textContent : o.title;
+      titleH.textContent = (t || '').trim() || 'Edit';
+      el.classList.add('ds-in-side'); body.appendChild(el);
+      host.classList.remove('hidden'); scrim.classList.remove('hidden'); document.body.classList.add('ds-side-open');
+      lastFocus = document.activeElement;
+      setTimeout(function(){ var f = el.querySelector('input:not([type=hidden]):not([disabled]), select, textarea, button'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }, 60);
+    }
+    function hide(){
+      if (!cur || cur.el !== el) return;
+      el.classList.remove('ds-in-side');
+      if (home.n && home.n.parentNode === home.p) home.p.insertBefore(el, home.n); else home.p.appendChild(el);
+      cur = null; host.classList.add('hidden'); scrim.classList.add('hidden'); document.body.classList.remove('ds-side-open');
+      if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
+    }
+    new MutationObserver(function(){
+      var vis = !el.classList.contains('hidden');
+      if (vis && (!cur || cur.el !== el)) show(); else if (!vis && cur && cur.el === el) hide();
+      if (vis && cur && cur.el === el && o.titleEl) { var t = (o.titleEl() || {}).textContent; if (t) titleH.textContent = t.trim(); }
+    }).observe(el, { attributes: true, attributeFilter: ['class'] });
+    if (o.titleEl) { var te = o.titleEl(); if (te) new MutationObserver(function(){ if (cur && cur.el === el) titleH.textContent = (te.textContent || '').trim(); }).observe(te, { childList: true, characterData: true, subtree: true }); }
+    if (!el.classList.contains('hidden')) show();
+  }
+  // leaving the page closes its panel
+  function watchPages(){
+    var tabs = $('tabs'); if (!tabs) return;
+    new MutationObserver(function(){ if (cur && cur.panel && cur.panel.classList.contains('hidden')) close(); }).observe(tabs, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
+  window.dsSide = { bind: bind, close: close, isOpen: function(){ return !!cur; } };
+
+  // ---------- list filters ----------
+  // chips: [{ key, label }]; rows(): the row elements; state(row) -> key; text(row) -> string
+  function listFilter(o){
+    var S = { q: '', k: o.chips[0].key };
+    var bar = document.createElement('div'); bar.className = 'ls-bar';
+    bar.innerHTML = '<input type="search" class="ls-q" placeholder="' + esc(o.placeholder || 'Search') + '" aria-label="' + esc(o.placeholder || 'Search') + '">' +
+      '<div class="ls-chips" role="group" aria-label="Show">' + o.chips.map(function(c){ return '<button type="button" data-ls="' + esc(c.key) + '" aria-pressed="' + (c.key === S.k) + '">' + esc(c.label) + ' <span class="n"></span></button>'; }).join('') + '</div>' +
+      (o.button ? '<button type="button" class="btn-primary btn-small ls-new" id="' + esc(o.button.id) + '">' + esc(o.button.label) + '</button>' : '');
+    o.mount(bar);
+    var empty = document.createElement('p'); empty.className = 'hint ls-empty hidden'; empty.textContent = o.empty || 'Nothing matches.';
+    o.after(empty);
+    function apply(){
+      var rows = o.rows(), counts = {}, shown = 0;
+      o.chips.forEach(function(c){ counts[c.key] = 0; });
+      rows.forEach(function(r){
+        var st = o.state(r), txt = o.text(r).toLowerCase(), okQ = !S.q || txt.indexOf(S.q) >= 0;
+        o.chips.forEach(function(c){ if (okQ && (c.key === 'all' || c.key === st)) counts[c.key]++; });
+        var vis = okQ && (S.k === 'all' || S.k === st);
+        r.classList.toggle('ls-hide', !vis); if (vis) shown++;
+      });
+      bar.querySelectorAll('[data-ls]').forEach(function(b){ var k = b.getAttribute('data-ls'); b.querySelector('.n').textContent = counts[k] != null ? counts[k] : ''; b.setAttribute('aria-pressed', k === S.k ? 'true' : 'false'); });
+      empty.classList.toggle('hidden', !(rows.length && !shown));
+    }
+    bar.querySelector('.ls-q').addEventListener('input', function(){ S.q = this.value.trim().toLowerCase(); apply(); });
+    bar.addEventListener('click', function(e){ var b = e.target.closest('[data-ls]'); if (b) { S.k = b.getAttribute('data-ls'); apply(); } });
+    var q = false;
+    new MutationObserver(function(){ if (q) return; q = true; requestAnimationFrame(function(){ q = false; apply(); }); }).observe(o.watch, { childList: true, subtree: true });
+    apply();
+    return { apply: apply, bar: bar };
+  }
+  window.dsListFilter = listFilter;
+
+  // ---------- pages ----------
+  function boot(){
+    watchPages();
+    // Promo codes: list first, search + status, "+ New promo code" opens the form on the side
+    var pb = $('promoCodesBody'), add = $('promoAddCard');
+    if (pb && add) {
+      var card = pb.closest('.card');
+      listFilter({ placeholder: 'Search codes', watch: pb, rows: function(){ return Array.prototype.filter.call(pb.querySelectorAll('tr'), function(r){ return !r.classList.contains('empty-row'); }); },
+        state: function(r){ return r.getAttribute('data-state') || 'active'; }, text: function(r){ return r.textContent; },
+        chips: [{ key: 'all', label: 'All' }, { key: 'active', label: 'Active' }, { key: 'inactive', label: 'Off' }, { key: 'expired', label: 'Expired' }],
+        button: { id: 'promoNewBtn', label: '+ New promo code' }, empty: 'No codes match.',
+        mount: function(bar){ card.insertBefore(bar, card.firstChild); }, after: function(el){ card.appendChild(el); } });
+      $('promoNewBtn').addEventListener('click', function(){ add.classList.remove('hidden'); });
+      bind(add, { title: 'New promo code' });
+    }
+    // Public events: add/edit on the side
+    if ($('pbEdit')) bind($('pbEdit'), { titleEl: function(){ return $('pbEditTitle'); } });
+    // Invoices: settings and price list on the side; search the list
+    if ($('ivSet')) bind($('ivSet'), { title: 'Invoice settings' });
+    if ($('ivPrice')) bind($('ivPrice'), { title: 'Price list' });
+    var ivl = $('ivList');
+    if (ivl) {
+      var ivBar = document.createElement('input'); ivBar.type = 'search'; ivBar.className = 'ls-q iv-q'; ivBar.id = 'ivListSearch'; ivBar.placeholder = 'Search invoices: customer, company, INV number'; ivBar.setAttribute('aria-label', 'Search invoices');
+      ivl.parentNode.insertBefore(ivBar, ivl);
+      var ivApply = function(){ var q = ivBar.value.trim().toLowerCase(); ivl.querySelectorAll('.iv-row').forEach(function(r){ r.classList.toggle('ls-hide', !!q && r.textContent.toLowerCase().indexOf(q) < 0); }); };
+      ivBar.addEventListener('input', ivApply);
+      new MutationObserver(ivApply).observe(ivl, { childList: true });
+    }
+    // People: search over the table (the Team / Onboarding / Under 18 / Leaving chips stay)
+    var ppl = $('ppList');
+    if (ppl) {
+      var ps = document.createElement('input'); ps.type = 'search'; ps.className = 'ls-q pp-q'; ps.id = 'ppSearch'; ps.placeholder = 'Search people'; ps.setAttribute('aria-label', 'Search people');
+      ppl.parentNode.insertBefore(ps, ppl);
+      var ppApply = function(){ var q = ps.value.trim().toLowerCase(); ppl.querySelectorAll('[data-person]').forEach(function(r){ r.classList.toggle('ls-hide', !!q && r.textContent.toLowerCase().indexOf(q) < 0); }); };
+      ps.addEventListener('input', ppApply);
+      new MutationObserver(ppApply).observe(ppl, { childList: true, subtree: true });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<script id="cmdact-js">/* Phase 4 (Dec 18 2026), S8: Ctrl K does things, not just opens pages.
+   Type in the search box (Ctrl K, ⌘K or /):
+     86 falafel · sold out falafel        -> mark it sold out (website, QR page, kiosk)
+     back falafel · restock falafel        -> put it back on the menu
+     approve · approve eli                 -> approve someone's finished shifts (auto clock-outs are left to check)
+     sales last friday · labor this week · food last month · kitchen yesterday · sales dec 12
+                                           -> open Reports on those dates and that report
+     new promo code · new invoice · add menu item · add event · hire · new member offer
+   Each action only shows to people who can use that page; the server checks permissions again. */
+(function(){
+  if (typeof sb === 'undefined') return;
+  function usable(tab){ var l = document.querySelector('#tabs .nav-link[data-tab="' + tab + '"]'); return l && !l.classList.contains('hidden'); }
+  function go(tab){ var l = document.querySelector('#tabs .nav-link[data-tab="' + tab + '"]'); if (l) l.click(); }
+  function toast(m, t){ if (window.ds) ds.toast(m, t || 'ok'); }
+  function icon(id){ return '<svg class="icon" aria-hidden="true"><use href="#' + id + '"/></svg>'; }
+  function norm(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  var C = { menu: null, menuAt: 0, pend: null, emps: null, pendAt: 0 };
+
+  // ---------- data (refreshed when the search opens) ----------
+  function refresh(){
+    var now = Date.now();
+    if (usable('soldout') && now - C.menuAt > 30000) { C.menuAt = now;
+      sb.from('menu_items').select('id, name, variant_name, category, is_available, archived').then(function(r){ if (!r.error) { C.menu = (r.data || []).filter(function(x){ return x.archived !== true; }); if (window.cmdRerender) cmdRerender(); } }); }
+    if (usable('approve') && now - C.pendAt > 30000) { C.pendAt = now;
+      Promise.all([sb.from('time_entries').select('id, employee_id, clock_in, clock_out, status, auto_out').eq('status', 'pending'), sb.from('employees').select('id, name')]).then(function(rs){
+        if (rs[0].error || rs[1].error) return; C.pend = rs[0].data || []; C.emps = {}; (rs[1].data || []).forEach(function(e){ C.emps[e.id] = e.name; }); if (window.cmdRerender) cmdRerender(); }); }
+  }
+  (window.cmdOnOpen = window.cmdOnOpen || []).push(refresh);
+
+  // ---------- 86 / back on the menu ----------
+  function label(it){ return it.name + (it.variant_name ? ' (' + it.variant_name + ')' : ''); }
+  function setAvail(it, on){
+    return sb.rpc('toggle_menu_item_availability', { p_item_id: it.id, p_is_available: on }).then(function(r){
+      if (r.error) { toast(r.error.message, 'error'); return; }
+      it.is_available = on;
+      toast(on ? label(it) + ' is back on the menu' : label(it) + ' is sold out: it’s off the website, QR page and kiosk');
+      if (usable('soldout')) { var p = document.getElementById('panelSoldout'); if (p && !p.classList.contains('hidden')) go('soldout'); }
+    });
+  }
+  function menuActions(q){
+    var m = /^(?:86|eighty ?six|sold ?out|out of|mark sold out)\s+(.+)$/.exec(q), b = /^(?:back|restock|in stock|un ?86|back on|unsold)\s+(.+)$/.exec(q);
+    if (!(m || b) || !usable('soldout')) return [];
+    var want = norm((m || b)[1]); if (!want) return [];
+    if (!C.menu) return [{ kind: 'Do it', label: 'Loading the menu…', sub: '', icon: icon('ic-ban'), run: function(){} }];
+    var words = want.split(' '), out = [];
+    C.menu.filter(function(it){ var h = norm(label(it) + ' ' + (it.category || '')); return words.every(function(w){ return h.indexOf(w) >= 0; }); }).slice(0, 6).forEach(function(it){
+      var isOut = it.is_available === false;
+      if (m) out.push(isOut ? { kind: 'Do it', label: label(it) + ' is already sold out', sub: 'Open Sold out', icon: icon('ic-ban'), run: function(){ go('soldout'); } }
+                            : { kind: 'Do it', label: 'Mark ' + label(it) + ' sold out', sub: it.category || '', icon: icon('ic-ban'), run: function(){ setAvail(it, false); } });
+      else out.push(!isOut ? { kind: 'Do it', label: label(it) + ' is already on the menu', sub: 'Open Sold out', icon: icon('ic-check'), run: function(){ go('soldout'); } }
+                           : { kind: 'Do it', label: 'Put ' + label(it) + ' back on the menu', sub: it.category || '', icon: icon('ic-check'), run: function(){ setAvail(it, true); } });
+    });
+    if (!out.length) out.push({ kind: 'Do it', label: 'No menu item matches “' + (m || b)[1] + '”', sub: 'Open Sold out', icon: icon('ic-ban'), run: function(){ go('soldout'); } });
+    return out;
+  }
+
+  // ---------- approve shifts ----------
+  function hrs(list){ return list.reduce(function(a, e){ return a + Math.max(0, (Date.parse(e.clock_out) - Date.parse(e.clock_in)) / 3600e3); }, 0); }
+  function approveActions(q){
+    var m = /^approve(?:\s+(.+?))?(?:'?s)?(?:\s+(?:hours|shifts|time))?$/.exec(q);
+    if (!m || !usable('approve')) return [];
+    if (!C.pend) return [{ kind: 'Do it', label: 'Loading shifts…', sub: '', icon: icon('ic-check'), run: function(){} }];
+    var who = norm(m[1] || ''), by = {};
+    C.pend.forEach(function(e){ if (!e.clock_out) return; var n = C.emps[e.employee_id] || 'Someone'; if (who && norm(n).indexOf(who) < 0) return; (by[e.employee_id] = by[e.employee_id] || { name: n, ok: [], auto: [] })[e.auto_out ? 'auto' : 'ok'].push(e); });
+    var out = [];
+    Object.keys(by).forEach(function(k){
+      var g = by[k]; if (!g.ok.length && !g.auto.length) return;
+      if (!g.ok.length) { out.push({ kind: 'Do it', label: g.name + ': ' + g.auto.length + ' auto clock-out' + (g.auto.length === 1 ? '' : 's') + ' to check', sub: 'Open Approvals', icon: icon('ic-clock'), run: function(){ go('approve'); } }); return; }
+      out.push({ kind: 'Do it', label: 'Approve ' + g.name + '’s ' + g.ok.length + ' shift' + (g.ok.length === 1 ? '' : 's') + ' · ' + hrs(g.ok).toFixed(1) + ' h',
+        sub: g.auto.length ? g.auto.length + ' auto clock-out left to check' : 'Approvals', icon: icon('ic-check'), run: function(){
+          Promise.all(g.ok.map(function(e){ return sb.rpc('set_entry_status', { entry_id: e.id, new_status: 'approved' }); })).then(function(rs){
+            var bad = rs.filter(function(r){ return r.error; });
+            if (bad.length) toast(bad[0].error.message, 'error'); else toast('Approved ' + g.ok.length + ' shift' + (g.ok.length === 1 ? '' : 's') + ' for ' + g.name + (g.auto.length ? '. ' + g.auto.length + ' auto clock-out still to check.' : ''));
+            C.pendAt = 0; var p = document.getElementById('panelApprove'); if (p && !p.classList.contains('hidden')) go('approve');
+          });
+        } });
+    });
+    if (!out.length) out.push({ kind: 'Do it', label: who ? 'No shifts waiting for “' + m[1] + '”' : 'No shifts waiting for approval', sub: 'Open Approvals', icon: icon('ic-check'), run: function(){ go('approve'); } });
+    return out;
+  }
+
+  // ---------- reports on a day / range ----------
+  var DOW = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  var MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  function sod(d){ var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  function add(d, n){ var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function iso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function nice(d){ return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+  function when(s){
+    var t0 = sod(new Date()); s = norm(s).replace(/^(for|on|of) /, '');
+    if (!s || s === 'today') return { f: t0, t: t0, l: 'today' };
+    if (s === 'yesterday') return { f: add(t0, -1), t: add(t0, -1), l: 'yesterday (' + nice(add(t0, -1)) + ')' };
+    var mon = add(t0, -((t0.getDay() + 6) % 7));
+    if (s === 'this week') return { f: mon, t: t0, l: 'this week' };
+    if (s === 'last week') return { f: add(mon, -7), t: add(mon, -1), l: 'last week (' + nice(add(mon, -7)) + ' – ' + nice(add(mon, -1)) + ')' };
+    if (s === 'this month') return { f: new Date(t0.getFullYear(), t0.getMonth(), 1), t: t0, l: 'this month' };
+    if (s === 'last month') { var lf = new Date(t0.getFullYear(), t0.getMonth() - 1, 1); return { f: lf, t: new Date(t0.getFullYear(), t0.getMonth(), 0), l: lf.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) }; }
+    var ld = /^last (\d{1,3}) days?$/.exec(s); if (ld) return { f: add(t0, -(+ld[1] - 1)), t: t0, l: 'the last ' + ld[1] + ' days' };
+    var wd = /^(?:last |this )?(sun|mon|tue|tues|wed|thu|thur|thurs|fri|sat)[a-z]*$/.exec(s);
+    if (wd) { var k = DOW.findIndex(function(d){ return d.indexOf(wd[1].slice(0, 3)) === 0; }), back = (t0.getDay() - k + 7) % 7; if (/^last /.test(s) && back === 0) back = 7; var d1 = add(t0, -back); return { f: d1, t: d1, l: nice(d1) }; }
+    var md = /^([a-z]{3})[a-z]* (\d{1,2})(?: (\d{4}))?$/.exec(s), sl = /^(\d{1,2}) (\d{1,2})(?: (\d{2,4}))?$/.exec(s);
+    var mo = md ? MON.indexOf(md[1]) : sl ? +sl[1] - 1 : -1, dd = md ? +md[2] : sl ? +sl[2] : 0, yy = md ? md[3] : sl ? sl[3] : null;
+    if (mo >= 0 && dd >= 1 && dd <= 31) {
+      var y = yy ? (yy.length === 2 ? 2000 + +yy : +yy) : t0.getFullYear(), d2 = new Date(y, mo, dd);
+      if (!yy && d2 > t0) d2 = new Date(y - 1, mo, dd);
+      if (d2.getMonth() === mo) return { f: d2, t: d2, l: nice(d2) + (d2.getFullYear() !== t0.getFullYear() ? ', ' + d2.getFullYear() : '') };
+    }
+    return null;
+  }
+  var REP = [[/^(sales|revenue|report|reports|flash|overview)$/, 'overview', 'Sales'], [/^(labor|labour|hours|payroll)$/, 'labor', 'Labor'], [/^(food|prime|food cost|prime cost)$/, 'food', 'Food & prime cost'],
+    [/^(kitchen|tickets|ticket times|speed)$/, 'kitchen', 'Kitchen speed'], [/^(guests|customers|loyalty|members)$/, 'customers', 'Guests & loyalty'], [/^(refunds|discounts|voids|cancels)$/, 'losses', 'Discounts & refunds'],
+    [/^(items|product mix|pmix|menu sales)$/, 'pmix', 'Product mix'], [/^(channels)$/, 'channels', 'Channels'], [/^(marketing|promos)$/, 'marketing', 'Marketing'], [/^(trucks)$/, 'trucks', 'Trucks'], [/^(tax|taxes)$/, 'balances', 'Taxes & balances']];
+  function reportActions(q){
+    if (!usable('reports')) return [];
+    var m = /^(sales|revenue|reports?|flash|overview|labou?r|hours|payroll|food cost|prime cost|food|prime|kitchen|tickets|ticket times|speed|guests|customers|loyalty|members|refunds|discounts|voids|cancels|items|product mix|pmix|menu sales|channels|marketing|promos|trucks|tax|taxes)(?:\s+(.*))?$/.exec(q);
+    if (!m || (!m[2] && !/^(sales|labor|labour)$/.test(m[1]))) return [];
+    var w = when(m[2] || 'today'); if (!w) return [];
+    var r = REP.filter(function(x){ return x[0].test(m[1]); })[0] || REP[0];
+    return [{ kind: 'Do it', label: r[2] + ' for ' + w.l, sub: 'Open Reports', icon: icon('ic-chart'), run: function(){
+      if (window.rpOpen) window.rpOpen({ from: iso(w.f), to: iso(w.t), tab: r[1], cmp: 'ly' });
+      go('reports');
+    } }];
+  }
+
+  // ---------- "new …" shortcuts ----------
+  var NEW = [
+    [/^(new|add|create) (promo|promo code|code|coupon)s?$/, 'promotions', 'New promo code', 'ic-tag', function(){ var b = document.getElementById('promoNewBtn'); if (b) b.click(); }],
+    [/^(new|add|create) invoices?$/, 'invoices', 'New invoice', 'ic-file', function(){ var b = document.getElementById('ivNew'); if (b) b.click(); }],
+    [/^(new|add|create) (menu )?items?$|^add to (the )?menu$/, 'menustudio', 'Add a menu item', 'ic-tag', function(){ var b = document.getElementById('mnAddBtn'); if (b) b.click(); }],
+    [/^(new|add|create) (public )?events?$/, 'pubevents', 'Add a public event', 'ic-calendar', function(){ var b = document.getElementById('pbAdd'); if (b) b.click(); }],
+    [/^(hire|new hire|hire someone|add employee|new employee)$/, 'people', 'Hire someone', 'ic-users', function(){ var b = document.getElementById('ppHireBtn'); if (b && !b.classList.contains('hidden')) b.click(); }],
+    [/^(new|send|create) (member )?(offer|email)s?$/, 'offers', 'New member offer', 'ic-mail', function(){ var b = document.getElementById('ofNewBtn'); if (b) b.click(); }]
+  ];
+  function newActions(q){
+    var out = [];
+    NEW.forEach(function(n){ if (n[0].test(q) && usable(n[1])) out.push({ kind: 'Do it', label: n[2], sub: 'Opens the form', icon: icon(n[3]), run: function(){ go(n[1]); setTimeout(n[4], 700); } }); });
+    return out;
+  }
+
+  (window.cmdProviders = window.cmdProviders || []).push(function(q){
+    q = String(q || '').toLowerCase().trim().replace(/\s+/g, ' ');
+    if (q.length < 3) return [];
+    return menuActions(q).concat(approveActions(q), reportActions(q), newActions(q));
+  });
 })();
 </script>
 <script id="nav-hubs-js">/* Sidebar groups ("hubs"), the page bar and pins (Dec 14 reorganization).
