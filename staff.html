@@ -4191,6 +4191,27 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
 
 .tv-fb-acts{ display:flex; flex-direction:column; align-items:flex-end; gap:8px; flex:none; }
 @media (max-width: 640px){ .tv-filebox{ flex-wrap:wrap; } .tv-fb-acts{ flex-direction:row; width:100%; justify-content:flex-end; gap:16px; } }
+
+/* Email inbox (receipt-inbox) */
+.tv-chip.mail{ background:var(--ds-blue-bg); color:var(--ds-blue-ink); }
+.tv-badge{ display:inline-block; min-width:18px; padding:0 5px; margin-left:4px; border-radius:999px; background:var(--ds-amber-bg); color:var(--ds-amber-ink); font-size:11px; font-weight:700; line-height:18px; text-align:center; }
+.ri-addr{ display:flex; gap:16px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; }
+.ri-addr > div:first-child{ min-width:0; flex:1 1 260px; }
+.ri-k{ display:block; font-size:12.5px; color:var(--ds-text-2); }
+.ri-addr b#riAddr{ display:block; font-size:18px; margin:2px 0 6px; word-break:break-all; user-select:all; }
+.ri-addr-b{ display:flex; gap:10px; align-items:center; }
+.ri-row{ padding:12px 0; border-top:1px solid var(--ds-border); }
+.ri-row:first-of-type{ border-top:0; }
+.ri-top{ display:flex; gap:8px; align-items:center; justify-content:space-between; }
+.ri-subj{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ri-from, .ri-why{ font-size:13px; color:var(--ds-text-2); margin-top:3px; overflow-wrap:anywhere; }
+.ri-ok{ font-size:13px; margin-top:4px; }
+.ri-acts{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+.ri-set{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; }
+.ri-set label{ display:flex; flex-direction:column; gap:4px; font-size:13px; }
+.ri-set label.tv-check{ flex-direction:row; align-items:center; }
+.ri-set .ri-wide{ grid-column:1 / -1; }
+.ri-set small{ color:var(--ds-text-2); }
 </style>
 <style id="trk-css">/* Trucks page (24-trucks.js) */
 .trk-bar{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 12px; color:var(--ds-text-2); font-size:14px; }
@@ -7262,13 +7283,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <button type="button" data-tvv="totals">Totals</button>
       <button type="button" data-tvv="pack" id="tvPackBtn" class="hidden">Accountant pack</button>
       <button type="button" data-tvv="dates">Tax dates</button>
+      <button type="button" data-tvv="inbox" id="tvInboxBtn">Email inbox</button>
     </div>
 
     <div id="tvBillsTools" class="pb-tools">
       <input type="search" id="tvQ" placeholder="Search store, note or amount" aria-label="Search">
       <select id="tvKind" aria-label="Type"><option value="">All types</option><option value="expense">Expenses</option><option value="income">Income</option><option value="form">Tax forms</option></select>
       <select id="tvCat" aria-label="Category"><option value="">All categories</option></select>
-      <select id="tvFlag" aria-label="Show"><option value="">Everything</option><option value="nofile">No receipt</option><option value="review">Needs a look</option><option value="dupe">Possible duplicates</option></select>
+      <select id="tvFlag" aria-label="Show"><option value="">Everything</option><option value="nofile">No receipt</option><option value="review">Needs a look</option><option value="dupe">Possible duplicates</option><option value="email">From email</option></select>
     </div>
     <div id="tvBody"><p class="hint">Loading&hellip;</p></div>
 
@@ -9649,6 +9671,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         out.push(todoHtml('!', app + ' #' + no + (o.customer ? ' (' + o.customer + ')' : '') + ' can still be canceled', 'It isn\u2019t accepted on ' + app + ' yet. Accept it on the ' + app + ' tablet.' + (why ? ' Square said: ' + why : ''), document.querySelector('#tabCustomerInfoBtn:not(.hidden)') ? 'customerInfo' : 'home', true));
       });
       (h.tvAlerts || []).forEach(function(a){ // tax-vault.sql: bills to finish, January paperwork
+        if (a.kind === 'inbox') out.push(todoHtml(a.count, a.count === 1 ? 'Email waiting in the receipt inbox' : a.count + ' emails waiting in the receipt inbox', 'Someone not on the list sent a bill to the receipts address. Tax vault \u2192 Email inbox: approve it or ignore it.', 'taxvault', false));
         if (a.kind === 'review') out.push(todoHtml(a.count, (a.count === 1 ? 'Bill needs' : 'Bills need') + ' a receipt or a look', 'Tax vault: add the photo or a note so the accountant isn\u2019t left guessing.', 'taxvault', false));
         if (a.kind === 'pack') out.push(todoHtml(a.open, 'Accountant pack for ' + a.year + ': ' + a.open + ' to go', 'Tax vault → Accountant pack. 1099-NEC and W-2s are due Jan 31.', 'taxvault', false));
       });
@@ -23713,7 +23736,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   }
 
   function tiles(){
-    var docs = (T.data && T.data.docs) || [], exp = 0, ded = 0, inc = 0, nofile = 0, review = 0;
+    var ib = (T.data && T.data.inbox) || {}, docs = (T.data && T.data.docs) || [], exp = 0, ded = 0, inc = 0, nofile = 0, review = 0;
     (T.data.totals || []).forEach(function(t){ if (t.kind === 'expense') { exp += +t.cents; ded += +t.deductible_cents; } else if (t.kind === 'income') inc += +t.cents; });
     docs.forEach(function(x){ if (x.kind === 'expense' && !x.has_file) nofile++; if (x.needs_review) review++; });
     var cnt = docs.filter(function(x){ return x.kind !== 'form'; }).length;
@@ -23722,7 +23745,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       '<div class="tv-tile"><span>Likely deductible</span><b>' + money0(ded) + '</b><i>after meals at 50% and business-use %</i></div>' +
       '<div class="tv-tile"><span>Income outside Square</span><b>' + money0(inc) + '</b><i>catering checks, event payouts</i></div>' +
       '<button type="button" class="tv-tile' + (nofile ? ' warn' : ' ok') + '" data-tvflag="nofile"><span>No receipt</span><b>' + nofile + '</b><i>' + (nofile ? 'tap to see them' : 'all have one') + '</i></button>' +
-      (review ? '<button type="button" class="tv-tile warn" data-tvflag="review"><span>Needs a look</span><b>' + review + '</b><i>tap to see them</i></button>' : '');
+      (review ? '<button type="button" class="tv-tile warn" data-tvflag="review"><span>Needs a look</span><b>' + review + '</b><i>tap to see them</i></button>' : '') +
+      (ib.held ? '<button type="button" class="tv-tile warn" data-tvv="inbox"><span>Emails waiting</span><b>' + ib.held + '</b><i>approve or ignore</i></button>' : '');
+    var btn = $('tvInboxBtn'); if (btn) btn.innerHTML = 'Email inbox' + (ib.held ? ' <span class="tv-badge">' + ib.held + '</span>' : '');
   }
 
   function paint(){
@@ -23733,6 +23758,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (T.view === 'totals') return paintTotals();
     if (T.view === 'pack') return paintPack();
     if (T.view === 'dates') return paintDates();
+    if (T.view === 'inbox') return paintInbox();
     paintBills();
   }
 
@@ -23744,6 +23770,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (f === 'nofile' && (x.has_file || x.kind !== 'expense')) return false;
       if (f === 'review' && !x.needs_review) return false;
       if (f === 'dupe' && !x.dupe) return false;
+      if (f === 'email' && x.source !== 'email') return false;
       if (q) { var hay = [x.vendor, x.notes, cat(x.category).label, (x.amount_cents / 100).toFixed(2), x.file_name].join(' ').toLowerCase(); if (hay.indexOf(q) < 0) return false; }
       return true;
     });
@@ -23766,6 +23793,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (x.kind === 'expense' && !x.has_file) chips += '<span class="tv-chip warn">No receipt</span>';
       if (x.needs_review) chips += '<span class="tv-chip warn">Needs a look</span>';
       if (x.dupe) chips += '<span class="tv-chip red">Possible duplicate</span>';
+      if (x.source === 'email') chips += '<span class="tv-chip mail" title="' + e(x.email_from || '') + '">From email</span>';
       if (x.business_pct < 100) chips += '<span class="tv-chip">' + x.business_pct + '% business</span>';
       if (c.pct === 50) chips += '<span class="tv-chip">50% deductible</span>';
       html += '<div class="tv-row" data-tvrow="' + x.id + '">' +
@@ -23838,6 +23866,73 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function saveFiling(){
     var b = $('tvFilingSave'); b.disabled = true;
     rpc('tv_settings_save', { p_filing: $('tvFiling').value, p_filer_name: $('tvFiler').value }).then(function(r){ msg('Saved: ' + FILING[r.filing] + '.'); return load(); }, function(er){ msg(er.message, 'error'); }).then(function(){ var x = $('tvFilingSave'); if (x) x.disabled = false; });
+  }
+
+
+  // ---------- Email inbox (receipt-inbox.sql + the receipt-inbox function) ----------
+  var RI_STATUS = { working: ['Reading…', ''], logged: ['Logged', 'in'], nothing: ['Nothing added', ''], held: ['Waiting for you', 'warn'], ignored: ['Ignored', ''], forwarded: ['Forwarded', ''], error: ['Didn\u2019t work', 'red'] };
+  function when(ts){ var t = new Date(ts), now = new Date(), same = t.toDateString() === now.toDateString(); return same ? t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+  function paintInbox(){
+    if (!T.ri) {
+      $('tvBody').innerHTML = '<p class="hint">Loading&hellip;</p>';
+      return rpc('ri_list').then(function(r){ T.ri = r; if (T.view === 'inbox') paintInbox(); }, function(er){ $('tvBody').innerHTML = '<div class="tv-empty"><b>The receipt inbox isn\u2019t on yet.</b><p>' + e(/does not exist|schema cache/i.test(er.message) ? 'Run receipt-inbox.sql in Supabase \u2192 SQL Editor.' : er.message) + '</p></div>'; });
+    }
+    var r = T.ri, list = r.emails || [], held = list.filter(function(x){ return x.status === 'held'; }), rest = list.filter(function(x){ return x.status !== 'held'; });
+    function row(x){
+      var st = RI_STATUS[x.status] || [x.status, ''], from = x.from_name ? x.from_name + ' <' + x.from_email + '>' : x.from_email;
+      var acts = '';
+      if (x.status === 'held' || x.status === 'error' || x.status === 'nothing') {
+        acts = '<div class="ri-acts"><button type="button" class="btn-primary btn-small" data-ria="approve" data-id="' + x.id + '">' + (x.status === 'held' ? 'Approve' : 'Read it again') + '</button>' +
+          (x.status === 'held' ? '<button type="button" class="btn-ghost btn-small" data-ria="always" data-id="' + x.id + '">Approve &amp; always allow</button>' : '') +
+          '<button type="button" class="tv-link" data-ria="ignore" data-id="' + x.id + '">Ignore</button></div>';
+      }
+      return '<div class="ri-row' + (x.status === 'held' ? ' held' : '') + '"><div class="ri-top"><b class="ri-subj">' + e(x.subject || '(no subject)') + '</b><span class="tv-chip ' + st[1] + '">' + st[0] + '</span></div>' +
+        '<div class="ri-from">' + e(from) + ' · ' + when(x.received_at) + ((x.to || []).length && (x.to || []).indexOf(r.address) < 0 ? ' · to ' + e((x.to || []).join(', ')) : '') + '</div>' +
+        (x.bills ? '<div class="ri-ok">' + x.bills + ' bill' + (x.bills === 1 ? '' : 's') + ' added. <button type="button" class="tv-link" data-ribills="1">See them</button></div>' : '') +
+        (x.reason ? '<div class="ri-why">' + e(x.reason) + '</div>' : '') +
+        (x.decided_by && x.status !== 'held' ? '<div class="ri-why">' + (x.status === 'ignored' ? 'Ignored' : 'Approved') + ' by ' + e(x.decided_by) + '</div>' : '') + acts + '</div>';
+    }
+    var addr = '<div class="card tv-card ri-addr"><div><span class="ri-k">Send or forward bills to</span><b id="riAddr">' + e(r.address) + '</b>' +
+      '<p class="hint">' + (r.on ? 'Each PDF or photo becomes a bill marked <b>Needs a look</b>. An email with no attachment (an Amazon or online order) is read as the receipt. Managers, the owner and the business Gmail can send. Anyone else waits here for a yes.' : 'Turned off. Emails wait here until an admin turns it on.') + '</p></div>' +
+      '<div class="ri-addr-b"><button type="button" class="btn-ghost btn-small" id="riCopy">Copy address</button><button type="button" class="tv-link" id="riRefresh">Refresh</button></div></div>';
+    var body = addr +
+      (held.length ? '<div class="card tv-card"><h3>Waiting for you (' + held.length + ')</h3><p class="hint">Not from a manager or a sender on the list, or the sender check failed. Nothing was read yet.</p>' + held.map(row).join('') + '</div>' : '') +
+      '<div class="card tv-card"><h3>Recent emails</h3>' + (rest.length ? rest.map(row).join('') : '<div class="tv-empty"><b>No emails yet.</b><p>Forward a Restaurant Depot or Sysco receipt to ' + e(r.address) + ' to try it.</p></div>') + '</div>';
+    if (r.admin && r.settings) {
+      var s = r.settings;
+      body += '<div class="card tv-card"><h3>Inbox settings</h3><div class="ri-set">' +
+        '<label class="tv-check"><input type="checkbox" id="riOn"' + (s.on ? ' checked' : '') + '> Read bills sent to ' + e(r.address) + '</label>' +
+        '<label class="tv-check"><input type="checkbox" id="riReply"' + (s.reply_on ? ' checked' : '') + '> Reply to staff with what was logged</label>' +
+        '<label class="ri-wide">Also allow these senders (one per line: your vendors, your accountant)<textarea id="riAllowed" rows="4" placeholder="invoices@vendor.com">' + e((s.allowed_senders || []).join('\n')) + '</textarea>' +
+          '<small>Always allowed: ' + e((r.staff_senders || []).concat(s.forward_to ? [s.forward_to] : []).join(', ') || 'active managers and admins') + '</small></label>' +
+        '<label>Forward other @' + e(String(r.address).split('@')[1] || '') + ' mail to<input type="email" id="riFwd" value="' + e(s.forward_to || '') + '" placeholder="you@gmail.com"></label>' +
+        '<label>Most emails read a day<input type="number" id="riMax" min="1" max="500" value="' + (+s.daily_max || 60) + '"></label>' +
+        '</div><div class="tv-actions"><button type="button" class="btn-primary" id="riSave">Save</button></div></div>';
+    }
+    $('tvBody').innerHTML = body;
+  }
+  function riAct(b){
+    var id = b.getAttribute('data-id'), a = b.getAttribute('data-ria');
+    b.disabled = true;
+    var p = a === 'ignore' ? rpc('ri_ignore', { p_id: id }).then(function(){ msg('Ignored.'); })
+      : sb.functions.invoke('receipt-inbox', { body: { action: 'approve', id: id, always: a === 'always' } }).then(function(res){
+          if (res.error || (res.data && res.data.error)) throw new Error((res.data && res.data.error) || 'Couldn\u2019t reach the receipt-inbox function. Is it deployed?');
+          msg(a === 'always' ? 'Approved. That sender is on the list now: their next bills go straight in.' : 'Approved. Reading it now: the bills show up in a few seconds.');
+          setTimeout(function(){ T.ri = null; if (T.view === 'inbox') { paintInbox(); load(); } }, 6000);
+        });
+    p.then(function(){ T.ri = null; load(); }, function(er){ b.disabled = false; msg(er.message, 'error'); });
+  }
+  function riCopy(){
+    var a = T.ri && T.ri.address; if (!a) return;
+    var done = function(){ msg('Copied ' + a + '.'); };
+    try { navigator.clipboard.writeText(a).then(done, function(){ selectAddr(); }); } catch (er) { selectAddr(); }
+    function selectAddr(){ var el = $('riAddr'), rg = document.createRange(); rg.selectNodeContents(el); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); msg('Press copy to copy the address.'); }
+  }
+  function riSave(){
+    var b = $('riSave'); b.disabled = true;
+    rpc('ri_settings_save', { p: { on: $('riOn').checked, reply_on: $('riReply').checked, forward_to: $('riFwd').value.trim(), daily_max: +$('riMax').value || 60,
+      allowed_senders: $('riAllowed').value.split(/[\s,;]+/).map(function(x){ return x.trim(); }).filter(Boolean) } })
+      .then(function(r){ T.ri = r; msg('Inbox settings saved.'); paintInbox(); }, function(er){ msg(er.message, 'error'); b.disabled = false; });
   }
 
   // ---------- add / edit ----------
@@ -24120,6 +24215,11 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if ((b = t.closest('[data-tvview]'))) return view(b.getAttribute('data-tvview'));
     if (t.closest('#tvExport')) return exportCsv();
     if (t.closest('#tvFilingSave')) return saveFiling();
+    if ((b = t.closest('[data-ria]'))) return riAct(b);
+    if (t.closest('#riCopy')) return riCopy();
+    if (t.closest('#riSave')) return riSave();
+    if (t.closest('#riRefresh')) { T.ri = null; return paintInbox(); }
+    if ((b = t.closest('[data-ribills]'))) { T.view = 'bills'; $('tvFlag').value = 'email'; $('tvKind').value = ''; fillCatFilter(''); $('tvCat').value = ''; $('tvQ').value = ''; return paint(); }
   });
   document.addEventListener('input', function(ev){
     var t = ev.target; if (!t || !t.id || !t.closest || !t.closest('#tvEdit')) return;
