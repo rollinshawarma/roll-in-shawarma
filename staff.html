@@ -3663,6 +3663,10 @@ body.p-shell #mainContent:has(#panelSalesreport:not(.hidden)){ max-width:1240px;
 .scr-chips button:focus-visible{ box-shadow:var(--ds-ring); }
 .scr-other{ display:inline-flex !important; grid-template-columns:none; align-items:center; gap:4px !important; font-weight:700 !important; }
 .scr-other input{ width:84px; padding:7px 9px; }
+.scr-other.scr-date input{ width:150px; }
+.scr-ends{ background:#FFF6E3; border:1px solid #F0D9A8; border-radius:10px; padding:8px 12px; }
+html[data-theme="dark"] .scr-ends{ background:rgba(240,217,168,.12); border-color:rgba(240,217,168,.3); }
+.scr-endtxt{ margin:4px 0 10px !important; }
 .scr-money{ display:flex; align-items:center; gap:4px; font-weight:700; }
 .scr-money input{ width:110px; }
 .scr-rule{ margin:0 !important; }
@@ -4871,7 +4875,13 @@ dialog.ds-side-dlg::backdrop{ background:rgba(15,15,20,.32); }
 .ds-back{ display:none; }
 #phStatsBtn, .ph-rp-sum, .ph-days{ display:none; }
 
+/* iPhone zooms the whole page in when you tap a field with text under 16px, and stays zoomed:
+   the screen then looks cut off on the right and bottom (Dec 20). 16px fields stop that;
+   touch-action stops double-tap zoom on buttons. Pinch zoom still works. */
+html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; touch-action:manipulation; }
 @media (max-width: 899px){
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea,
+  .p-cmd-in input, .mn-chips form input, .ss-add input, .ss-add select, .scr-form input{ font-size:16px !important; }
   /* The page never pans sideways; the More sheet sits flush with the screen edges and only scrolls up and down */
   html, body{ overflow-x:clip; }
   html.ds-sheet-lock, html.ds-sheet-lock body{ overflow:hidden; overscroll-behavior:none; }
@@ -22856,6 +22866,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function money(c){ return '$' + (Number(c || 0) / 100).toFixed(2); }
   function cents(v){ var n = Math.round(parseFloat(String(v).replace(/[^0-9.]/g, '')) * 100); return isFinite(n) ? n : 0; }
   function when(ts){ var d = new Date(ts); return d.toLocaleDateString('en-US', { timeZone: TZ, month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }); }
+  // End dates (Dec 20): "2027-03-20" <-> picks like 90 days
+  var ENDS = [[30, '30 days'], [60, '60 days'], [90, '90 days'], [182, '6 months'], [365, '1 year']];
+  function dayStr(d){ return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); }
+  function addDays(iso, n){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); d.setUTCDate(d.getUTCDate() + n); return dayStr(d); }
+  function todayIso(){ return (S.ov && S.ov.today) || new Date().toLocaleDateString('en-CA', { timeZone: TZ }); }
+  function niceDay(iso, year){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); if (!m) return ''; return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: year === false ? undefined : 'numeric' }); }
+  // a stored end (next local midnight) -> the last day it works
+  function lastDay(ts){ var d = new Date(new Date(ts).getTime() - 60000); return d.toLocaleDateString('en-CA', { timeZone: TZ }); }
   function role(){ var e = window.currentEmployee || (typeof currentEmployee !== 'undefined' ? currentEmployee : null); return e && e.role || ''; }
   function missing(err){ return /does not exist|schema cache|could not find/i.test((err && err.message) || ''); }
   function say(t, kind){ var m = $('scrMsg'); m.textContent = t || ''; m.className = 'pr-msg' + (kind ? ' ' + kind : ''); }
@@ -22885,6 +22903,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (o.mgr) {
       var L = o.limits;
       st.innerHTML = '<div class="scr-stat"><span>Credit out there</span><b>' + money(o.outstanding) + '</b><small>' + o.customers + ' customer' + (o.customers === 1 ? '' : 's') + '</small></div>' +
+        (o.expiring_week ? '<div class="scr-stat"><span>Ending in 7 days</span><b>' + money(o.expiring_week) + '</b><small>customers get a reminder ' + (o.remind_days || 2) + ' day' + (o.remind_days === 1 ? '' : 's') + ' before</small></div>' : '') +
         '<div class="scr-stat"><span>Given today (store)</span><b>' + money(L.store_today) + '</b><small>of ' + money(L.store_daily) + ' a day</small></div>' +
         (o.admin ? '' : '<div class="scr-stat"><span>You approved today</span><b>' + money(L.my_today) + '</b><small>of ' + money(L.manager_daily) + ' a day</small></div>') +
         '<div class="scr-stat"><span>Who approves</span><b class="scr-small">You up to ' + money(L.self) + '</b><small>Above that: ' + esc((L.owner_masked || []).join(', ') || 'owner') + '</small></div>';
@@ -22901,7 +22920,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function kindText(l){
     if (l.kind === 'grant') return 'Given by ' + esc(l.by) + (l.reason ? ' (' + esc(l.reason) + ')' : '') + (l.via === 'owner' ? ', owner approved' : '');
     if (l.kind === 'redeem') return (l.via === 'online' ? 'Used online' : 'Used, ' + esc(l.by) + ' at the window') + (l.order_ref ? ' · ' + esc(l.order_ref) : '');
+    if (l.kind === 'expire') return esc(l.reason || 'Expired') + ' · not used in time';
     return 'Taken back by ' + esc(l.by) + (l.reason ? ' (' + esc(l.reason) + ')' : '');
+  }
+  function endLine(l){
+    if (l.kind !== 'grant') return '';
+    if (!l.expires_at) return ' · never ends';
+    var past = new Date(l.expires_at) <= new Date();
+    return ' · ' + (past ? 'ended ' : 'ends ') + niceDay(lastDay(l.expires_at)) + (!past && l.left != null && l.left < l.cents ? ' (' + money(l.left) + ' left)' : '');
   }
 
   // ---------- search ----------
@@ -22926,14 +22952,15 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var o = S.ov || {};
     var h = '<div class="card scr-acct"><div class="scr-ahead"><div><h3>' + esc(a.name || 'Customer') + '</h3><p class="hint">' + esc(a.email) + (a.phone ? ' · ' + esc(a.phone) : '') + '</p></div>' +
       '<div class="scr-big"><span>Credit</span><b>' + money(a.balance) + '</b></div></div>' +
+      (a.next_expiry ? '<p class="scr-how scr-ends"><b>' + money(a.next_expiry.cents) + ' ends ' + niceDay(lastDay(a.next_expiry.at)) + '.</b> They get a reminder email ' + ((S.ov && S.ov.remind_days) || 2) + ' days before.</p>' : '') +
       (a.balance > 0 ? '<p class="scr-how">To use it, they sign in at rollinshawarma.com with <b>' + esc(a.email) + '</b> and order online (website or drive-up page). It comes off at checkout automatically.</p>' : '') +
       '<div class="scr-aacts">' + (o.mgr ? '<button type="button" class="btn-primary" data-give>Give credit</button>' : '') + '<button type="button" class="btn-ghost" data-close-acct>Close</button></div>';
     (a.pending || []).forEach(function(r){
       h += '<div class="scr-pend"><span>' + (r.kind === 'grant' ? 'Giving ' : 'Using ') + money(r.cents) + ': waiting for the code sent to ' + esc((r.masked || []).join(', ')) + '</span><button type="button" class="btn-primary btn-small" data-enter="' + r.id + '" data-kind="' + r.kind + '" data-cents="' + r.cents + '" data-appr="' + r.approver + '">Enter code</button></div>';
     });
     h += '<div class="scr-hist">' + (a.history.length ? a.history.map(function(l){
-      return '<div class="scr-hrow"><b class="' + (l.cents > 0 ? 'scr-plus' : 'scr-minus') + '">' + (l.cents > 0 ? '+' : '−') + money(Math.abs(l.cents)) + '</b><span>' + kindText(l) + (l.note ? '<small>“' + esc(l.note) + '”</small>' : '') + '<small>' + when(l.at) + (l.via === 'online' ? '' : l.via === 'customer' ? ' · customer confirmed with their email code' : l.via === 'owner' ? ' · owner approved by email code' : l.via === 'self' ? ' · confirmed with ' + esc(l.by || '') + '\u2019s email code' : '') + (l.voided ? ' · taken back' : '') + '</small></span>' +
-        (o.admin && l.kind === 'grant' && !l.voided ? '<button type="button" class="btn-ghost btn-small op-danger" data-void="' + l.id + '">Take back</button>' : '') + '</div>'; }).join('') : '<p class="hint">No history yet.</p>') + '</div></div>';
+      return '<div class="scr-hrow"><b class="' + (l.cents > 0 ? 'scr-plus' : 'scr-minus') + '">' + (l.cents > 0 ? '+' : '−') + money(Math.abs(l.cents)) + '</b><span>' + kindText(l) + (l.note ? '<small>“' + esc(l.note) + '”</small>' : '') + '<small>' + when(l.at) + endLine(l) + (l.via === 'online' ? '' : l.via === 'customer' ? ' · customer confirmed with their email code' : l.via === 'owner' ? ' · owner approved by email code' : l.via === 'self' ? ' · confirmed with ' + esc(l.by || '') + '\u2019s email code' : '') + (l.voided ? ' · taken back' : '') + '</small></span>' +
+        (o.admin && l.kind === 'grant' && !l.voided && !(l.expires_at && new Date(l.expires_at) <= new Date()) && l.left !== 0 ? '<button type="button" class="btn-ghost btn-small op-danger" data-void="' + l.id + '">Take back</button>' : '') + '</div>'; }).join('') : '<p class="hint">No history yet.</p>') + '</div></div>';
     $('scrAcct').innerHTML = h;
   }
 
@@ -22951,9 +22978,27 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       '<div class="scr-lab">Amount</div><div class="scr-chips" data-group="amt">' + [500, 1000, 1500, 2500].map(function(c){ return '<button type="button" data-amt="' + c + '">' + money(c).replace('.00', '') + '</button>'; }).join('') +
       '<label class="scr-other">$<input name="amount" inputmode="decimal" placeholder="Other" aria-label="Other amount"></label></div>' +
       '<div class="scr-lab">Why</div><div class="scr-chips" data-group="why">' + REASONS.map(function(r){ return '<button type="button" data-why="' + esc(r) + '">' + esc(r) + '</button>'; }).join('') + '</div>' +
+      '<div class="scr-lab">Ends</div><div class="scr-chips" data-group="ends">' + ENDS.map(function(e){ return '<button type="button" data-ends="' + e[0] + '">' + e[1] + '</button>'; }).join('') +
+        '<button type="button" data-ends="0">Never</button><label class="scr-other scr-date">On<input type="date" name="ends_on" min="' + addDays(todayIso(), 1) + '" max="' + addDays(todayIso(), 1095) + '" aria-label="End date"></label></div>' +
+      '<p class="hint scr-endtxt" id="scrEndTxt"></p>' +
       '<label>Note<input name="note" maxlength="300" placeholder="What happened (the customer won’t see this)"></label>' +
       '<p class="hint scr-rule" id="scrRule">' + (S.ov && S.ov.admin ? 'A code goes to your email to confirm.' : 'Up to ' + money(L.self) + ': a code goes to your email. Above that, the code goes to the owner.') + '</p>' +
       '<div class="pr-msg" id="scrDMsg" role="status"></div><div class="op-dlg-actions"><span></span><button type="button" class="btn-ghost btn-small" data-x>Cancel</button><button type="submit" class="btn-primary btn-small">Send code</button></div></form>');
+    var dd = S.ov && S.ov.default_expire_days, f = $('scrGive');
+    var b = f.querySelector('[data-ends="' + (dd || 0) + '"]');
+    if (b) pickEnds(b); else { f.elements.ends_on.value = addDays(todayIso(), dd); f.dataset.endsOn = f.elements.ends_on.value; endTxt(); }
+  }
+  function pickEnds(b){
+    var f = $('scrGive'); if (!f) return;
+    f.querySelectorAll('[data-ends]').forEach(function(x){ x.classList.toggle('on', x === b); });
+    var n = +b.getAttribute('data-ends');
+    f.dataset.endsOn = n ? addDays(todayIso(), n) : '';
+    f.elements.ends_on.value = '';
+    endTxt();
+  }
+  function endTxt(){
+    var f = $('scrGive'); if (!f) return;
+    $('scrEndTxt').textContent = f.dataset.endsOn ? 'Works until ' + niceDay(f.dataset.endsOn) + ' (11:59 PM). The customer is told the date and gets a reminder before it ends.' : 'This credit never ends.';
   }
   function codeDlg(r){
     S.pend = r;
@@ -22977,6 +23022,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         '<label>Biggest single credit<span class="scr-money">$<input name="max" inputmode="decimal" value="' + (s.max / 100).toFixed(2) + '"></span></label>' +
         '<label>Each manager, per day (self-approved)<span class="scr-money">$<input name="mday" inputmode="decimal" value="' + (s.manager_daily / 100).toFixed(2) + '"></span></label>' +
         '<label>Whole store, per day<span class="scr-money">$<input name="sday" inputmode="decimal" value="' + (s.store_daily / 100).toFixed(2) + '"></span></label>' +
+        '<label>New credit ends after<select name="edays">' + [[0, 'Never'], [30, '30 days'], [60, '60 days'], [90, '90 days'], [182, '6 months'], [365, '1 year']].concat(
+            s.default_expire_days && [0, 30, 60, 90, 182, 365].indexOf(s.default_expire_days) < 0 ? [[s.default_expire_days, s.default_expire_days + ' days']] : []).map(function(x){
+            return '<option value="' + x[0] + '"' + ((s.default_expire_days || 0) === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select><small>What the Give form picks first. Whoever gives credit can change it.</small></label>' +
+        '<label>Reminder email, days before it ends<select name="rdays">' + [0, 1, 2, 3, 5, 7].map(function(n){ return '<option value="' + n + '"' + (s.remind_days === n ? ' selected' : '') + '>' + (n ? n + (n === 1 ? ' day' : ' days') : 'No reminder') + '</option>'; }).join('') + '</select></label>' +
         '<label class="wide">Owner approval codes go to<input name="emails" value="' + esc((s.owner_emails || []).join(', ')) + '" placeholder="' + esc((s.admins || []).join(', ') || 'owner@example.com') + '"><small>Separate with commas. Leave empty to use every owner account (' + esc((s.admins || []).join(', ')) + ').</small></label>' +
         '<div class="op-dlg-actions wide"><span class="pr-msg" id="scrSetMsg" role="status"></span><span></span><button type="submit" class="btn-primary btn-small">Save settings</button></div></form>';
     }, function(){ $('scrSettings').innerHTML = ''; });
@@ -23006,6 +23055,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       var b;
       if (e.target.closest('[data-x]')) return close();
       if ((b = e.target.closest('[data-amt]'))) { b.parentNode.querySelectorAll('[data-amt]').forEach(function(x){ x.classList.toggle('on', x === b); }); var f = $('scrGive'); f.elements.amount.value = ''; f.dataset.pickAmt = b.getAttribute('data-amt'); rule(); return; }
+      if ((b = e.target.closest('[data-ends]'))) return pickEnds(b);
       if ((b = e.target.closest('[data-why]'))) { b.parentNode.querySelectorAll('[data-why]').forEach(function(x){ x.classList.toggle('on', x === b); }); $('scrGive').dataset.pickWhy = b.getAttribute('data-why'); return; }
       if ((b = e.target.closest('[data-resend]'))) { busy(b, true, 'Sending…'); fn({ action: 'resend', request_id: S.pend.request_id }).then(function(r){ busy(b, false, 'Send a new code'); S.pend.sent_to = r.sent_to; dmsg('New code sent to ' + (r.sent_to || []).join(', ') + '. The old one no longer works.', 'ok'); }, function(err){ busy(b, false, 'Send a new code'); dmsg(err.message, 'bad'); }); }
     });
@@ -23015,6 +23065,12 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       var owner = c > L.self || (L.my_today + c > L.manager_daily);
       $('scrRule').innerHTML = c ? (owner ? '<b>The owner approves this one.</b> The code goes to ' + esc((L.owner_masked || []).join(', ') || 'the owner') + '.' : 'A code goes to your email to confirm.') : $('scrRule').innerHTML;
     }
+    $('scrDlg').addEventListener('change', function(e){
+      if (e.target.name !== 'ends_on' || !$('scrGive')) return;
+      var f = $('scrGive'); f.querySelectorAll('[data-ends]').forEach(function(x){ x.classList.remove('on'); });
+      f.dataset.endsOn = e.target.value || ''; if (!e.target.value) { var nv = f.querySelector('[data-ends="0"]'); if (nv) nv.classList.add('on'); }
+      endTxt();
+    });
     $('scrDlg').addEventListener('input', function(e){ if (e.target.name === 'amount' && $('scrGive')) { $('scrGive').querySelectorAll('[data-amt]').forEach(function(x){ x.classList.remove('on'); }); $('scrGive').dataset.pickAmt = ''; rule(); } if (e.target.name === 'code') e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); });
     $('scrDlg').addEventListener('submit', function(e){
       e.preventDefault(); var f = e.target, btn = f.querySelector('button[type=submit]'), el = f.elements;
@@ -23022,15 +23078,16 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         var c = el.amount.value ? cents(el.amount.value) : +(f.dataset.pickAmt || 0);
         if (!c) return dmsg('Pick an amount.', 'bad');
         if (!f.dataset.pickWhy) return dmsg('Pick why.', 'bad');
+        if (f.dataset.endsOn && f.dataset.endsOn <= todayIso()) return dmsg('Pick an end date after today.', 'bad');
         busy(btn, true, 'Sending…');
-        fn({ action: 'grant', email: el.email.value, name: el.name ? el.name.value : null, phone: el.phone ? el.phone.value : null, cents: c, reason: f.dataset.pickWhy, note: el.note.value || null })
+        fn({ action: 'grant', email: el.email.value, name: el.name ? el.name.value : null, phone: el.phone ? el.phone.value : null, cents: c, reason: f.dataset.pickWhy, note: el.note.value || null, expire_on: f.dataset.endsOn || null })
           .then(function(r){ codeDlg({ request_id: r.request_id, kind: 'grant', cents: r.cents, approver: r.approver, sent_to: r.sent_to, expires_in: r.expires_in }); load(); },
                 function(err){ busy(btn, false, 'Send code'); dmsg(err.message, 'bad'); });
       } else if (f.id === 'scrCode') {
         if (!/^\d{6}$/.test(el.code.value)) return dmsg('Enter the 6 digits.', 'bad');
         busy(btn, true, 'Checking…');
         fn({ action: 'confirm', request_id: S.pend.request_id, code: el.code.value })
-          .then(function(r){ after(r, (r.kind === 'grant' ? 'Done. ' + money(r.cents) + ' of credit added' : 'Done. ' + money(r.cents) + ' of credit used') + '. Balance: ' + money(r.balance) + (r.customer_emailed ? '. The customer got an email.' : '.')); },
+          .then(function(r){ after(r, (r.kind === 'grant' ? 'Done. ' + money(r.cents) + ' of credit added' + (r.expire_on ? ' (ends ' + niceDay(r.expire_on) + ')' : '') : 'Done. ' + money(r.cents) + ' of credit used') + '. Balance: ' + money(r.balance) + (r.customer_emailed ? '. The customer got an email.' : '.')); },
                 function(err){ busy(btn, false, 'Confirm'); el.code.value = ''; el.code.focus(); dmsg(err.message, 'bad'); });
       } else if (f.id === 'scrVoid') {
         busy(btn, true, 'Working…');
@@ -23041,7 +23098,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     $('scrSettings').addEventListener('submit', function(e){
       e.preventDefault(); var el = e.target.elements;
       rpc('sc_settings_save', { p: { self_limit: cents(el.self.value), max: cents(el.max.value), manager_daily: cents(el.mday.value), store_daily: cents(el.sday.value),
-        owner_emails: el.emails.value.split(/[,\s]+/).filter(Boolean) } }).then(function(){ var m = $('scrSetMsg'); m.textContent = 'Saved.'; m.className = 'pr-msg ok'; load(); }, function(err){ var m = $('scrSetMsg'); m.textContent = err.message; m.className = 'pr-msg bad'; });
+        owner_emails: el.emails.value.split(/[,\s]+/).filter(Boolean), default_expire_days: +el.edays.value, remind_days: +el.rdays.value } }).then(function(){ say('Settings saved.', 'ok'); load(); }, function(err){ var m = $('scrSetMsg'); m.textContent = err.message; m.className = 'pr-msg bad'; });
     });
     document.querySelectorAll('#tabs .nav-link[data-tab="storecredit"]').forEach(function(b){ b.addEventListener('click', function(){ say(''); load(); setTimeout(function(){ $('scrQ').focus(); }, 50); }); });
   }
