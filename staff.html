@@ -4274,6 +4274,57 @@ button.tv-tile:focus-visible{ box-shadow:var(--ds-ring); }
   .si-part .si-what{ grid-column:1 / -1; order:3; white-space:normal; }
   .si-foot{ bottom:calc(64px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Square months + Profit & loss (books) */
+.tv-mf{ display:flex; gap:10px; align-items:center; font-size:13.5px; margin:0 0 8px; padding:8px 12px; border-radius:10px; background:var(--ds-blue-bg); color:var(--ds-blue-ink); }
+.sq-h{ display:flex; gap:12px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; }
+.sq-h > div:first-child{ min-width:0; flex:1 1 300px; }
+.sq-t tbody tr.sq-r{ cursor:pointer; }
+.sq-t tbody tr.sq-r:hover td{ background:var(--ds-surface-2, rgba(0,0,0,.03)); }
+.sq-t td, .pl-t td, .pl-t th{ white-space:nowrap; }
+.sq-bar{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+.sq-up{ position:relative; overflow:hidden; cursor:pointer; }
+.sq-up input{ position:absolute; inset:0; opacity:0; cursor:pointer; }
+.sq-stmt .sq-top{ display:flex; gap:16px; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; border-bottom:4px solid #C8892B; padding-bottom:12px; margin-bottom:12px; }
+.sq-k{ font-size:12.5px; color:var(--ds-text-2); }
+.sq-stmt h3{ margin:2px 0; font-size:22px; }
+.sq-big{ text-align:right; }
+.sq-big span{ display:block; font-size:12.5px; color:var(--ds-text-2); }
+.sq-big b{ font-size:28px; }
+.sq-cols{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:8px 28px; }
+.sq-cols > div{ min-width:0; }
+.sq-cols h4{ margin:12px 0 4px; font-size:14px; }
+.sq-l{ display:flex; justify-content:space-between; gap:12px; padding:5px 0; border-top:1px solid var(--ds-border); font-size:14px; }
+.sq-l small{ display:block; font-size:12px; color:var(--ds-text-2); }
+.sq-l.sq-t1{ border-top:2px solid var(--ds-text, #222); font-weight:700; }
+.sq-foot{ margin-top:14px; }
+.pl-tiles{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin-bottom:12px; }
+.pl-tiles > div{ border:1px solid var(--ds-border); border-radius:12px; padding:10px 12px; background:var(--ds-surface, #fff); }
+.pl-tiles span{ display:block; font-size:12.5px; color:var(--ds-text-2); }
+.pl-tiles b{ font-size:22px; }
+.pl-tiles i{ display:block; font-style:normal; font-size:12px; color:var(--ds-text-2); }
+.pl-tiles .pos{ background:var(--ds-green-bg); color:var(--ds-green-ink); border-color:transparent; }
+.pl-tiles .neg{ background:var(--ds-red-bg); color:var(--ds-red-ink); border-color:transparent; }
+.pl-tiles .pos span, .pl-tiles .neg span, .pl-tiles .pos i, .pl-tiles .neg i{ color:inherit; }
+.pl-t th[scope="row"]{ text-align:left; font-weight:400; position:sticky; left:0; background:var(--ds-surface, #fff); z-index:1; }
+.pl-t th[scope="row"] small{ font-size:11px; color:var(--ds-text-2); }
+.pl-t tr.pl-sec th{ text-align:left; padding-top:14px; font-size:12.5px; color:var(--ds-text-2); font-weight:600; }
+.pl-t tr.pl-t td, .pl-t tr.pl-t th{ font-weight:700; border-top:1px solid var(--ds-text, #222); }
+.pl-t tr.pl-net td, .pl-t tr.pl-net th{ font-weight:800; border-top:2px solid var(--ds-text, #222); border-bottom:2px solid var(--ds-text, #222); }
+.pl-t td.pl-y{ font-weight:600; }
+.pl-t td.pl-neg{ color:var(--ds-red-ink); }
+.pl-d{ font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-decoration:underline; text-decoration-color:var(--ds-border); text-underline-offset:3px; }
+.pl-d:hover{ text-decoration-color:currentColor; }
+.pl-z{ color:var(--ds-text-2); }
+.pl-notes{ margin:0; padding-left:18px; font-size:13.5px; line-height:1.5; }
+.pl-notes li{ margin:4px 0; }
+@media print{
+  html.sq-printing body *{ visibility:hidden !important; }
+  html.sq-printing #sqStmt, html.sq-printing #sqStmt *{ visibility:visible !important; }
+  html.sq-printing #sqStmt{ position:absolute; left:0; top:0; width:100%; border:0; box-shadow:none; color:#000; background:#fff; }
+  html.sq-printing .sq-l small, html.sq-printing .hint{ color:#444 !important; }
+}
+.sq-bar > *{ flex:0 0 auto; }
 </style>
 <style id="trk-css">/* Trucks page (24-trucks.js) */
 .trk-bar{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 12px; color:var(--ds-text-2); font-size:14px; }
@@ -7344,6 +7395,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     <div class="pb-view tv-views" role="tablist" aria-label="View">
       <button type="button" class="on" data-tvv="bills">Bills</button>
       <button type="button" data-tvv="totals">Totals</button>
+      <button type="button" data-tvv="square" id="tvSqBtn">Square months</button>
+      <button type="button" data-tvv="pl" id="tvPlBtn" class="hidden">Profit &amp; loss</button>
       <button type="button" data-tvv="pack" id="tvPackBtn" class="hidden">Accountant pack</button>
       <button type="button" data-tvv="dates">Tax dates</button>
       <button type="button" data-tvv="stmts" id="tvStmtBtn">Statements</button>
@@ -7354,7 +7407,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <input type="search" id="tvQ" placeholder="Search store, note or amount" aria-label="Search">
       <select id="tvKind" aria-label="Type"><option value="">All types</option><option value="expense">Expenses</option><option value="income">Income</option><option value="form">Tax forms</option></select>
       <select id="tvCat" aria-label="Category"><option value="">All categories</option></select>
-      <select id="tvFlag" aria-label="Show"><option value="">Everything</option><option value="nofile">No receipt</option><option value="review">Needs a look</option><option value="dupe">Possible duplicates</option><option value="email">From email</option><option value="statement">From statements</option></select>
+      <select id="tvFlag" aria-label="Show"><option value="">Everything</option><option value="nofile">No receipt</option><option value="review">Needs a look</option><option value="dupe">Possible duplicates</option><option value="email">From email</option><option value="statement">From statements</option><option value="square">From Square</option><option value="invoice">From invoices</option></select>
     </div>
     <div id="tvBody"><p class="hint">Loading&hellip;</p></div>
 
@@ -23769,7 +23822,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function d(s){ return new Date(String(s).slice(0, 10) + 'T12:00:00'); }
   function fmt(s, o){ return d(s).toLocaleDateString('en-US', o || { month: 'short', day: 'numeric' }); }
   function money(c){ return (c < 0 ? '−' : '') + '$' + (Math.abs(c || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function money0(c){ return '$' + Math.round((c || 0) / 100).toLocaleString('en-US'); }
+  function money0(c){ return (c < 0 ? '\u2212' : '') + '$' + Math.round(Math.abs(c || 0) / 100).toLocaleString('en-US'); }
   function rpc(fn, args){ return sb.rpc(fn, args || {}).then(function(r){ if (r.error) throw new Error(/does not exist|schema cache/i.test(r.error.message) ? 'Run tax-vault.sql in Supabase → SQL Editor to turn on the Tax vault.' : r.error.message); return r.data; }); }
   function msg(t, k){ if (typeof showMsg === 'function') showMsg('tvMsg', t, k || 'ok'); }
   function emsg(t){ if (typeof showMsg === 'function') showMsg('tvEditMsg', t, 'error'); }
@@ -23780,8 +23833,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 
   function load(y){
     return rpc('tv_list', { p_year: y || T.year || null }).then(function(r){
-      T.data = r; T.year = r.year; T.isAdmin = !!r.is_admin;
-      $('tvPackBtn').classList.toggle('hidden', !T.isAdmin);
+      T.data = r; T.year = r.year; T.isAdmin = !!r.is_admin; T.pl = null;
+      $('tvPackBtn').classList.toggle('hidden', !T.isAdmin); $('tvPlBtn').classList.toggle('hidden', !T.isAdmin);
       $('tvKindForm').classList.toggle('hidden', !T.isAdmin);
       var ys = (r.years || []).slice(), cy = +String(today()).slice(0, 4);
       [cy, cy - 1].forEach(function(x){ if (ys.indexOf(x) < 0) ys.push(x); });
@@ -23802,13 +23855,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 
   function tiles(){
     var ib = (T.data && T.data.inbox) || {}, docs = (T.data && T.data.docs) || [], exp = 0, ded = 0, inc = 0, nofile = 0, review = 0;
-    (T.data.totals || []).forEach(function(t){ if (t.kind === 'expense') { exp += +t.cents; ded += +t.deductible_cents; } else if (t.kind === 'income') inc += +t.cents; });
+    var sqInc = 0; (T.data.totals || []).forEach(function(t){ if (t.kind === 'expense') { exp += +t.cents; ded += +t.deductible_cents; } else if (t.kind === 'income') { if (t.category === 'square_sales') sqInc += +t.cents; else inc += +t.cents; } });
     docs.forEach(function(x){ if (x.kind === 'expense' && !x.has_file) nofile++; if (x.needs_review) review++; });
     var cnt = docs.filter(function(x){ return x.kind !== 'form'; }).length;
     $('tvTiles').innerHTML =
       '<div class="tv-tile"><span>Expenses ' + T.year + '</span><b>' + money0(exp) + '</b><i>' + cnt + ' record' + (cnt === 1 ? '' : 's') + '</i></div>' +
       '<div class="tv-tile"><span>Likely deductible</span><b>' + money0(ded) + '</b><i>after meals at 50% and business-use %</i></div>' +
-      '<div class="tv-tile"><span>Income outside Square</span><b>' + money0(inc) + '</b><i>catering checks, event payouts</i></div>' +
+      '<button type="button" class="tv-tile" data-tvv="square"><span>Square sales (net)</span><b>' + money0(sqInc) + '</b><i>' + (sqInc ? 'by month, from Square' : 'builds from Square') + '</i></button>' +
+      '<div class="tv-tile"><span>Income outside Square</span><b>' + money0(inc) + '</b><i>Zelle and check invoices, payouts</i></div>' +
       '<button type="button" class="tv-tile' + (nofile ? ' warn' : ' ok') + '" data-tvflag="nofile"><span>No receipt</span><b>' + nofile + '</b><i>' + (nofile ? 'tap to see them' : 'all have one') + '</i></button>' +
       (review ? '<button type="button" class="tv-tile warn" data-tvflag="review"><span>Needs a look</span><b>' + review + '</b><i>tap to see them</i></button>' : '') +
       (ib.held ? '<button type="button" class="tv-tile warn" data-tvv="inbox"><span>Emails waiting</span><b>' + ib.held + '</b><i>approve or ignore</i></button>' : '');
@@ -23827,6 +23881,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (T.view === 'dates') return paintDates();
     if (T.view === 'inbox') return paintInbox();
     if (T.view === 'stmts') return paintStmts();
+    if (T.view === 'square') return paintSquare();
+    if (T.view === 'pl') return paintPL();
     paintBills();
   }
 
@@ -23840,6 +23896,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (f === 'dupe' && !x.dupe) return false;
       if (f === 'email' && x.source !== 'email') return false;
       if (f === 'statement' && x.source !== 'statement') return false;
+      if (f === 'square' && x.source !== 'square') return false;
+      if (f === 'invoice' && x.source !== 'invoice') return false;
+      if (T.mf && String(x.doc_date).slice(0, 7) !== T.mf) return false;
       if (q) { var hay = [x.vendor, x.notes, cat(x.category).label, (x.amount_cents / 100).toFixed(2), x.file_name].join(' ').toLowerCase(); if (hay.indexOf(q) < 0) return false; }
       return true;
     });
@@ -23863,6 +23922,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       if (x.needs_review) chips += '<span class="tv-chip warn">Needs a look</span>';
       if (x.dupe) chips += '<span class="tv-chip red">Possible duplicate</span>';
       if (x.source === 'statement') chips += '<span class="tv-chip mail" title="Invoice ' + e(x.ref_no || '') + '">' + (x.amount_cents < 0 ? 'Return \u00b7 ' : '') + 'From statement</span>';
+      if (x.source === 'square') chips += '<span class="tv-chip in">From Square</span>';
+      if (x.source === 'invoice') chips += '<span class="tv-chip in">From invoice ' + e(x.ref_no || '') + '</span>';
       if (x.source === 'email') chips += '<span class="tv-chip mail" title="' + e(x.email_from || '') + '">From email</span>';
       if (x.business_pct < 100) chips += '<span class="tv-chip">' + x.business_pct + '% business</span>';
       if (c.pct === 50) chips += '<span class="tv-chip">50% deductible</span>';
@@ -23871,10 +23932,10 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         '<div class="tv-main"><div class="tv-v">' + e(x.vendor) + '</div><div class="tv-c">' + e(c.label) + (c.line ? ' · <span class="tv-ln">' + e(c.line) + '</span>' : '') + '</div>' +
         (chips ? '<div class="tv-chips">' + chips + '</div>' : '') + (x.notes ? '<div class="tv-note">' + e(x.notes) + '</div>' : '') + '</div>' +
         '<div class="tv-side"><div class="tv-amt-v' + (x.kind === 'income' ? ' in' : '') + '">' + (x.kind === 'form' && !+x.amount_cents ? '' : (x.kind === 'income' ? '+' : '') + money(x.amount_cents)) + '</div>' +
-        '<div class="tv-btns">' + (x.has_file ? '<button type="button" class="tv-mini" data-tvview="' + x.id + '">Receipt</button>' : '') + '<button type="button" class="tv-mini" data-tvedit="' + x.id + '">Edit</button></div></div>' +
+        '<div class="tv-btns">' + (x.file_path ? '<button type="button" class="tv-mini" data-tvview="' + x.id + '">Receipt</button>' : '') + (x.source === 'square' ? '<button type="button" class="tv-mini" data-sqm="' + e(x.ref_no || '') + '">Month</button>' : x.source === 'invoice' ? '' : '<button type="button" class="tv-mini" data-tvedit="' + x.id + '">Edit</button>') + '</div></div>' +
       '</div>';
     });
-    $('tvBody').innerHTML = '<div class="tv-sum">' + list.length + ' shown' + (sum ? ' · expenses ' + money(sum) : '') + '</div>' + html;
+    $('tvBody').innerHTML = (T.mf ? '<div class="tv-mf">Only ' + fmt(T.mf + '-15', { month: 'long', year: 'numeric' }) + ' <button type="button" class="tv-link" data-tvmf="">Show all months</button></div>' : '') + '<div class="tv-sum">' + list.length + ' shown' + (sum ? ' · expenses ' + money(sum) : '') + '</div>' + html;
   }
 
   function paintTotals(){
@@ -23889,7 +23950,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         '</tbody><tfoot><tr><td colspan="2">Total</td><td class="n">' + sum(exp, 'count') + '</td><td class="n">' + money(sum(exp, 'cents')) + '</td><td class="n">' + money(sum(exp, 'deductible_cents')) + '</td></tr></tfoot></table></div>' +
         '<p class="hint">Deductible is a rough guide: meals count at 50% and partly personal costs at their business-use %. Equipment of $2,500+ is usually written off through Section 179 or bonus depreciation, which your accountant picks. Sales tax you paid is part of the cost, not a separate deduction.</p></div>' : '<div class="tv-empty"><b>No expenses for ' + T.year + ' yet.</b></div>') +
       (lines.length ? '<div class="card tv-card"><h3>By tax-return line</h3><div class="tv-tw"><table class="tv-t"><tbody>' + lines.map(function(l){ return '<tr><td>' + e(l) + '</td><td class="n">' + money(by[l]) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="hint">' + ((T.data.filing || 'schedule_c') === 'schedule_c' ? 'How the totals map to Schedule C lines on the owner\u2019s return. Cost of goods sold is Schedule C Part III.' : 'How the totals map to the business return lines. Cost of goods sold goes on Form 1125-A.') + '</p></div>' : '') +
-      (inc.length ? '<div class="card tv-card"><h3>Income not in Square</h3><div class="tv-tw"><table class="tv-t"><tbody>' + inc.map(function(x){ return '<tr><td>' + e(cat(x.category).label) + '</td><td class="n">' + x.count + '</td><td class="n">' + money(x.cents) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="hint">Square sales come from the Sales report. This is money that never went through Square, so the accountant doesn’t miss it.</p></div>' : '') +
+      (inc.filter(function(x){ return x.category === 'square_sales'; }).length ? '<div class="card tv-card"><h3>Square sales</h3><p>' + money(inc.filter(function(x){ return x.category === 'square_sales'; })[0].cents) + ' net sales, from the Square months (no sales tax, no tips). <button type="button" class="tv-link" data-tvv="square">See each month</button></p></div>' : '') +
+      ((inc = inc.filter(function(x){ return x.category !== 'square_sales'; })).length ? '<div class="card tv-card"><h3>Income not in Square</h3><div class="tv-tw"><table class="tv-t"><tbody>' + inc.map(function(x){ return '<tr><td>' + e(cat(x.category).label) + '</td><td class="n">' + x.count + '</td><td class="n">' + money(x.cents) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="hint">Square sales come from the Sales report. This is money that never went through Square, so the accountant doesn’t miss it.</p></div>' : '') +
       '<div class="card tv-card"><h3>By quarter</h3><div class="tv-q">' + q.map(function(x){ return '<div><span>Q' + x.q + '</span><b>' + money0(x.expense_cents) + '</b><i>' + (+x.income_cents ? '+' + money0(x.income_cents) + ' income' : '&nbsp;') + '</i></div>'; }).join('') + '</div><p class="hint">Handy for each owner’s quarterly estimated tax payments.</p></div>';
   }
 
@@ -23939,6 +24001,179 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   }
 
 
+
+
+  // ---------- Square months (books.sql: sqm_list, sqm_refresh, sqm_attach) ----------
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function mLabel(m, long){ return d(String(m).slice(0, 7) + '-15').toLocaleDateString('en-US', { month: long ? 'long' : 'short', year: 'numeric' }); }
+  function paintSquare(){
+    if (!T.sq || T.sq.year !== T.year) {
+      $('tvBody').innerHTML = '<p class="hint">Loading&hellip;</p>';
+      return rpc('sqm_list', { p_year: T.year }).then(function(r){
+        T.sq = r;
+        if (!r.months.length && r.first_month && !T.sqTried) { T.sqTried = true; return rpc('sqm_refresh', { p_month: null }).then(function(){ T.sq = null; paintSquare(); }); }
+        if (T.view === 'square') paintSquare();
+      }, function(er){ $('tvBody').innerHTML = '<div class="tv-empty"><b>Square months aren\u2019t on yet.</b><p>' + e(/does not exist|schema cache/i.test(er.message) ? 'Run books.sql in Supabase \u2192 SQL Editor.' : er.message) + '</p></div>'; });
+    }
+    if (T.sqOpen) return sqMonth(T.sqOpen);
+    var r = T.sq, ms = r.months, tot = { sales: 0, net_cents: 0, tax_cents: 0, tips_cents: 0, fees_cents: 0, dep: 0 };
+    ms.forEach(function(m){ tot.sales += +m.sales; tot.net_cents += +m.net_cents; tot.tax_cents += +m.tax_cents; tot.tips_cents += +m.tips_cents; tot.fees_cents += +m.fees_cents + +(m.payouts.fee_cents || 0); tot.dep += +m.payouts.cents; });
+    var po = r.payouts || {};
+    var status = '<p class="hint">From the copy of your Square sales kept for the Sales report' + (r.synced_at ? ', synced ' + new Date(r.synced_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '') +
+      (r.history_done === false ? '. Older history is still loading.' : '.') +
+      (po.error ? ' <b class="tv-err">Deposits: ' + e(po.error) + '</b>' : po.synced_at ? ' Deposits from Square payouts' + (po.done ? '.' : ', older ones still loading.') : ' Deposits load within the hour.') + '</p>';
+    var rows = ms.map(function(m){
+      var mm = String(m.month).slice(0, 7);
+      return '<tr class="sq-r" data-sqm="' + mm + '"><td><b>' + mLabel(m.month) + '</b>' + (m.closed ? '' : ' <span class="tv-chip">so far</span>') + '</td><td class="n">' + m.sales + '</td><td class="n"><b>' + money(m.net_cents) + '</b></td><td class="n">' + money(m.tax_cents) + '</td><td class="n">' + money(m.tips_cents) + '</td>' +
+        '<td class="n">' + money(+m.fees_cents + +(m.payouts.fee_cents || 0)) + '</td><td class="n">' + (m.payouts.count ? money(m.payouts.cents) : '\u2013') + '</td><td>' + (m.square_pdf ? '<span class="tv-chip in">PDF</span>' : '<span class="tv-chip">add</span>') + '</td></tr>';
+    }).join('');
+    $('tvBody').innerHTML = '<div class="card tv-card"><div class="sq-h"><div><h3>Square months, ' + T.year + '</h3>' + status + '</div><button type="button" class="btn-ghost btn-small" data-sqa="refresh">Refresh from Square</button></div>' +
+      (ms.length ? '<div class="tv-tw"><table class="tv-t sq-t"><thead><tr><th>Month</th><th class="n">Sales</th><th class="n">Net sales</th><th class="n">Sales tax</th><th class="n">Tips</th><th class="n">Fees</th><th class="n">Deposits</th><th>Square PDF</th></tr></thead><tbody>' + rows +
+        '</tbody><tfoot><tr><td>' + T.year + '</td><td class="n">' + tot.sales + '</td><td class="n">' + money(tot.net_cents) + '</td><td class="n">' + money(tot.tax_cents) + '</td><td class="n">' + money(tot.tips_cents) + '</td><td class="n">' + money(tot.fees_cents) + '</td><td class="n">' + money(tot.dep) + '</td><td></td></tr></tfoot></table></div>' +
+        '<p class="hint">Each month is one income record (net sales) and one fee record in Bills. Sales tax goes to Ohio and tips go to staff, so neither counts as income. Tap a month for its statement.</p>'
+      : '<div class="tv-empty"><b>No Square sales in ' + T.year + '.</b><p>' + (r.first_month ? 'Square sales start in ' + mLabel(r.first_month, true) + '.' : 'Once the Sales report has synced from Square, the months build here.') + '</p></div>') + '</div>';
+  }
+  function sqLine(label, c, cls, sub){ return '<div class="sq-l' + (cls ? ' ' + cls : '') + '"><span>' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span><b>' + money(c) + '</b></div>'; }
+  function sqMonth(mm){
+    var m = (T.sq.months || []).find(function(x){ return String(x.month).slice(0, 7) === mm; });
+    if (!m) { T.sqOpen = null; return paintSquare(); }
+    var p = m.payouts || {}, tend = m.tenders || {};
+    var dep = (p.list || []).map(function(x){ return '<div class="sq-l"><span>' + fmt(x.date) + (x.status && x.status !== 'PAID' ? ' <small>' + e(x.status.toLowerCase()) + '</small>' : '') + '</span><b>' + money(x.cents) + '</b></div>'; }).join('');
+    $('tvBody').innerHTML = '<div class="sq-bar"><button type="button" class="tv-link" data-sqa="back">\u2190 All months</button><span class="tv-grow"></span>' +
+      '<label class="btn-ghost btn-small sq-up">' + (m.square_pdf ? 'Replace Square\u2019s PDF' : 'Attach Square\u2019s PDF') + '<input type="file" id="sqPdf" accept="application/pdf,.pdf"></label>' +
+      (m.square_pdf ? '<button type="button" class="btn-ghost btn-small" data-sqa="pdf">Open Square\u2019s PDF</button>' : '') +
+      '<button type="button" class="btn-ghost btn-small" data-sqa="refresh1">Refresh</button><button type="button" class="btn-primary btn-small" data-sqa="print">Print or save as PDF</button></div>' +
+      '<div class="card tv-card sq-stmt" id="sqStmt"><div class="sq-top"><div><span class="sq-k">Square sales statement</span><h3>' + mLabel(m.month, true) + (m.closed ? '' : ' (so far)') + '</h3><p class="hint">Roll-In Shawarma \u00b7 ' + m.sales + ' sales' + (m.refunds ? ', ' + m.refunds + (+m.refunds === 1 ? ' refund' : ' refunds') : '') + ' \u00b7 Ohio time</p></div>' +
+      '<div class="sq-big"><span>Net sales</span><b>' + money(m.net_cents) + '</b></div></div>' +
+      '<div class="sq-cols"><div><h4>Sales</h4>' + sqLine('Gross sales', m.gross_cents, '', 'items and service charges, without tip charges') + sqLine('Discounts', -m.discounts_cents) + sqLine('Returns', -m.returns_cents) + sqLine('Net sales', m.net_cents, 'sq-t1', 'the income record for this month') +
+        (+m.app_net_cents ? '<p class="hint">Includes ' + money(m.app_net_cents) + ' of delivery-app sales at menu price. The apps\u2019 commissions aren\u2019t in Square: add their monthly statements as card & app fees.</p>' : '') + '</div>' +
+      '<div><h4>Collected</h4>' + sqLine('Net sales', m.net_cents) + sqLine('Sales tax', m.tax_cents, '', 'goes to Ohio, not income') + sqLine('Tips', m.tips_cents, '', 'go to staff, not income') + sqLine('Total collected', m.collected_cents, 'sq-t1') +
+        '<h4>By payment type</h4>' + Object.keys(tend).sort(function(a, b){ return tend[b] - tend[a]; }).map(function(k){ return sqLine(e(k), tend[k]); }).join('') + '</div>' +
+      '<div><h4>Fees</h4>' + sqLine('Square processing fees', m.fees_cents) + (+p.fee_cents ? sqLine('Instant-transfer fees', p.fee_cents) : '') + sqLine('Fees (expense record)', +m.fees_cents + +(p.fee_cents || 0), 'sq-t1') +
+        '<h4>Deposits to the bank</h4>' + (dep || '<p class="hint">' + (m.payouts_synced ? 'No deposits arrived this month.' : 'Deposits load from Square within the hour.') + '</p>') + (p.count ? sqLine(p.count + ' deposits', p.cents, 'sq-t1') : '') + '</div></div>' +
+      '<p class="hint sq-foot">Built from Square\u2019s payments and refunds' + (m.built_at ? ' on ' + new Date(m.built_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '') + '. ' +
+        (m.square_pdf ? 'Square\u2019s own statement is attached' + (m.square_pdf_by ? ' (by ' + e(m.square_pdf_by) + ')' : '') + '.' : 'Square\u2019s own statement isn\u2019t attached yet: download it from Square Dashboard \u2192 Banking or Reports and attach it here.') +
+        ' Deposits are dated the day Square sent them; the bank may show them a day or two later.</p></div>';
+  }
+  function sqPdfPick(input){
+    var f = input.files && input.files[0]; input.value = '';
+    if (!f) return;
+    if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) return msg('Pick Square\u2019s statement as a PDF.', 'error');
+    var path = String(today()).slice(0, 4) + '/' + uuid() + '.pdf', mm = T.sqOpen;
+    msg('Uploading ' + f.name + '\u2026');
+    sb.storage.from(BUCKET).upload(path, f, { contentType: 'application/pdf', upsert: false }).then(function(r){
+      if (r.error) throw new Error('Upload failed: ' + r.error.message);
+      return rpc('sqm_attach', { p_month: mm + '-01', p_path: path, p_name: f.name });
+    }).then(function(){ msg('Square\u2019s statement is attached to ' + mLabel(mm + '-01', true) + '.'); T.sq = null; load(); paintSquare(); }, function(er){ msg(er.message, 'error'); });
+  }
+  function sqAct(b){
+    var a = b.getAttribute('data-sqa');
+    if (a === 'back') { T.sqOpen = null; return paintSquare(); }
+    if (a === 'print') { document.documentElement.classList.add('sq-printing'); setTimeout(function(){ window.print(); setTimeout(function(){ document.documentElement.classList.remove('sq-printing'); }, 300); }, 50); return; }
+    if (a === 'pdf') {
+      var m = (T.sq.months || []).find(function(x){ return String(x.month).slice(0, 7) === T.sqOpen; });
+      return sb.storage.from(BUCKET).createSignedUrl(m.square_pdf_path, 300).then(function(r){ if (r.error || !r.data) throw new Error('Couldn\u2019t open it.'); window.open(r.data.signedUrl, '_blank', 'noopener'); }).catch(function(er){ msg(er.message, 'error'); });
+    }
+    b.disabled = true;
+    if (a === 'refresh1') return rpc('sqm_refresh', { p_month: T.sqOpen + '-01' }).then(function(){ msg('Rebuilt from the latest Square data.'); T.sq = null; load(); paintSquare(); }, function(er){ b.disabled = false; msg(er.message, 'error'); });
+    if (a === 'refresh') {
+      msg('Getting the latest sales and deposits from Square\u2026');
+      return sb.functions.invoke('square-sync', { body: { mode: 'payouts' } }).then(function(res){
+        if (res && res.data && res.data.error) msg('Square: ' + res.data.error, 'error');
+        return rpc('sqm_refresh', { p_month: null });
+      }).then(function(n){ msg('Square months are up to date.'); T.sq = null; load(); paintSquare(); }, function(er){ b.disabled = false; msg(er.message, 'error'); });
+    }
+  }
+
+  // ---------- Profit & loss (books.sql: pl_report) ----------
+  function plBuild(r){
+    var cs = r.categories || [], line = {}; cs.forEach(function(c){ line[c.key] = c; });
+    var P = []; for (var i = 1; i <= 12; i++) P.push({ m: i, sq: 0, inc: {}, cogs: {}, exp: {}, payV: 0, payE: 0, payEst: false, tax: 0, tips: 0, app: 0, dep: 0, stPaid: 0 });
+    (r.lines || []).forEach(function(l){
+      var p = P[l.m - 1], c = +l.cents;
+      if (l.kind === 'income') { if (l.category === 'square_sales') p.sq += c; else p.inc[l.category] = (p.inc[l.category] || 0) + c; p.tax += (l.category !== 'square_sales' ? +l.tax_cents || 0 : 0); }
+      else if (l.category === 'payroll') p.payV += c;
+      else if ((line[l.category] || {}).line === 'Cost of goods sold') p.cogs[l.category] = (p.cogs[l.category] || 0) + c;
+      else p.exp[l.category] = (p.exp[l.category] || 0) + c;
+    });
+    (r.square || []).forEach(function(s){ var p = P[+String(s.month).slice(5, 7) - 1]; p.tax += +s.tax_cents; p.tips += +s.tips_cents; p.app += +s.app_net_cents; p.dep += +s.payouts.cents; });
+    (r.payroll || []).forEach(function(x){ var p = P[x.m - 1]; p.payE = +x.wages_cents + +x.employer_tax_cents; });
+    (r.sales_tax || []).forEach(function(x){ var p = P[+String(x.period).slice(5, 7) - 1]; if (x.filed_at) p.stPaid += Math.round(+x.paid * 100); });
+    P.forEach(function(p){
+      p.pay = p.payV || p.payE; p.payEst = !p.payV && !!p.payE;
+      var sum = function(o){ return Object.keys(o).reduce(function(a, k){ return a + o[k]; }, 0); };
+      p.incT = p.sq + sum(p.inc); p.cogsT = sum(p.cogs); p.gross = p.incT - p.cogsT; p.expT = sum(p.exp) + p.pay; p.net = p.gross - p.expT;
+    });
+    return P;
+  }
+  function plGroup(P, by){
+    if (by === 'month') return P.map(function(p){ return { k: MON[p.m - 1], ms: [p.m], p: [p] }; });
+    if (by === 'quarter') return [1, 2, 3, 4].map(function(q){ return { k: 'Q' + q, ms: [q * 3 - 2, q * 3 - 1, q * 3], p: P.slice(q * 3 - 3, q * 3) }; });
+    return [];
+  }
+  function paintPL(){
+    if (!T.isAdmin) { T.view = 'bills'; return paint(); }
+    if (!T.pl || T.pl.year !== T.year) {
+      $('tvBody').innerHTML = '<p class="hint">Loading&hellip;</p>';
+      return rpc('pl_report', { p_year: T.year }).then(function(r){ T.pl = r; if (T.view === 'pl') paintPL(); }, function(er){ $('tvBody').innerHTML = '<div class="tv-empty"><b>Profit & loss isn\u2019t on yet.</b><p>' + e(/does not exist|schema cache/i.test(er.message) ? 'Run books.sql in Supabase \u2192 SQL Editor.' : er.message) + '</p></div>'; });
+    }
+    var r = T.pl, P = plBuild(r), by = T.plBy || 'quarter', G = plGroup(P, by), cur = +String(r.today).slice(5, 7), thisYear = +String(r.today).slice(0, 4) === T.year;
+    var sumF = function(f){ return P.reduce(function(a, p){ return a + f(p); }, 0); };
+    var keys = function(fld){ var k = {}; P.forEach(function(p){ Object.keys(p[fld]).forEach(function(x){ k[x] = (k[x] || 0) + p[fld][x]; }); }); return Object.keys(k).sort(function(a, b){ return k[b] - k[a]; }); };
+    var cell = function(v, ms, catk, strong){ var mm = ms && ms.length === 1 ? T.year + '-' + String(ms[0]).padStart(2, '0') : ''; return '<td class="n' + (strong ? ' pl-s' : '') + (v < 0 ? ' pl-neg' : '') + '">' + (catk && v ? '<button type="button" class="pl-d" data-pld="' + mm + '|' + catk + '">' + money0(v) + '</button>' : v ? money0(v) : '<span class="pl-z">\u2013</span>') + '</td>'; };
+    var row = function(label, f, catk, cls, flag){ return '<tr class="' + (cls || '') + '"><th scope="row">' + label + '</th>' + G.map(function(g){ return cell(g.p.reduce(function(a, p){ return a + f(p); }, 0), g.ms, catk, cls); }).join('') + cell(sumF(f), null, catk && by !== 'month' ? catk : '', cls || 'pl-y') + '</tr>'; };
+    var head = '<tr><th></th>' + G.map(function(g){ return '<th class="n">' + g.k + '</th>'; }).join('') + '<th class="n">' + T.year + '</th></tr>';
+    var body = '<tr class="pl-sec"><th colspan="' + (G.length + 2) + '">Income</th></tr>' +
+      row('Square sales (net)', function(p){ return p.sq; }, 'square_sales') +
+      keys('inc').map(function(k){ return row(e(cat(k).label), function(p){ return p.inc[k] || 0; }, k); }).join('') +
+      row('Total income', function(p){ return p.incT; }, '', 'pl-t') +
+      '<tr class="pl-sec"><th colspan="' + (G.length + 2) + '">Cost of goods sold</th></tr>' +
+      keys('cogs').map(function(k){ return row(e(cat(k).label), function(p){ return p.cogs[k] || 0; }, k); }).join('') +
+      row('Gross profit', function(p){ return p.gross; }, '', 'pl-t') +
+      '<tr class="pl-sec"><th colspan="' + (G.length + 2) + '">Expenses</th></tr>' +
+      row('Payroll' + (P.some(function(p){ return p.payEst; }) ? ' <small>est.</small>' : ''), function(p){ return p.pay; }, 'payroll') +
+      keys('exp').map(function(k){ return row(e(cat(k).label), function(p){ return p.exp[k] || 0; }, k); }).join('') +
+      row('Total expenses', function(p){ return p.expT; }, '', 'pl-t') +
+      row('Net profit', function(p){ return p.net; }, '', 'pl-net');
+    var pass = '<tr class="pl-sec"><th colspan="' + (G.length + 2) + '">Not income or expense (passed through)</th></tr>' +
+      row('Sales tax collected', function(p){ return p.tax; }) + row('Sales tax paid to Ohio', function(p){ return p.stPaid; }) + row('Tips collected for staff', function(p){ return p.tips; }) +
+      row('Square deposits to the bank', function(p){ return p.dep; });
+    var incT = sumF(function(p){ return p.incT; }), net = sumF(function(p){ return p.net; }), cogsT = sumF(function(p){ return p.cogsT; });
+    var notes = [];
+    if (P.some(function(p){ return p.payEst; })) notes.push('Payroll marked est. comes from the approved pay periods: wages without tips, plus 7.65% employer Social Security and Medicare. Square Payroll\u2019s reports have the exact figures: add them as Wages & payroll taxes bills and they replace the estimate for that month.');
+    var app = sumF(function(p){ return p.app; }); if (app) notes.push('Square sales include ' + money0(app) + ' of delivery-app sales at menu price. The apps\u2019 commissions aren\u2019t in Square: add each app\u2019s monthly statement as card & app fees.');
+    if (+r.invoices_by_square_cents) notes.push(money0(r.invoices_by_square_cents) + ' of invoices were paid by card through Square, so they\u2019re inside Square sales, not counted again.');
+    notes.push('Owner money put in or taken out isn\u2019t an expense, so it isn\u2019t here. Equipment of $2,500+ shows as spent when bought; your accountant may spread it out (depreciation) or take it all at once (Section 179).');
+    if (thisYear) notes.push(MON[cur - 1] + ' is still going: its numbers are so far.');
+    $('tvBody').innerHTML = '<div class="pl-tiles"><div><span>Income</span><b>' + money0(incT) + '</b></div><div><span>Food & packaging</span><b>' + money0(cogsT) + '</b><i>' + (incT ? Math.round(cogsT / incT * 100) + '% of income' : '') + '</i></div>' +
+      '<div><span>Expenses</span><b>' + money0(sumF(function(p){ return p.expT; })) + '</b></div><div class="' + (net < 0 ? 'neg' : 'pos') + '"><span>Net profit</span><b>' + (net < 0 ? '\u2212' : '') + money0(Math.abs(net)) + '</b><i>' + (incT ? Math.round(net / incT * 100) + '% of income' : '') + '</i></div></div>' +
+      '<div class="card tv-card"><div class="sq-h"><h3>Profit &amp; loss, ' + T.year + '</h3><div class="si-filters">' + ['quarter', 'month'].map(function(k){ return '<button type="button" class="' + (by === k ? 'on' : '') + '" data-plq="' + k + '">' + (k === 'quarter' ? 'By quarter' : 'By month') + '</button>'; }).join('') +
+      '<button type="button" id="plCsv">Download .csv</button></div></div>' +
+      '<div class="tv-tw"><table class="tv-t pl-t"><thead>' + head + '</thead><tbody>' + body + pass + '</tbody></table></div>' +
+      '<p class="hint">Tap a number to see the records behind it. Amounts use each bill\u2019s business-use %; the 50% meals limit is a tax rule, so it\u2019s in Totals, not here.</p></div>' +
+      '<div class="card tv-card"><h3>Good to know</h3><ul class="pl-notes">' + notes.map(function(n){ return '<li>' + n + '</li>'; }).join('') + '</ul></div>';
+  }
+  function plCsv(){
+    var P = plBuild(T.pl), q = function(v){ v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var out = [['Line'].concat(MON).concat([T.year])];
+    var add = function(label, f){ var vals = P.map(function(p){ return (f(p) / 100).toFixed(2); }); out.push([label].concat(vals).concat([(P.reduce(function(a, p){ return a + f(p); }, 0) / 100).toFixed(2)])); };
+    var ks = function(fld){ var k = {}; P.forEach(function(p){ Object.keys(p[fld]).forEach(function(x){ k[x] = 1; }); }); return Object.keys(k); };
+    add('Square sales (net)', function(p){ return p.sq; });
+    ks('inc').forEach(function(k){ add(cat(k).label, function(p){ return p.inc[k] || 0; }); });
+    add('Total income', function(p){ return p.incT; });
+    ks('cogs').forEach(function(k){ add(cat(k).label + ' (COGS)', function(p){ return p.cogs[k] || 0; }); });
+    add('Gross profit', function(p){ return p.gross; });
+    add('Payroll', function(p){ return p.pay; });
+    ks('exp').forEach(function(k){ add(cat(k).label, function(p){ return p.exp[k] || 0; }); });
+    add('Total expenses', function(p){ return p.expT; });
+    add('Net profit', function(p){ return p.net; });
+    add('Sales tax collected (not income)', function(p){ return p.tax; });
+    add('Sales tax paid to Ohio', function(p){ return p.stPaid; });
+    add('Tips collected for staff (not income)', function(p){ return p.tips; });
+    add('Square deposits to the bank', function(p){ return p.dep; });
+    var blob = new Blob([out.map(function(r){ return r.map(q).join(','); }).join('\n')], { type: 'text/csv' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'profit-and-loss-' + T.year + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){ a.remove(); }, 500);
+  }
 
   // ---------- Statements (statement-import.sql + the statement-import function) ----------
   T.siSkip = {}; T.siChg = {}; T.siFilter = 'all';
@@ -24432,8 +24667,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   document.addEventListener('click', function(ev){
     if (!ev.target.closest || !ev.target.closest('#panelTaxvault')) return;
     var t = ev.target, b;
-    if ((b = t.closest('[data-tvv]'))) { T.view = b.getAttribute('data-tvv'); if (T.view === 'stmts' && !b.hasAttribute('data-keep')) { T.siOpen = null; T.siList = null; } return paint(); }
+    if ((b = t.closest('[data-tvv]'))) { T.view = b.getAttribute('data-tvv'); T.mf = null; if (T.view === 'square') T.sqOpen = null; if (T.view === 'stmts' && !b.hasAttribute('data-keep')) { T.siOpen = null; T.siList = null; } return paint(); }
     if ((b = t.closest('[data-sia]'))) return siAct(b);
+    if ((b = t.closest('[data-sqm]'))) { T.view = 'square'; T.sqOpen = b.getAttribute('data-sqm'); return paint(); }
+    if ((b = t.closest('[data-sqa]'))) return sqAct(b);
+    if ((b = t.closest('[data-tvmf]'))) { T.mf = b.getAttribute('data-tvmf') || null; return paint(); }
+    if ((b = t.closest('[data-pld]'))) { var pd = b.getAttribute('data-pld').split('|'); T.view = 'bills'; T.mf = pd[0] || null; $('tvKind').value = ''; fillCatFilter(''); $('tvCat').value = pd[1] || ''; $('tvFlag').value = pd[2] || ''; $('tvQ').value = ''; return paint(); }
+    if ((b = t.closest('[data-plq]'))) { T.plBy = b.getAttribute('data-plq'); return paintPL(); }
+    if (t.closest('#plCsv')) return plCsv();
     if ((b = t.closest('[data-sif]'))) { T.siFilter = b.getAttribute('data-sif'); return paintStmts(); }
     if ((b = t.closest('[data-tvflag]'))) { T.view = 'bills'; $('tvFlag').value = b.getAttribute('data-tvflag'); $('tvKind').value = ''; fillCatFilter(''); $('tvCat').value = ''; return paint(); }
     if ((b = t.closest('[data-tvk]'))) { if (T.ed && T.ed.kind === 'form' && !T.isAdmin) return; T.touched.kind = true; return setKind(b.getAttribute('data-tvk')); }
@@ -24457,6 +24698,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     if (t.id === 'tvFile' || t.id === 'tvFile2') return picked(t, false);
     if (t.id === 'tvFile3') return picked(t, true);
     if (t.id === 'tvStmtFile') return siPick(t);
+    if (t.id === 'sqPdf') return sqPdfPick(t);
     if (t.matches('[data-sichk]')) { var kk = t.getAttribute('data-sichk'); if (t.checked) delete T.siSkip[kk]; else T.siSkip[kk] = true; return siTotals(); }
     if (t.matches('[data-sicat]')) { var pk = t.getAttribute('data-sicat').split('#'); (T.siChg[pk[0]] = T.siChg[pk[0]] || {})[pk[1]] = t.value; return siTotals(); }
     if (t.id === 'tvFile4') return addPart(t);
