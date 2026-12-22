@@ -1842,6 +1842,47 @@
 .cu-chip.rv-chip{ background:#fff4d6; color:#7a5300; max-width:100%; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; }
 .cu-chip.rv-chip.r1, .cu-chip.rv-chip.r2, .cu-chip.rv-chip.r3{ background:#fde8e6; color:var(--ds-red-ink, #b3261e); }
 @media (max-width: 640px){ .rv-top{ grid-template-columns:1fr; gap:12px; } }
+
+/* Review replies (review-replies.sql) */
+.rv-reply{ margin-top:10px; padding:10px 12px; border-radius:10px; background:var(--ds-surface-2, rgba(0,0,0,.04)); font-size:13.5px; }
+.rv-reply.st-sent{ background:var(--ds-green-bg); color:var(--ds-green-ink); }
+.rv-reply.st-needs_owner{ background:var(--ds-amber-bg); color:var(--ds-amber-ink); }
+.rv-reply.st-failed{ background:var(--ds-red-bg); color:var(--ds-red-ink); }
+.rv-reply-h{ font-weight:600; }
+.rv-reply details{ margin-top:4px; }
+.rv-reply summary{ cursor:pointer; font-size:12.5px; }
+.rv-reply-b{ margin-top:6px; padding:8px 10px; background:var(--ds-surface, #fff); color:var(--ds-text, #222); border-radius:8px; line-height:1.5; white-space:normal; overflow-wrap:anywhere; }
+.rv-acts{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:8px; }
+.rv-hint{ font-size:12.5px; }
+.rv-noreply{ margin-top:8px; font-size:13px; color:var(--ds-text-2); }
+.rv-comp{ margin-top:10px; padding:12px; border:1px solid var(--ds-border); border-radius:12px; background:var(--ds-surface, #fff); }
+.rv-tpls{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px; font-size:12.5px; color:var(--ds-text-2); }
+.rv-tpl{ display:inline-flex; gap:6px; align-items:center; font:inherit; font-size:13px; color:var(--ds-text, #222); border:1px solid var(--ds-border); background:none; border-radius:999px; padding:4px 6px 4px 10px; cursor:pointer; }
+.rv-tpl-x{ display:inline-block; min-width:18px; height:18px; line-height:18px; text-align:center; border-radius:999px; color:var(--ds-text-2); font-size:13px; }
+.rv-tpl-x:hover{ background:var(--ds-red-bg); color:var(--ds-red-ink); }
+.rv-tpl-x.sure{ background:var(--ds-red-bg); color:var(--ds-red-ink); padding:0 6px; font-size:12px; }
+.rv-comp-top{ display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:6px; }
+.rv-comp-top label{ font-weight:600; font-size:14px; min-width:0; overflow-wrap:anywhere; }
+.rv-comp-top small{ font-weight:400; color:var(--ds-text-2); }
+.rv-body{ width:100%; box-sizing:border-box; font:inherit; font-size:16px; line-height:1.5; padding:10px; border:1px solid var(--ds-border); border-radius:10px; resize:vertical; min-height:110px; }
+.rv-credit{ margin-top:10px; font-size:13.5px; }
+.rv-credit > span{ display:block; font-weight:600; margin-bottom:6px; }
+.rv-amts{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+.rv-amt{ font:inherit; font-size:13.5px; border:1px solid var(--ds-border); background:none; color:inherit; border-radius:999px; padding:5px 12px; cursor:pointer; }
+.rv-amt.on{ background:var(--ds-text, #222); color:var(--ds-bg, #fff); border-color:transparent; }
+.rv-other{ display:inline-flex; gap:4px; align-items:center; }
+.rv-other input{ width:72px; font-size:16px; padding:4px 6px; }
+.rv-exp{ display:inline-flex; gap:6px; align-items:center; margin-top:8px; }
+.rv-exp input{ font-size:16px; }
+.rv-lim{ margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--ds-amber-bg); color:var(--ds-amber-ink); }
+.rv-cmsg{ font-size:13px; }
+.rv-cmsg.err{ color:var(--ds-red-ink); }
+.rv-tplname{ display:inline-flex; gap:6px; align-items:center; }
+.rv-tplname input{ font-size:16px; padding:4px 8px; width:170px; max-width:60vw; }
+.rv-limset{ margin-top:10px; font-size:12.5px; color:var(--ds-text-2); }
+.rv-limset select{ font-size:14px; }
+.cu-stat.warn{ background:var(--ds-amber-bg); color:var(--ds-amber-ink); }
+.rv-acts > *{ flex:0 0 auto; width:auto; }
 </style>
 <style id="ds">
 /* ==========================================================================
@@ -9678,6 +9719,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         document.getElementById('tabCommBtn').classList.remove('hidden');
         if (window.pbInit) window.pbInit(isAdmin);   // public-events.sql
         if (window.tvInit) window.tvInit(isAdmin);   // tax-vault.sql
+        if (window.rvAlertsLoad) window.rvAlertsLoad();   // review-replies.sql
         if (window.trkInit) window.trkInit(isAdmin); // trucks.sql
         if (window.spotInit) window.spotInit();      // neighbor-spotlight.sql
         if (window.ggInit) window.ggInit(isAdmin);
@@ -9762,6 +9804,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   window.homePeAlerts = function(list){ if (JSON.stringify(list) !== JSON.stringify(homeState.peAlerts || [])) { homeState.peAlerts = list; renderHomeTodo(); } };
   // Today command center (40-today-pulse.js): late orders, low stock, overdue invoices. Items may carry a one-tap action.
   window.homePulseAlerts = function(list){ if (JSON.stringify(list) !== JSON.stringify(homeState.pulse || [])) { homeState.pulse = list; renderHomeTodo(); } };
+  window.homeRvAlerts = function(a){ if (JSON.stringify(a || null) !== JSON.stringify(homeState.rvAlerts || null)) { homeState.rvAlerts = a || null; renderHomeTodo(); } };   // review-replies.sql
   window.homeTaxAlerts = function(list){ if (JSON.stringify(list) !== JSON.stringify(homeState.salesTax || [])) { homeState.salesTax = list; renderHomeTodo(); } };
   function renderHomeTodo(){
     var h = homeState, out = [];
@@ -9800,6 +9843,11 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       (h.pulse || []).forEach(function(x){
         out.push(x.act ? '<div class="todo-row">' + todoHtml(x.n, x.title, x.sub, x.tab, x.red) + '<button type="button" class="btn-ghost btn-small todo-act" data-todo-act="' + esc(x.act) + '">' + esc(x.actLabel || 'Do it') + '</button></div>' : todoHtml(x.n, x.title, x.sub, x.tab, x.red));
       });
+      if (h.rvAlerts) { var rv = h.rvAlerts;   // review-replies.sql
+        if (rv.is_admin && rv.needs_owner) out.push(todoHtml(rv.needs_owner, rv.needs_owner === 1 ? 'Review reply waits for your OK' : rv.needs_owner + ' review replies wait for your OK', 'A manager added more store credit than their limit. Customers \u2192 Reviews: send it or change it.', 'reviews', true));
+        if (rv.failed) out.push(todoHtml(rv.failed, (rv.failed === 1 ? 'Review reply' : 'Review replies') + ' didn\u2019t send', 'Customers \u2192 Reviews: tap Send again.', 'reviews', true));
+        if (rv.low_unreplied) out.push(todoHtml(rv.low_unreplied, (rv.low_unreplied === 1 ? 'Low review' : 'Low reviews') + ' with no reply', 'A quick reply (and maybe credit) often wins the guest back.', 'reviews', false));
+      }
       if (h.caterNew) out.push(todoHtml(h.caterNew, 'New catering ' + (h.caterNew === 1 ? 'request' : 'requests'), 'Reply within a day to win the booking.', 'catering'));
       if (h.adsPending) out.push(todoHtml(h.adsPending, (h.adsPending === 1 ? 'Ad' : 'Ads') + ' waiting for approval', adsState.isAdmin ? 'Check it and tap Approve & launch.' : 'An admin needs to approve it.', 'ads'));
       if (h.postsGap) out.push(todoHtml('!', (h.postsGapName || 'Tomorrow') + '’s post ' + (h.postsGapName === 'Today' ? 'isn’t out yet' : 'isn’t scheduled yet'), h.postsGap.draft ? 'A draft is ready. Check it and post or schedule it.' : 'Draft one or pick one from the post bank.', 'posts', h.postsGapName === 'Today'));
@@ -9823,6 +9871,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var b = e.target.closest('[data-go]');
     if (b) { var go = b.getAttribute('data-go');
       if (go === 'members') { showTab('customerInfo'); if (window.cuShowView) window.cuShowView('members'); return; }
+      if (go === 'reviews') { showTab('customerInfo'); if (window.cuOpenReviews) window.cuOpenReviews({ open: true }); return; }
       showTab(go); if (go === 'salestax' && window.txOpen) window.txOpen(); }
   });
 
@@ -16611,11 +16660,141 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       (low || v.handled_at || v.note ? '<div class="rv-handle"><label class="rv-check"><input type="checkbox" class="rv-hd"' + (v.handled_at ? ' checked' : '') + '> Handled</label>' +
         '<input type="text" class="rv-note" maxlength="500" placeholder="What did you do? e.g. called, refunded, gave credit" value="' + esc(v.note || '') + '" aria-label="Staff note">' +
         '<button type="button" class="btn-secondary btn-small rv-save">Save</button><span class="rv-saved" role="status"></span></div>' : '') +
+      (inDrawer ? '' : rvReplyHtml(v)) +
       '</article>';
   }
+  // ---------- Replies (review-replies.sql + the review-reply function) ----------
+  function rvMoney(c){ c = Number(c) || 0; return '$' + (c / 100).toFixed(2).replace(/\.00$/, ''); }
+  function rvDay(d){ return d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : ''; }
+  function rvReplyHtml(v){
+    var r = v.reply, out = '';
+    if (r) {
+      var credit = r.credit_cents ? ' · ' + rvMoney(r.credit_cents) + ' credit' + (r.status === 'sent' ? (r.credit_used ? ', used' : r.credit_ends ? ', ends ' + rvDay(r.credit_ends) : '') : '') : '';
+      var head = r.status === 'sent' ? '✉ Replied by ' + esc(String(r.by || '').split(' ')[0]) + ' · ' + esc(cuNY(r.sent_at || r.at, { month: 'short', day: 'numeric' })) + esc(credit) + (r.approved_by ? ' · OK’d by ' + esc(String(r.approved_by).split(' ')[0]) : '')
+        : r.status === 'needs_owner' ? '⏳ Waiting for the owner’s OK' + esc(credit) + ' · from ' + esc(String(r.by || '').split(' ')[0])
+        : r.status === 'failed' ? '⚠ Reply didn’t send' + (r.error ? ': ' + esc(r.error) : '')
+        : 'Sending…';
+      out += '<div class="rv-reply st-' + esc(r.status) + '" data-reply="' + esc(r.id) + '"><div class="rv-reply-h">' + head + '</div>' +
+        '<details' + (r.status === 'needs_owner' ? ' open' : '') + '><summary>The reply</summary><div class="rv-reply-b">' + esc(r.body).replace(/\n/g, '<br>') + '</div></details>' +
+        (r.status === 'needs_owner' ? '<div class="rv-acts">' + (cu.rvt && cu.rvt.is_admin ? '<button type="button" class="btn-primary btn-small" data-rva="approve">Send it with ' + rvMoney(r.credit_cents) + ' credit</button><button type="button" class="tv-link" data-rva="edit">Change it first</button>' : '<span class="rv-hint">The owner sees this on Today.</span>') + '<button type="button" class="tv-link" data-rva="cancel">Cancel</button></div>' : '') +
+        (r.status === 'failed' ? '<div class="rv-acts"><button type="button" class="btn-primary btn-small" data-rva="retry">Send again</button><button type="button" class="tv-link" data-rva="cancel">Cancel</button></div>' : '') +
+        '</div>';
+    }
+    if (!v.can_reply) return out + '<div class="rv-noreply">No email on this review, so a reply can’t be sent.' + (v.order && v.order.phone ? ' Call or text instead.' : '') + '</div>';
+    if (!r || r.status === 'sent' || r.status === 'canceled') out += '<div class="rv-acts rv-start"><button type="button" class="btn-secondary btn-small" data-rva="open">' + (r && r.status === 'sent' ? 'Reply again' : 'Reply') + '</button></div>';
+    return out;
+  }
+  function rvFill(t, v){
+    var o = v.order || {}, first = String(o.name || '').trim().split(/\s+/)[0] || 'there';
+    var dish = ((o.items || []).filter(function(i){ return !/drink|coke|sprite|water|lassi|sauce|fries$/i.test(i.name); })[0] || (o.items || [])[0] || {}).name || 'order';
+    return String(t).replace(/\{first\}/g, first).replace(/\{dish\}/g, dish).replace(/\{stars\}/g, v.rating);
+  }
+  function rvComposer(art, v, edit){
+    var low = v.rating <= 3, t = cu.rvt || { templates: [], limit_cents: 1000, expire_days: 90 }, o = v.order || {};
+    var tpl = (t.templates || []).filter(function(x){ return x.for === 'any' || (x.for === 'low') === low; });
+    var exp = new Date(Date.now() + (t.expire_days || 90) * 86400000), expS = exp.getFullYear() + '-' + String(exp.getMonth() + 1).padStart(2, '0') + '-' + String(exp.getDate()).padStart(2, '0');
+    var tot = Math.round(Number(o.total || 0) * 100);
+    var amts = [[0, 'No credit'], [500, '$5'], [1000, '$10']].concat(tot > 1000 && tot <= (t.max_cents || 10000) ? [[tot, 'Order total ' + rvMoney(tot)]] : []);
+    var html = '<div class="rv-comp"' + (edit ? ' data-edit="' + esc(edit.id) + '"' : '') + '>' +
+      (tpl.length && !edit ? '<div class="rv-tpls"><span>Saved replies:</span>' + tpl.map(function(x){ return '<button type="button" class="rv-tpl" data-tpl="' + esc(x.id) + '">' + esc(x.title) + '<span class="rv-tpl-x" data-tplx="' + esc(x.id) + '" title="Delete this saved reply" aria-label="Delete ' + esc(x.title) + '">×</span></button>'; }).join('') + '</div>' : '') +
+      '<div class="rv-comp-top"><label for="rvBody-' + esc(o.id) + '">Reply to ' + esc(o.name ? o.name.split(' ')[0] : 'the guest') + (v.reply_email || o.email ? ' <small>(' + esc(v.reply_email || o.email) + ')</small>' : '') + '</label>' +
+      (edit ? '' : '<button type="button" class="btn-ghost btn-small" data-rva="ai">✨ Write it for me</button>') + '</div>' +
+      '<textarea class="rv-body" id="rvBody-' + esc(o.id) + '" rows="5" maxlength="2000" placeholder="Hi ' + esc(o.name ? o.name.split(' ')[0] : 'there') + ', thank you for…">' + esc(edit ? edit.body : '') + '</textarea>' +
+      (edit ? '' : '<div class="rv-credit"><span>Add store credit</span><div class="rv-amts">' + amts.map(function(a, i){ return '<button type="button" class="rv-amt' + (i === 0 ? ' on' : '') + '" data-amt="' + a[0] + '">' + esc(a[1]) + '</button>'; }).join('') +
+        '<label class="rv-other">Other $<input type="number" class="rv-amt-in" min="1" max="' + ((t.max_cents || 10000) / 100) + '" step="1" inputmode="decimal"></label></div>' +
+        '<label class="rv-exp hidden">Ends <input type="date" class="rv-exp-in" value="' + expS + '"></label>' +
+        '<div class="rv-lim hidden"></div></div>') +
+      '<div class="rv-acts"><button type="button" class="btn-primary btn-small" data-rva="' + (edit ? 'approve' : 'send') + '">' + (edit ? 'Send it with ' + rvMoney(edit.credit_cents) + ' credit' : 'Send reply') + '</button><button type="button" class="tv-link" data-rva="close">Cancel</button>' +
+      (edit ? '' : '<button type="button" class="tv-link rv-savetpl" data-rva="savetpl">Save as a saved reply</button>') + '<span class="rv-cmsg" role="status"></span></div>' +
+      (t.is_admin && !edit ? '<div class="rv-limset">Managers can add up to <select class="rv-limsel">' + [0, 500, 1000, 1500, 2000, 2500].map(function(c){ return '<option value="' + c + '"' + (c === t.limit_cents ? ' selected' : '') + '>' + (c ? rvMoney(c) : 'no credit') + '</option>'; }).join('') + '</select> on their own; more waits for your OK.</div>' : '') +
+      '</div>';
+    var old = art.querySelector('.rv-comp'); if (old) old.remove();
+    var st = art.querySelector('.rv-start'); if (st) st.classList.add('hidden');
+    art.insertAdjacentHTML('beforeend', html);
+    art._rvAmt = 0; art._rvAi = false;
+    art.querySelector('.rv-body').focus();
+  }
+  function rvAmtUi(art){
+    var c = art._rvAmt || 0, t = cu.rvt || {}, comp = art.querySelector('.rv-comp');
+    comp.querySelector('.rv-exp').classList.toggle('hidden', !c);
+    var over = c > 0 && !t.is_admin && c > (t.limit_cents || 0), lim = comp.querySelector('.rv-lim');
+    lim.classList.toggle('hidden', !over);
+    lim.textContent = over ? 'Over ' + rvMoney(t.limit_cents) + ' needs the owner’s OK. It’s saved and sent once they tap Send.' : '';
+    comp.querySelector('[data-rva="send"]').textContent = !c ? 'Send reply' : over ? 'Ask the owner to OK ' + rvMoney(c) : 'Send reply with ' + rvMoney(c) + ' credit';
+  }
+  function rvFind(art){ var id = art.getAttribute('data-order'); return (cu.rv || []).find(function(x){ return x.order && x.order.id === id; }); }
+  function rvSay(art, t, err){ var m = art.querySelector('.rv-cmsg'); if (m) { m.textContent = t; m.classList.toggle('err', !!err); } else cuMsg('rvMsg', t); }
+  function rvFn(body){
+    return sb.functions.invoke('review-reply', { body: body }).then(function(res){
+      var d = res && res.data;
+      if (res.error && !d) {
+        var ctx = res.error.context;
+        if (ctx && typeof ctx.json === 'function') return ctx.json().then(function(j){ throw new Error(j && j.error || 'Couldn’t reach the review-reply function.'); }, function(){ throw new Error('Couldn’t reach the review-reply function. Is it deployed?'); });
+        throw new Error('Couldn’t reach the review-reply function. Is it deployed?');
+      }
+      if (d && d.error && !d.status) throw new Error(d.error);
+      return d;
+    });
+  }
+  function rvAct(b){
+    var art = b.closest('.rv-item'), a = b.getAttribute('data-rva'), v = rvFind(art) || {}, comp = art.querySelector('.rv-comp');
+    if (a === 'open') return rvComposer(art, v);
+    if (a === 'close') { comp && comp.remove(); var st = art.querySelector('.rv-start'); if (st) st.classList.remove('hidden'); return; }
+    if (a === 'edit') return rvComposer(art, v, v.reply);
+    if (a === 'cancel') { b.disabled = true; return sb.rpc('rv_reply_cancel', { p_reply: v.reply.id }).then(function(r){ if (r.error) { b.disabled = false; return cuMsg('rvMsg', cuErr(r.error)); } rvLoad(false); rvAlertsLoad(); }); }
+    if (a === 'savetpl') {
+      var body = comp.querySelector('.rv-body').value.trim(); if (body.length < 2) return rvSay(art, 'Write the reply first.', true);
+      var row = comp.querySelector('.rv-tplname');
+      if (!row) { b.insertAdjacentHTML('afterend', '<span class="rv-tplname"><input type="text" maxlength="40" placeholder="Name it, e.g. Cold food"><button type="button" class="btn-secondary btn-small" data-rva="savetpl2">Save</button></span>'); comp.querySelector('.rv-tplname input').focus(); return; }
+      return;
+    }
+    if (a === 'savetpl2') {
+      var nm = comp.querySelector('.rv-tplname input').value.trim(), bd = comp.querySelector('.rv-body').value.trim();
+      var o = v.order || {}, first = String(o.name || '').trim().split(/\s+/)[0];
+      if (first) bd = bd.split(first).join('{first}');
+      b.disabled = true;
+      return sb.rpc('rv_template_save', { p: { title: nm, body: bd, for: v.rating <= 3 ? 'low' : 'high' } }).then(function(r){
+        b.disabled = false; if (r.error) return rvSay(art, cuErr(r.error), true);
+        cu.rvt = r.data; rvSay(art, 'Saved as “' + nm + '”.'); var tn = comp.querySelector('.rv-tplname'); if (tn) tn.remove();
+      });
+    }
+    if (a === 'ai') {
+      var ta = comp.querySelector('.rv-body'); b.disabled = true; var lbl = b.textContent; b.textContent = 'Writing…'; rvSay(art, '');
+      return rvFn({ action: 'draft', order_id: v.order.id, credit_cents: art._rvAmt || 0 }).then(function(d){
+        b.disabled = false; b.textContent = lbl; ta.value = d.text || ''; art._rvAi = true; ta.focus(); rvSay(art, 'Check it, change anything, then send.');
+      }, function(er){ b.disabled = false; b.textContent = lbl; rvSay(art, er.message, true); });
+    }
+    if (a === 'send' || a === 'approve' || a === 'retry') {
+      var req = a === 'send' ? { action: 'send', order_id: v.order.id, body: comp.querySelector('.rv-body').value.trim(), credit_cents: art._rvAmt || 0,
+          expire_on: (art._rvAmt ? comp.querySelector('.rv-exp-in').value : null) || null, used_ai: !!art._rvAi }
+        : a === 'approve' ? { action: 'approve', reply_id: v.reply.id, body: comp ? comp.querySelector('.rv-body').value.trim() : null } : { action: 'retry', reply_id: v.reply.id };
+      if (a === 'send' && req.body.length < 2) return rvSay(art, 'Write the reply first.', true);
+      if (a === 'send' && req.credit_cents && !(req.credit_cents >= 100)) return rvSay(art, 'Credit starts at $1.', true);
+      b.disabled = true; var l2 = b.textContent; b.textContent = 'Sending…';
+      return rvFn(req).then(function(d){
+        b.textContent = l2; b.disabled = false;
+        var said = d.status === 'needs_owner' ? 'Saved. It goes out once the owner OKs the credit (they see it on Today).' : d.status === 'sent' ? 'Reply sent to ' + (d.to || v.reply_email || v.order.email || 'the guest') + (d.credit_cents ? ' with ' + rvMoney(d.credit_cents) + ' credit' : '') + '.' : (d.error || 'The email didn’t send. Tap Send again.');
+        rvLoad(false); rvBadge(); rvAlertsLoad(); cuMsg('rvMsg', said);
+      }, function(er){ b.textContent = l2; b.disabled = false; if (comp) rvSay(art, er.message, true); else cuMsg('rvMsg', er.message); });
+    }
+  }
+  function rvAlertsLoad(){
+    sb.rpc('rv_alerts').then(function(r){ if (!r.error && window.homeRvAlerts) window.homeRvAlerts(r.data); });
+  }
+  window.rvAlertsLoad = rvAlertsLoad;
+  function rvTemplatesLoad(){ return sb.rpc('rv_templates').then(function(r){ if (!r.error) cu.rvt = r.data; }); }
   function rvBind(box){
     box.addEventListener('click', function(e){
       var nm = e.target.closest('.cu-name'); if (nm) { e.preventDefault(); cuOpenPerson(nm.getAttribute('data-key')); return; }
+      var x = e.target.closest('[data-tplx]');
+      if (x) { e.preventDefault(); e.stopPropagation(); var tid = x.getAttribute('data-tplx'), art0 = x.closest('.rv-item');
+        if (!x.classList.contains('sure')) { x.classList.add('sure'); x.textContent = 'Delete?'; return; }
+        sb.rpc('rv_template_save', { p: { id: tid, delete: 'true' } }).then(function(r){ if (r.error) return cuMsg('rvMsg', cuErr(r.error)); cu.rvt = r.data; var bt = x.closest('.rv-tpl'); if (bt) bt.remove(); }); return; }
+      var tp = e.target.closest('[data-tpl]');
+      if (tp) { var art1 = tp.closest('.rv-item'), t1 = ((cu.rvt || {}).templates || []).find(function(q){ return q.id === tp.getAttribute('data-tpl'); }); if (t1) { art1.querySelector('.rv-body').value = rvFill(t1.body, rvFind(art1) || {}); art1._rvAi = false; } return; }
+      var am = e.target.closest('[data-amt]');
+      if (am) { var art2 = am.closest('.rv-item'); art2.querySelectorAll('.rv-amt').forEach(function(q){ q.classList.toggle('on', q === am); }); art2.querySelector('.rv-amt-in').value = ''; art2._rvAmt = +am.getAttribute('data-amt'); rvAmtUi(art2); return; }
+      var ra = e.target.closest('[data-rva]'); if (ra) { e.preventDefault(); return rvAct(ra); }
       var b = e.target.closest('.rv-save'); if (!b) return;
       var art = b.closest('.rv-item'), id = art.getAttribute('data-order'), hd = art.querySelector('.rv-hd').checked, note = art.querySelector('.rv-note').value;
       b.disabled = true;
@@ -16631,6 +16810,14 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       });
     });
     box.addEventListener('keydown', function(e){ if (e.key === 'Enter' && e.target.classList.contains('rv-note')) { e.preventDefault(); e.target.closest('.rv-item').querySelector('.rv-save').click(); } });
+    box.addEventListener('input', function(e){
+      if (e.target.classList.contains('rv-amt-in')) { var art = e.target.closest('.rv-item'), c = Math.round((parseFloat(e.target.value) || 0) * 100);
+        art.querySelectorAll('.rv-amt').forEach(function(q){ q.classList.remove('on'); }); art._rvAmt = c; rvAmtUi(art); }
+    });
+    box.addEventListener('change', function(e){
+      if (e.target.classList.contains('rv-limsel')) { var sel = e.target; sel.disabled = true;
+        sb.rpc('rv_limit_save', { p_cents: +sel.value }).then(function(r){ sel.disabled = false; if (r.error) return cuMsg('rvMsg', cuErr(r.error)); cu.rvt = r.data; cuMsg('rvMsg', 'Managers can now add up to ' + rvMoney(r.data.limit_cents) + ' of credit on their own.'); }); }
+    });
   }
   function rvFilters(){
     var d = cuEl('rvRange').value, p = { q: cuEl('rvQ').value.trim(), stars: cuEl('rvStars').value, comments: cuEl('rvComments').checked, open: cuEl('rvOpen').checked };
@@ -16668,7 +16855,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         '<div class="cu-stat"><b>' + (tot ? Math.round((dist[5] || 0) / tot * 100) : 0) + '%</b><span>5 stars</span></div>' +
         '<div class="cu-stat"><b>' + (d.comments || 0) + '</b><span>with a comment</span></div>' +
         '<div class="cu-stat"><b>' + ((dist[1] || 0) + (dist[2] || 0) + (dist[3] || 0)) + '</b><span>3 stars or less</span></div>' +
-        '<div class="cu-stat"><b>' + (d.open || 0) + '</b><span>need a look (any date)</span></div>';
+        '<div class="cu-stat"><b>' + (d.open || 0) + '</b><span>need a look (any date)</span></div>' +
+        '<div class="cu-stat"><b>' + (tot ? Math.round((d.replied || 0) / tot * 100) : 0) + '%</b><span>replied' + (d.reply_hours != null ? ' · avg ' + (Number(d.reply_hours) < 24 ? Math.round(Number(d.reply_hours) * 10) / 10 + ' h' : Math.round(Number(d.reply_hours) / 24 * 10) / 10 + ' days') + ' to reply' : '') + '</span></div>' +
+        (d.waiting_owner ? '<div class="cu-stat warn"><b>' + d.waiting_owner + '</b><span>wait for the owner’s OK</span></div>' : '');
       cuEl('rvList').innerHTML = cu.rv.length ? cu.rv.map(function(v){ return rvHtml(v); }).join('') : '<div class="cu-empty">' + (tot ? 'No reviews match these filters.' : 'No reviews in this period yet. Guests rate their order from the "How was it?" email.') + '</div>';
       cuEl('rvMore').classList.toggle('hidden', cu.rv.length >= cu.rcount);
       cuEl('rvMore').textContent = 'Show more (' + (cu.rcount - cu.rv.length) + ' left)';
@@ -16677,6 +16866,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   }
   function rvInit(){
     if (cu.rvInited) return; cu.rvInited = true;
+    rvTemplatesLoad().then(function(){ if (cu.rv && cu.rv.length) rvLoad(false); });
     cuEl('rvQ').addEventListener('input', function(){ clearTimeout(cu.rt); cu.rt = setTimeout(function(){ rvLoad(false); }, 300); });
     ['rvRange', 'rvStars', 'rvComments', 'rvOpen'].forEach(function(id){ cuEl(id).addEventListener('change', function(){ rvLoad(false); }); });
     cuEl('rvDist').addEventListener('click', function(e){ var b = e.target.closest('[data-stars]'); if (!b) return; cuEl('rvStars').value = cuEl('rvStars').value === b.dataset.stars ? 'all' : b.dataset.stars; rvLoad(false); });
