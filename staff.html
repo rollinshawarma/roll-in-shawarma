@@ -1910,6 +1910,30 @@
 .oc-m.g{ align-self:flex-start; background:var(--ds-blue-bg); }
 .oc-m.k{ align-self:flex-end; background:var(--ds-green-bg); }
 @media (max-width: 640px){ .oc-q{ grid-template-columns:1fr; } }
+
+/* Opening late today (late-open.sql) */
+.lo-card .lo-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.lo-card .lo-head h3{ margin:0; }
+.ad-chip.warn{ background:var(--ds-amber-bg); color:var(--ds-amber-ink); }
+.lo-now{ background:var(--ds-amber-bg); border-radius:10px; padding:10px 12px; margin:10px 0; font-size:14.5px; line-height:1.45; }
+.lo-now small{ color:var(--ds-text-2); }
+.lo-label{ font-size:13.5px; font-weight:600; margin:12px 0 6px; }
+.lo-opts{ display:flex; flex-wrap:wrap; gap:8px; align-items:stretch; }
+.lo-opts button{ display:flex; flex-direction:column; align-items:center; gap:2px; min-width:86px; padding:8px 12px; border:1px solid var(--ds-border); border-radius:10px; background:var(--ds-surface); font:inherit; color:inherit; cursor:pointer; }
+.lo-opts button small{ font-size:12px; color:var(--ds-text-2); }
+.lo-opts button.sel{ border-color:var(--ds-text); box-shadow:inset 0 0 0 1px var(--ds-text); }
+.lo-opts button[aria-pressed="true"]{ background:var(--ds-amber-bg); }
+.lo-other{ display:inline-flex; align-items:center; gap:6px; font-size:13.5px; }
+.lo-other input{ font-size:16px; padding:6px 8px; border:1px solid var(--ds-border); border-radius:8px; }
+.lo-actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+.lo-card h4{ margin:16px 0 6px; font-size:14px; }
+.lo-moves{ display:flex; flex-direction:column; }
+.lo-mv{ display:grid; grid-template-columns:minmax(0, 1.2fr) auto minmax(0, 1.4fr); gap:8px; align-items:baseline; padding:7px 0; border-top:1px solid var(--ds-border); font-size:13.5px; }
+.lo-t{ white-space:nowrap; }
+.lo-st{ color:var(--ds-text-2); text-align:right; }
+.lo-st.sent{ color:var(--ds-green-ink); }
+.lo-st.failed, .lo-st.none{ color:var(--ds-red-ink); }
+@media (max-width: 640px){ .lo-mv{ grid-template-columns:1fr auto; } .lo-st{ grid-column:1 / -1; text-align:left; } }
 </style>
 <style id="ds">
 /* ==========================================================================
@@ -7244,6 +7268,8 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       <p class="hint">One place for your hours. The website (Open now, hours card, calendar, pickup times), drive-up QR ordering, the card checkout, the kitchen&rsquo;s &ldquo;pause for the rest of today&rdquo;, Next Door delivery runs and the Apple Wallet card all follow what you set here. Online orders stop 15 minutes before closing; the first pickup time is 15 minutes after opening. The kiosk isn&rsquo;t tied to hours (it runs at events).</p>
     </div>
 
+    <div class="card lo-card" id="lateCard"><div class="lo-head"><h3>&#9200; Opening late today</h3><span class="ad-chip" id="lateChip">On time</span></div><div id="lateBody"><p class="hint">Loading…</p></div><div class="pr-msg" id="lateMsg" role="status"></div></div>
+
     <div class="card sp-card" id="spCard">
       <div class="sp-head"><h3>&#128666; On Location</h3><span class="ad-chip" id="spChip">Off</span></div>
       <p class="hint">For events, catering and morning stops away from our usual spot: take website orders for pickup <b>at that location</b> for a set time, even outside store hours. Customers see a top-of-page notice and a card with a map and directions, and must confirm the pickup spot at checkout. When the time is up, the website goes back to the hours below. The kitchen tablet has the same switch (&#128666; On Location).</p>
@@ -9751,7 +9777,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         if (window.trkInit) window.trkInit(isAdmin); // trucks.sql
         if (window.spotInit) window.spotInit();      // neighbor-spotlight.sql
         if (window.ggInit) window.ggInit(isAdmin);
-        if (window.alInit) window.alInit(); if (window.txInit) window.txInit(); if (window.ocInit) window.ocInit();          // order-alerts.sql (push + text when ready)   // guest-growth.sql (refer a friend, add-ons, group orders)
+        if (window.alInit) window.alInit(); if (window.txInit) window.txInit(); if (window.ocInit) window.ocInit(); if (window.lateInit) window.lateInit();          // order-alerts.sql (push + text when ready)   // guest-growth.sql (refer a friend, add-ons, group orders)
         document.querySelector('.nav-link[data-tab="community"]').addEventListener('click', cmLoad);
         if (location.hash === '#community') setTimeout(function(){ showTab('community'); cmLoad(); }, 0);
         if (location.hash === '#nextdoor') setTimeout(function(){ showTab('nextdoor'); loadDoor(); }, 0);
@@ -26176,6 +26202,79 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     var pn = $('panelAlerts'), was = false;
     try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
     if (!pn.classList.contains('hidden')) load();
+  };
+})();
+</script>
+<script id="late-js">/* Opening late today (late-open.sql): move today's opening later without touching the weekly hours.
+   Paid orders before the new first pickup move by the same delay and the guests are told. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function e(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function clock(m){ var h = Math.floor(m / 60), mm = m % 60, ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + (mm < 10 ? '0' : '') + mm + ' ' + ap; }
+  function msg(t, k){ if (typeof showMsg === 'function') showMsg('lateMsg', t, k || 'ok'); }
+  var S = null, busy = false, pick = null;
+  function notify(){
+    return sb.auth.getSession().then(function(s){
+      var tok = s && s.data && s.data.session ? s.data.session.access_token : '';
+      return fetch('https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/order-alerts', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'late_open' }) }).then(function(r){ return r.json().catch(function(){ return {}; }); });
+    }).catch(function(){ return {}; });
+  }
+  function load(){ return sb.rpc('late_open_get').then(function(r){ if (r.error) { $('lateBody').innerHTML = '<p class="hint">' + e(/does not exist|schema cache/i.test(r.error.message) ? 'Run late-open.sql in Supabase → SQL Editor to turn this on.' : r.error.message) + '</p>'; return; } S = r.data; paint(); }); }
+  function paint(){
+    var s = S, chip = $('lateChip');
+    if (s.open == null && !s.late) { chip.textContent = 'Closed today'; chip.className = 'ad-chip'; $('lateBody').innerHTML = '<p class="hint">The truck is closed today, so there&rsquo;s nothing to delay.</p>'; return; }
+    chip.textContent = s.late ? 'Opening ' + s.open_label : 'On time · ' + s.open_label; chip.className = 'ad-chip' + (s.late ? ' warn' : ' on');
+    var usual = s.usual_open, opts = [15, 30, 45, 60, 90].map(function(d){ return usual + d; }).filter(function(m){ return m <= s.close - 30; });
+    var h = '<p class="hint">Running behind on setup? Push <b>today&rsquo;s</b> opening later. The website, pickup times, drive-up page, checkout and the LED sign follow it right away; your weekly hours don&rsquo;t change and tomorrow is back to normal by itself. Paid orders before the new first pickup move later by the same amount, and those guests get an email (plus a notification or text if they turned those on). The kitchen tablet has the same switch under <b>Orders</b>.</p>';
+    if (s.late) h += '<div class="lo-now"><b>Opening ' + e(s.open_label) + ' today</b> instead of ' + e(s.usual_label) + ' (' + s.delay + ' min late) · first pickups ' + e(s.first_pickup) + (s.by ? '<br><small>Set by ' + e(s.by) + '</small>' : '') + '</div>';
+    h += '<div class="lo-label">' + (s.late ? 'Change the opening time' : 'Open today at') + '</div><div class="lo-opts" role="group" aria-label="Open today at">' +
+      opts.map(function(m){ return '<button type="button" data-lo-at="' + m + '"' + (m === s.open ? ' aria-pressed="true"' : '') + (pick === m ? ' class="sel"' : '') + '><b>' + clock(m) + '</b><small>+' + (m - usual) + ' min</small></button>'; }).join('') +
+      '<label class="lo-other">Other <input type="time" id="lateTime" step="300" value=""></label></div>' +
+      '<div class="lo-actions"><button type="button" class="btn-primary" id="lateGo"' + (pick == null ? ' disabled' : '') + '>' + (pick == null ? 'Pick a time' : 'Open at ' + clock(pick) + ' today') + '</button>' +
+      (s.late ? '<button type="button" class="btn-ghost" id="lateUndo">Back to ' + e(s.usual_label) + '</button>' : '') + '</div>';
+    var mv = s.moves || [];
+    if (mv.length) {
+      var failed = mv.filter(function(m){ return m.status === 'failed'; }).length;
+      h += '<h4>Orders moved today</h4><div class="lo-moves">' + mv.map(function(m){
+        var st = m.status === 'sent' ? '✓ Told by ' + e(m.via) : m.status === 'none' ? 'No email or phone · call them' : m.status === 'failed' ? '⚠ ' + e(m.error || 'Not sent') : 'Sending…';
+        return '<div class="lo-mv"><span><b>' + e(m.ref) + '</b> ' + e(m.name || '') + '</span><span class="lo-t">' + e(m.old) + ' → <b>' + e(m.new) + '</b></span><span class="lo-st ' + e(m.status) + '">' + st + '</span></div>';
+      }).join('') + '</div>' + (failed ? '<button type="button" class="tv-link" id="lateRetry">Try the ' + failed + ' failed notice' + (failed === 1 ? '' : 's') + ' again</button>' : '');
+    }
+    $('lateBody').innerHTML = h;
+  }
+  function after(d, said){
+    S = d; pick = null; paint(); msg(said);
+    if (d.moved || (d.moves || []).some(function(m){ return m.status === 'pending'; })) notify().then(function(){ setTimeout(load, 600); });
+  }
+  window.lateInit = function(){
+    if (window.lateInit.done || !$('lateBody')) return; window.lateInit.done = true;
+    $('lateBody').addEventListener('click', function(ev){
+      var t = ev.target, b;
+      if ((b = t.closest('[data-lo-at]'))) { pick = Number(b.getAttribute('data-lo-at')); paint(); return; }
+      if (t.id === 'lateGo' && pick != null && !busy) {
+        busy = true; t.disabled = true; t.textContent = 'Saving…';
+        sb.rpc('late_open_set', { p_open_min: pick }).then(function(r){ busy = false; if (r.error) { paint(); msg(r.error.message, 'error'); return; }
+          after(r.data, 'Opening ' + r.data.open_label + ' today.' + (r.data.moved ? ' ' + r.data.moved + ' order' + (r.data.moved === 1 ? '' : 's') + ' moved; telling the guests now.' : ' No paid orders needed moving.')); });
+        return;
+      }
+      if (t.id === 'lateUndo' && !busy) {
+        busy = true;
+        sb.rpc('late_open_cancel').then(function(r){ busy = false; if (r.error) return msg(r.error.message, 'error'); S = r.data; pick = null; paint(); msg('Back to the usual ' + r.data.open_label + ' opening. Orders already moved keep their new time.'); });
+        return;
+      }
+      if (t.id === 'lateRetry') sb.rpc('late_open_retry').then(function(r){ if (r.error) return msg(r.error.message, 'error'); S = r.data; paint(); notify().then(function(){ setTimeout(load, 600); }); });
+    });
+    $('lateBody').addEventListener('change', function(ev){
+      if (ev.target.id !== 'lateTime' || !ev.target.value) return;
+      var p = ev.target.value.split(':'), m = Number(p[0]) * 60 + Number(p[1]); m = Math.round(m / 5) * 5;
+      if (m <= S.usual_open) return msg('Pick a time after ' + S.usual_label + '.', 'error');
+      if (m > S.close - 30) return msg('That’s too close to closing (' + S.close_label + ').', 'error');
+      pick = m; paint();
+    });
+    var pn = $('panelStorehours'), was = false;
+    try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
+    if (!pn.classList.contains('hidden')) load();
+    setInterval(function(){ if (!pn.classList.contains('hidden') && S && (S.moves || []).some(function(m){ return m.status === 'pending' || m.status === 'sending'; })) load(); }, 5000);
   };
 })();
 </script>
