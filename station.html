@@ -6151,11 +6151,21 @@ body.tickets-mode .order-card .kc-line{ font-size:17px; }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function hm(t){ return new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
   function ago(t){ var m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000)); return m < 1 ? 'just now' : m + ' min ago'; }
+  // Light on the server: asks only while the main board is on screen, the tablet isn't asleep and there are
+  // orders on it (every 8 s). Errors back off (16 s … 1 min); if order-chat.sql isn't run yet it stops asking for 10 min.
+  var errs = 0, MISSING = /PGRST202|could not find the function|does not exist|schema cache/i;
+  function boardOn(){ var b = $('board'); return !!(b && !b.classList.contains('hidden')); }
+  function hasOrders(){ return !!document.querySelector('#queueList .order-card[data-order-id]'); }
   function refresh(){
     clearTimeout(timer);
+    if (!boardOn() || document.visibilityState === 'hidden' || !hasOrders()) { timer = setTimeout(refresh, 15000); return; }
     sb.rpc('kds_chats').then(function(res){
-      timer = setTimeout(refresh, 4000);
-      if (res.error || !res.data) return;
+      if (res.error || !res.data) {
+        errs++;
+        timer = setTimeout(refresh, res.error && MISSING.test(res.error.message || '') ? 600000 : Math.min(60000, 8000 * Math.pow(2, errs)));
+        return;
+      }
+      errs = 0; timer = setTimeout(refresh, 8000);
       data = res.data; data.orders = data.orders || {};
       var unread = {}, ring = false;
       Object.keys(data.orders).forEach(function(id){ var c = data.orders[id]; unread[id] = c.last_guest_id || 0; if (seenUnread && c.unread && (seenUnread[id] || 0) < (c.last_guest_id || 0)) ring = true; });
@@ -6163,8 +6173,9 @@ body.tickets-mode .order-card .kc-line{ font-size:17px; }
       seenUnread = unread;
       paint();
       if (openId) paintSheet();
-    }, function(){ timer = setTimeout(refresh, 8000); });
+    }, function(){ errs++; timer = setTimeout(refresh, Math.min(60000, 8000 * Math.pow(2, errs))); });
   }
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && boardOn() && hasOrders()) refresh(); });
   function paint(){
     document.querySelectorAll('#queueList .order-card[data-order-id]').forEach(function(card){
       var id = card.getAttribute('data-order-id'), c = data.orders[id], old = card.querySelector('.kc-strip');
@@ -6264,9 +6275,13 @@ body.tickets-mode .order-card .kc-line{ font-size:17px; }
   function clock(m){ var h = Math.floor(m / 60), mm = m % 60, ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + (mm < 10 ? '0' : '') + mm + ' ' + ap; }
   var L = null, lt = { pin: '', at: null, undo: false, busy: false };
   window.kdsLate = { state: function(){ return L; } };
+  var skipUntil = 0;
   function load(){
-    if (typeof sb === 'undefined') return;
-    sb.rpc('late_open_get').then(function(r){ if (r.error || !r.data) return; L = r.data; var b = $('lateOpenBtn'); if (b) { b.classList.toggle('is-on', !!L.late); b.textContent = '\u23F0 ' + (L.late ? 'Opening ' + L.open_label : 'Opening late'); } });
+    if (typeof sb === 'undefined' || Date.now() < skipUntil || document.visibilityState === 'hidden') return;
+    var bd = document.getElementById('board'); if (!bd || bd.classList.contains('hidden')) return;   // only once signed in, on the board
+    sb.rpc('late_open_get').then(function(r){
+      if (r.error && /PGRST202|could not find the function|does not exist|schema cache/i.test(r.error.message || '')) { skipUntil = Date.now() + 600000; return; }
+      if (r.error || !r.data) return; L = r.data; var b = $('lateOpenBtn'); if (b) { b.classList.toggle('is-on', !!L.late); b.textContent = '\u23F0 ' + (L.late ? 'Opening ' + L.open_label : 'Opening late'); } });
   }
   function notify(){
     if (typeof sb === 'undefined') return;
@@ -6285,7 +6300,7 @@ body.tickets-mode .order-card .kc-line{ font-size:17px; }
     ok.textContent = lt.busy ? '\u2026' : lt.undo ? 'Back to usual' : lt.at != null ? 'Open ' + clock(lt.at) : 'Pick a time';
   }
   function msg(t, good){ var m = $('ltMsg'); m.textContent = t || ''; m.classList.toggle('ok', !!good); }
-  function open(){ if (!L) return; lt = { pin: '', at: null, undo: false, busy: false }; msg(''); paint(); $('lateModal').classList.remove('hidden'); }
+  function open(){ if (!L) { load(); return; } lt = { pin: '', at: null, undo: false, busy: false }; msg(''); paint(); $('lateModal').classList.remove('hidden'); }
   function close(){ $('lateModal').classList.add('hidden'); lt.pin = ''; }
   function submit(){
     if (lt.busy || lt.pin.length < 4 || (lt.at == null && !lt.undo)) return;
@@ -6320,7 +6335,9 @@ body.tickets-mode .order-card .kc-line{ font-size:17px; }
       else if (e.key === 'Backspace') { lt.pin = lt.pin.slice(0, -1); paint(); }
       else if (e.key === 'Enter') submit(); else if (e.key === 'Escape') close();
     });
-    setTimeout(load, 1500); setInterval(load, 60000);
+    setInterval(load, 60000);
+    var bd = document.getElementById('board');
+    if (bd) try { new MutationObserver(function(){ if (!bd.classList.contains('hidden') && !L) load(); }).observe(bd, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
   }
 })();
 </script>
