@@ -1313,6 +1313,26 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
 </div>
 
 
+<!-- Opening late today (late-open.sql). Any staff PIN. -->
+<div id="lateModal" class="pm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ltTitle">
+  <div class="pm-box">
+    <button type="button" class="pm-x" id="ltCancel" aria-label="Cancel">&times;</button>
+    <h2 id="ltTitle">Opening late today</h2>
+    <p class="lo-now" id="ltNow"></p>
+    <p class="pm-sub">Moves <b>today&rsquo;s</b> opening for online orders (website, drive-up, checkout, LED sign). Paid orders before the new first pickup move later by the same amount and the guests are told. Tomorrow is back to normal by itself.</p>
+    <div class="pm-durs lt-opts" id="ltOpts" role="group" aria-label="Open today at"></div>
+    <div class="pm-pin-label">Enter your PIN</div>
+    <div class="pm-dots" id="ltDots"></div>
+    <div class="pm-msg" id="ltMsg" role="alert"></div>
+    <div class="pm-keys" id="ltKeys">
+      <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+      <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+      <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+      <button type="button" data-k="del" aria-label="Delete">&#9003;</button><button type="button" data-k="0">0</button><button type="button" data-k="ok" class="pm-ok" id="ltOk" disabled>Save</button>
+    </div>
+  </div>
+</div>
+
 <!-- Last orders: minutes before closing that online orders stop (last-orders.sql). Manager PIN. -->
 <div id="lastOrdersModal" class="pm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="loTitle">
   <div class="pm-box">
@@ -1478,6 +1498,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     <div class="kh-status" id="khStatus" role="status" aria-live="polite"></div>
     <div class="kh-tools">
       <button type="button" id="pauseOnlineBtn" title="Pause or resume online orders: website, drive-up and Next Door. The kiosk keeps going. (Needs your PIN)"><svg class="kh-ic" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg> Pause</button>
+      <button type="button" id="lateOpenBtn" class="hidden" title="Opening late today (needs your PIN)">&#9200; Opening late</button>
       <button type="button" id="lastOrdersBtn" class="hidden" title="Last online orders tonight. Change it with a manager PIN.">&#9201; Last orders</button>
       <button type="button" class="kh-grp" id="grpOrders" data-grp="orders" aria-haspopup="dialog" aria-controls="grpSlide" aria-label="Orders">&#129534;<span class="gl"> Orders</span><span class="grp-badge zero" id="grpOrdersN">0</span></button>
       <button type="button" class="kh-grp" id="grpTruck" data-grp="truck" aria-haspopup="dialog" aria-controls="grpSlide" aria-label="Truck">&#128666;<span class="gl"> Truck</span><span class="grp-badge zero" id="grpTruckN">0</span></button>
@@ -4645,7 +4666,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function $(id){ return document.getElementById(id); }
   var slide = $('grpSlide'), rows = $('grpRows'), scrim = $('grpScrim');
   if (!slide || !$('grpOrders')) return;
-  ['viewToggleBtn', 'scheduledBtn', 'recallBtn', 'lastOrdersBtn', 'popupBtn', 'spotsBtn', 'kioskHealthBtn', 'checksBtn', 'suppliesBtn', 'kdsThemeBtn'].forEach(function(id){ var b = $(id); if (b) b.classList.add('kh-grouped'); });
+  ['viewToggleBtn', 'scheduledBtn', 'recallBtn', 'lateOpenBtn', 'lastOrdersBtn', 'popupBtn', 'spotsBtn', 'kioskHealthBtn', 'checksBtn', 'suppliesBtn', 'kdsThemeBtn'].forEach(function(id){ var b = $(id); if (b) b.classList.add('kh-grouped'); });
   function txt(id){ var b = $(id); return b ? b.textContent.replace(/\s+/g, ' ').trim() : ''; }
   function num(id){ var e = $(id); var n = e ? parseInt(e.textContent, 10) : 0; return isFinite(n) ? n : 0; }
   function shown(id){ var b = $(id); return !!b && !b.classList.contains('hidden'); }
@@ -4653,6 +4674,9 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     orders: { title: 'Orders', items: [
       function(){ var n = num('scheduledCount'); return { key: 'scheduledBtn', ic: '⏰', label: 'Scheduled orders', sub: n ? n + ' coming up' : 'None coming up', attn: n > 0 }; },
       function(){ return { key: 'recallBtn', ic: '↺', label: 'Recall an order', sub: 'Bring back one marked done (last 30 min)' }; },
+      function(){ var L = window.kdsLate ? window.kdsLate.state() : null; if (!L || (L.open == null && !L.late)) return null;
+        return { key: 'lateOpenBtn', ic: '⏳', label: L.late ? 'Opening late: ' + L.open_label : 'Opening late?', attn: !!L.late, on: !!L.late,
+          sub: L.late ? (L.delay + ' min late · first pickups ' + L.first_pickup + ' · tap to change (your PIN)') : 'Running behind? Push today’s ' + L.open_label + ' opening later (your PIN)' }; },
       function(){ var d = window.kdsLastOrders ? window.kdsLastOrders.state() : null; if (!d || d.last_order == null) return null;
         var b = $('lastOrdersBtn'), soon = b && b.classList.contains('soon'), passed = b && b.classList.contains('passed');
         return { key: 'lastOrdersBtn', ic: '⏱', label: 'Last orders: ' + d.label + (passed ? ' · online closed' : ''), attn: !!soon, on: !!d.today_only,
@@ -4703,6 +4727,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   function hintOf(o){
     switch (o.key) {
       case 'scheduledBtn': return num('scheduledCount') + ' scheduled';
+      case 'lateOpenBtn': return 'opening late';
       case 'lastOrdersBtn': return o.attn ? 'closing soon' : 'last orders';
       case 'rushBtn': return 'rush on';
       case 'custInfoBtn': return 'cust. info on';
@@ -4775,7 +4800,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   });
   // Keep the red numbers current as the real buttons change.
   var mo = new MutationObserver(function(){ clearTimeout(mo.t); mo.t = setTimeout(badges, 60); });
-  ['scheduledBtn', 'popupBtn', 'spotsBtn', 'kioskHealthBtn', 'checksBtn', 'checksBadge', 'suppliesBtn', 'kdsThemeBtn', 'pauseOnlineBtn', 'rushBtn', 'itemTotalsBtn', 'custInfoBtn', 'kioskOrdersBtn', 'lastOrdersBtn'].forEach(function(id){ var b = $(id); if (b) mo.observe(b, { attributes: true, childList: true, subtree: true, characterData: true }); });
+  ['scheduledBtn', 'popupBtn', 'spotsBtn', 'kioskHealthBtn', 'checksBtn', 'checksBadge', 'suppliesBtn', 'kdsThemeBtn', 'pauseOnlineBtn', 'lateOpenBtn', 'rushBtn', 'itemTotalsBtn', 'custInfoBtn', 'kioskOrdersBtn', 'lastOrdersBtn'].forEach(function(id){ var b = $(id); if (b) mo.observe(b, { attributes: true, childList: true, subtree: true, characterData: true }); });
   badges();
   // One line always: get more compact step by step until the header fits.
   var head = $('boardHeader');
@@ -6224,6 +6249,79 @@ body.tickets-mode .order-card .kc-line{ font-size:17px; }
   if (q) { var mo = new MutationObserver(function(){ clearTimeout(mo.t); mo.t = setTimeout(paint, 30); }); mo.observe(q, { childList: true }); }
   setInterval(paint, 15000);   // late / "x min ago" without a refresh
   refresh();
+})();
+</script>
+<style id="late-css">/* Opening late today (late-open.sql) */
+#lateModal .lo-now{ margin:0 0 8px; font-size:15px; color:#FFD27A; }
+.lt-opts{ display:grid !important; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+.lt-opts button{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 6px; }
+.lt-opts button small{ font-size:12px; opacity:.75; font-weight:600; }
+.lt-opts button.cur{ box-shadow:inset 0 0 0 2px #FF9F0A; }
+#lateOpenBtn.is-on{ color:#FF9F0A; border-color:#FF9F0A; }
+</style><script id="late-js">/* Opening late today (late-open.sql): Orders → Opening late. Any staff member with their own PIN. */
+(function(){
+  function $(id){ return document.getElementById(id); }
+  function clock(m){ var h = Math.floor(m / 60), mm = m % 60, ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + (mm < 10 ? '0' : '') + mm + ' ' + ap; }
+  var L = null, lt = { pin: '', at: null, undo: false, busy: false };
+  window.kdsLate = { state: function(){ return L; } };
+  function load(){
+    if (typeof sb === 'undefined') return;
+    sb.rpc('late_open_get').then(function(r){ if (r.error || !r.data) return; L = r.data; var b = $('lateOpenBtn'); if (b) { b.classList.toggle('is-on', !!L.late); b.textContent = '\u23F0 ' + (L.late ? 'Opening ' + L.open_label : 'Opening late'); } });
+  }
+  function notify(){
+    if (typeof sb === 'undefined') return;
+    sb.auth.getSession().then(function(s){
+      var tok = s && s.data && s.data.session ? s.data.session.access_token : '';
+      return fetch('https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/order-alerts', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ action: 'late_open' }) });
+    }).catch(function(){});
+  }
+  function paint(){
+    var u = L.usual_open, opts = [15, 30, 45, 60, 90].map(function(d){ return u + d; }).filter(function(m){ return m <= L.close - 30; });
+    $('ltNow').innerHTML = L.late ? '<b>Opening ' + L.open_label + ' today</b> (usual ' + L.usual_label + ') · first pickups ' + L.first_pickup + (L.by ? ' · set by ' + String(L.by).replace(/[<>&]/g, '') : '') : 'Usual opening today: <b>' + L.open_label + '</b>';
+    $('ltOpts').innerHTML = opts.map(function(m){ return '<button type="button" data-at="' + m + '" class="' + (lt.at === m && !lt.undo ? 'on' : '') + (L.late && m === L.open ? ' cur' : '') + '"><b>' + clock(m) + '</b><small>+' + (m - u) + ' min</small></button>'; }).join('') +
+      (L.late ? '<button type="button" data-undo="1" class="' + (lt.undo ? 'on' : '') + '"><b>Back to ' + L.usual_label + '</b><small>usual time</small></button>' : '');
+    $('ltDots').innerHTML = lt.pin.split('').map(function(){ return '<i></i>'; }).join('');
+    var ok = $('ltOk'); ok.disabled = lt.busy || lt.pin.length < 4 || (lt.at == null && !lt.undo);
+    ok.textContent = lt.busy ? '\u2026' : lt.undo ? 'Back to usual' : lt.at != null ? 'Open ' + clock(lt.at) : 'Pick a time';
+  }
+  function msg(t, good){ var m = $('ltMsg'); m.textContent = t || ''; m.classList.toggle('ok', !!good); }
+  function open(){ if (!L) return; lt = { pin: '', at: null, undo: false, busy: false }; msg(''); paint(); $('lateModal').classList.remove('hidden'); }
+  function close(){ $('lateModal').classList.add('hidden'); lt.pin = ''; }
+  function submit(){
+    if (lt.busy || lt.pin.length < 4 || (lt.at == null && !lt.undo)) return;
+    lt.busy = true; msg(''); paint();
+    var call = lt.undo ? sb.rpc('kds_late_open_cancel', { p_pin: lt.pin }) : sb.rpc('kds_late_open', { p_pin: lt.pin, p_open_min: lt.at });
+    call.then(function(r){
+      lt.busy = false;
+      if (r.error) { lt.pin = ''; paint(); msg(r.error.message); return; }
+      var d = r.data;
+      if (!d || d.ok === false) { lt.pin = ''; paint(); msg('Wrong PIN. Try again.'); return; }
+      L = d; lt.pin = ''; lt.at = null; var wasUndo = lt.undo; lt.undo = false; paint(); load();
+      msg(wasUndo ? 'Back to ' + d.open_label + '. Orders already moved keep their new time.' : 'Opening ' + d.open_label + ' today' + (d.moved ? ' \u00b7 ' + d.moved + ' order' + (d.moved === 1 ? '' : 's') + ' moved, guests told' : '') + (d.by ? ' \u00b7 ' + d.by : ''), true);
+      if (d.moved) notify();
+      setTimeout(close, 2200);
+    }, function(){ lt.busy = false; lt.pin = ''; paint(); msg("Couldn't reach the server. Check the connection."); });
+  }
+  document.addEventListener('DOMContentLoaded', init); if (document.readyState !== 'loading') init();
+  function init(){
+    if (init.done || !$('lateModal')) return; init.done = true;
+    $('lateOpenBtn').addEventListener('click', open);
+    $('ltCancel').addEventListener('click', close);
+    $('ltOpts').addEventListener('click', function(e){ var b = e.target.closest('button'); if (!b) return; if (b.hasAttribute('data-undo')) { lt.undo = true; lt.at = null; } else { lt.undo = false; lt.at = Number(b.getAttribute('data-at')); } paint(); });
+    $('ltKeys').addEventListener('click', function(e){
+      var b = e.target.closest('[data-k]'); if (!b || lt.busy) return; var k = b.getAttribute('data-k');
+      if (k === 'ok') return submit();
+      if (k === 'del') lt.pin = lt.pin.slice(0, -1); else if (lt.pin.length < 8) lt.pin += k;
+      paint();
+    });
+    document.addEventListener('keydown', function(e){
+      if ($('lateModal').classList.contains('hidden')) return;
+      if (/^\d$/.test(e.key) && lt.pin.length < 8) { lt.pin += e.key; paint(); }
+      else if (e.key === 'Backspace') { lt.pin = lt.pin.slice(0, -1); paint(); }
+      else if (e.key === 'Enter') submit(); else if (e.key === 'Escape') close();
+    });
+    setTimeout(load, 1500); setInterval(load, 60000);
+  }
 })();
 </script>
 </body>
