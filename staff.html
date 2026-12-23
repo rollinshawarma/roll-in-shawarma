@@ -1934,6 +1934,20 @@
 .lo-st.sent{ color:var(--ds-green-ink); }
 .lo-st.failed, .lo-st.none{ color:var(--ds-red-ink); }
 @media (max-width: 640px){ .lo-mv{ grid-template-columns:1fr auto; } .lo-st{ grid-column:1 / -1; text-align:left; } }
+
+/* Order alerts wording: window + drive-up, live preview (ready-text.sql) */
+.al-words{ display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; }
+.al-wgroup{ display:flex; flex-direction:column; gap:6px; min-width:0; }
+.al-wgroup h4{ margin:0 0 2px; font-size:14.5px; }
+.al-wgroup h4 small{ font-weight:400; color:var(--ds-text-2); }
+.al-wgroup label{ display:flex; flex-direction:column; gap:4px; font-size:13.5px; }
+.al-wgroup input{ font-size:16px; padding:8px 10px; border:1px solid var(--ds-border); border-radius:10px; }
+.al-prev{ display:flex; flex-direction:column; gap:3px; margin-bottom:8px; }
+.al-prev small{ font-size:12.5px; color:var(--ds-text-2); }
+.al-prev .al-warn{ color:var(--ds-amber-ink); font-weight:600; }
+.al-prev .al-ok{ color:var(--ds-green-ink); }
+.al-bubble{ align-self:flex-start; max-width:100%; background:var(--ds-surface-2, var(--ds-green-bg)); border:1px solid var(--ds-border); border-radius:14px 14px 14px 4px; padding:8px 11px; font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
+.al-du{ display:inline-flex; align-items:center; gap:4px; font-size:13px; }
 </style>
 <style id="ds">
 /* ==========================================================================
@@ -25566,14 +25580,22 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       '<div class="gg-row"><div><b>Phone notification</b><small>Free. Works on Android and computers; on iPhone once they add the site to their Home Screen.</small></div>' + sw(s.push_on, 'data-al="push_on"', 'Phone notifications') + '</div>' +
       '<div class="gg-row"><div><b>Text message</b><small>' + (ST && ST.error ? e(ST.error) : tw ? 'Twilio is set up' + (ST.from ? ' (' + e(ST.from) + ')' : '') + '. Up to ' + s.sms_daily_cap + ' texts a day.' : 'Twilio isn’t set up yet. Add the secrets TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM in Supabase, then turn this on.') + '</small></div>' + sw(s.sms_on, 'data-al="sms_on"', 'Text messages', !tw && !s.sms_on) + '</div>' +
       '<div class="gg-row"><div><b>Try it</b><small>Sends a test to this device, or to a phone number.</small></div><div class="al-try"><button type="button" class="btn-ghost btn-small" id="alTestPush">Test notification here</button>' +
-      (tw ? '<input id="alTestPhone" class="gg-search" style="width:150px;margin:0" placeholder="Phone" inputmode="tel"><button type="button" class="btn-ghost btn-small" id="alTestSms">Test text</button>' : '') + '</div></div>';
-    $('alWords').innerHTML = '<div class="gg-form al-news-form">' +
+      (tw ? '<input id="alTestPhone" class="gg-search" style="width:150px;margin:0" placeholder="Phone" inputmode="tel"><button type="button" class="btn-ghost btn-small" id="alTestSms">Test text</button><label class="al-du"><input type="checkbox" id="alTestDu"> drive-up wording</label>' : '') + '</div></div>';
+    var ta = 'rows="3" maxlength="300" style="font:inherit;font-size:15px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ds-text);width:100%;box-sizing:border-box;"';
+    $('alWords').innerHTML =
+      '<div class="al-words">' +
+      '<div class="al-wgroup"><h4>Window pickup</h4>' +
+        '<label>Text message<textarea id="alST" data-prev="sms" ' + ta + '>' + e(s.sms_text) + '</textarea></label><div class="al-prev" id="alSTp"></div>' +
+        '<label>Notification text<input id="alPB" data-prev="push" maxlength="160" value="' + e(s.push_body) + '"></label><div class="al-prev" id="alPBp"></div></div>' +
+      '<div class="al-wgroup"><h4>Drive-up <small>(we bring it to the car)</small></h4>' +
+        '<label>Text message<textarea id="alSTd" data-prev="sms" placeholder="Empty = same as window pickup" ' + ta + '>' + e(s.sms_text_du || '') + '</textarea></label><div class="al-prev" id="alSTdp"></div>' +
+        '<label>Notification text<input id="alPBd" data-prev="push" maxlength="160" placeholder="Empty = same as window pickup" value="' + e(s.push_body_du || '') + '"></label><div class="al-prev" id="alPBdp"></div></div>' +
+      '</div><div class="gg-form al-news-form">' +
       '<label>Notification title<input id="alPT" maxlength="60" value="' + e(s.push_title) + '"></label>' +
-      '<label>Notification text<input id="alPB" maxlength="160" value="' + e(s.push_body) + '"></label>' +
-      '<label style="grid-column:1/-1">Text message<textarea id="alST" rows="3" maxlength="300" style="font:inherit;font-size:15px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ds-text);">' + e(s.sms_text) + '</textarea></label>' +
       '<label>Most texts a day<input id="alCap" type="number" min="0" max="5000" value="' + s.sms_daily_cap + '"></label></div>' +
-      '<p class="hint" style="margin-top:8px;">{ref} becomes the order number, {brand} the truck name, {name} their first name. Texts must keep &ldquo;Reply STOP to opt out&rdquo;.</p>' +
+      '<p class="hint" style="margin-top:8px;"><b>{no}</b> becomes the short order number (#598, same as the kitchen screen and printed ticket), {ref} the full one (Online598), {brand} the truck name, {name} their first name. With no name on the order, &ldquo;Hi {name},&rdquo; is left out. Texts must keep &ldquo;Reply STOP to opt out&rdquo;. Emoji or curly quotes make every text cost double.</p>' +
       '<button type="button" class="btn-primary gg-save" id="alSaveWords">Save</button>';
+    ['alST', 'alPB', 'alSTd', 'alPBd'].forEach(prev);
     var last = (A.broadcasts || [])[0];
     $('alNews').innerHTML = '<p class="hint">' + A.news_people + (A.news_people === 1 ? ' phone has' : ' phones have') + ' said yes to news. Keep it to things they&rsquo;d want: the truck nearby, a new special, a closing.</p>' +
       '<div class="gg-form" style="grid-template-columns:1fr 1fr;"><label>Title<input id="alNT" maxlength="60" placeholder="We’re at Green Library today"></label><label>Message<input id="alNB" maxlength="160" placeholder="4–8 PM. Order ahead and skip the line."></label></div>' +
@@ -25583,6 +25605,29 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     $('alRecent').innerHTML = A.recent.length ? '<div class="gg-table-wrap"><table class="gg-table"><thead><tr><th>When</th><th>Order</th><th>How</th><th>Status</th></tr></thead><tbody>' +
       A.recent.map(function(r){ var l = lab[r.status] || [r.status, '']; return '<tr><td>' + e(when(r.created_at)) + '</td><td>' + e(r.reference_code) + '</td><td>' + (r.kind === 'sms' ? 'Text ' + e(r.phone || '') : 'Notification') + '</td><td><span class="gg-pill ' + l[1] + '"' + (r.error ? ' title="' + e(r.error) + '"' : '') + '>' + l[0] + '</span>' + (r.error && r.status !== 'sent' ? '<br><small>' + e(r.error) + '</small>' : '') + '</td></tr>'; }).join('') +
       '</tbody></table></div>' : '<p class="gg-empty">No alerts yet. Customers turn them on from the order tracking page.</p>';
+  }
+  // live preview with a sample order, and how many texts it costs
+  function fillW(t, nm){
+    var x = String(t || '');
+    if (!nm) { x = x.replace(/\b(Hi|Hello|Hey|Thanks)\s+\{name\}\s*[,!.]?\s*([a-z])?/gi, function(m, g, c){ return c ? c.toUpperCase() : ''; }); x = x.replace(/\s*\{name\}\s*[,!]?/g, ''); }
+    return x.replace(/\{ref\}/g, 'Online598').replace(/\{no\}/g, '#598').replace(/\{brand\}/g, 'Roll-In Shawarma').replace(/\{name\}/g, nm || '').replace(/ {2,}/g, ' ').trim();
+  }
+  function parts(t){
+    var plain = /^[A-Za-z0-9 \r\n@£$¥èéùìòÇØøÅå_ÆæßÉ!"#%&'()*+,\-./:;<=>?¡ÄÖÑÜ§¿äöñüà^{}\\\[~\]|€]*$/.test(t), n = Array.from(t).length;
+    return { n: n, plain: plain, parts: n <= (plain ? 160 : 70) ? 1 : Math.ceil(n / (plain ? 153 : 67)) };
+  }
+  function prev(id){
+    var el = $(id), out = $(id + 'p'); if (!el || !out) return;
+    var v = el.value, sms = el.getAttribute('data-prev') === 'sms';
+    if (!v.trim()) { out.innerHTML = '<small>Uses the window pickup wording.</small>'; return; }
+    var a = fillW(v, 'Priya'), b = fillW(v, '');
+    var h = '<div class="al-bubble">' + e(a) + '</div>';
+    if (/\{name\}/.test(v)) h += '<small>No name: &ldquo;' + e(b) + '&rdquo;</small>';
+    if (sms) {
+      var p = parts(a), warn = p.parts > 1 || !p.plain;
+      h += '<small class="' + (warn ? 'al-warn' : 'al-ok') + '">' + p.n + ' characters · ' + (p.parts === 1 ? '1 text' : p.parts + ' texts each time') + (p.plain ? '' : ' · has emoji or curly quotes (70 per text)') + '</small>';
+    }
+    out.innerHTML = h;
   }
   function save(p, note){ return rpc('alerts_settings_save', { p: p }).then(function(d){ A = d; paint(); if (note) msg(note); }, function(er){ msg(er.message, 'error'); }); }
   function key64(s){ var p = s.replace(/-/g, '+').replace(/_/g, '/'); p += '==='.slice((p.length + 3) % 4); var r = atob(p), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
@@ -25594,11 +25639,12 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       cr.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       loadCosts();
     });
+    $('panelAlerts').addEventListener('input', function(ev){ var id = ev.target && ev.target.id; if (/^al(ST|PB)d?$/.test(id || '')) prev(id); });
     $('panelAlerts').addEventListener('click', function(ev){
       var t = ev.target, b;
       if ((b = t.closest('[data-al]'))) { var k = b.getAttribute('data-al'), p = {}; p[k] = !A.settings[k]; save(p, 'Saved.'); return; }
-      if (t.id === 'alSaveWords') { save({ push_title: $('alPT').value, push_body: $('alPB').value, sms_text: $('alST').value, sms_daily_cap: +$('alCap').value }, 'Saved.'); return; }
-      if (t.id === 'alTestSms') { fn({ action: 'test', kind: 'sms', phone: $('alTestPhone').value }).then(function(){ msg('Test text sent.'); }, function(er){ msg(er.message, 'error'); }); return; }
+      if (t.id === 'alSaveWords') { save({ push_title: $('alPT').value, push_body: $('alPB').value, sms_text: $('alST').value, push_body_du: $('alPBd').value, sms_text_du: $('alSTd').value, sms_daily_cap: +$('alCap').value }, 'Saved.'); return; }
+      if (t.id === 'alTestSms') { fn({ action: 'test', kind: 'sms', phone: $('alTestPhone').value, drive_up: !!($('alTestDu') && $('alTestDu').checked) }).then(function(){ msg('Test text sent.'); }, function(er){ msg(er.message, 'error'); }); return; }
       if (t.id === 'alTestPush') {
         if (!('serviceWorker' in navigator) || !('PushManager' in window)) { msg('This browser can’t get notifications. Try Chrome, or on iPhone add the site to the Home Screen.', 'error'); return; }
         Notification.requestPermission().then(function(pm){
