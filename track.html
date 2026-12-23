@@ -1012,10 +1012,17 @@
         var html = '<button type="button" class="here" data-here="1">I\u2019m here \uD83D\uDE97</button>' + (list || []).map(function(t){ return '<button type="button" data-q="' + escHtml(t) + '">' + escHtml(t) + '</button>'; }).join('');
         $('chQuick').innerHTML = html;
       }
+      var chErrs = 0;
+      document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && open && !timer) load(); });
       function load(){
-        clearTimeout(timer);
+        clearTimeout(timer); timer = null;
         sb.rpc('order_chat_get', { p_order: orderId, p_after: lastId }).then(function(res){
-          if (res.error || !res.data) { timer = setTimeout(load, 8000); return; }
+          if (res.error || !res.data) {
+            chErrs++;
+            if (res.error && /PGRST202|could not find the function|does not exist|schema cache/i.test(res.error.message || '')) { card.classList.add('hidden'); return; }   // chat not set up: hide it, stop asking
+            timer = setTimeout(load, Math.min(60000, 8000 * Math.pow(2, chErrs))); return;
+          }
+          chErrs = 0;
           var d = res.data;
           if (d.why === 'off') { card.classList.add('hidden'); return; }
           card.classList.remove('hidden');
@@ -1034,8 +1041,11 @@
           open = !!d.open;
           $('chForm').classList.toggle('hidden', !open); $('chQuick').classList.toggle('hidden', !open); $('chClosed').classList.toggle('hidden', open);
           etaLine();
-          timer = setTimeout(load, open ? (document.visibilityState === 'visible' ? 4000 : 10000) : 60000);
-        }, function(){ timer = setTimeout(load, 8000); });
+          // Every 8 s while the page is on screen; nothing while the phone is locked or on another app (it catches up
+          // the moment they come back); a closed chat stops asking.
+          timer = null;
+          if (open && document.visibilityState === 'visible') timer = setTimeout(load, 8000);
+        }, function(){ chErrs++; timer = setTimeout(load, Math.min(60000, 8000 * Math.pow(2, chErrs))); });
       }
       function send(text, kind){
         text = String(text || '').trim();
