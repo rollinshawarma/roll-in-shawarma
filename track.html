@@ -85,6 +85,29 @@
   .status.is-ready .steps li.done .ic{ background:var(--green-ink); color:var(--green); }
   .status.is-ready .steps li.current .ic{ background:var(--white); border-color:var(--white); color:var(--green-ink); animation:none; }
 
+  /* ---------- Chat with the kitchen (order-chat.sql) ---------- */
+  .chat h2{ margin:0; }
+  .ch-head{ display:flex; gap:10px; align-items:flex-start; justify-content:space-between; }
+  .ch-badge{ min-width:22px; height:22px; padding:0 7px; border-radius:999px; background:var(--red); color:#fff; font-size:12.5px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; }
+  #chEta.eta{ color:var(--white); font-weight:700; }
+  #chEta.late{ color:var(--orange); font-weight:700; }
+  .ch-list{ display:flex; flex-direction:column; gap:6px; margin:12px 0 4px; max-height:300px; overflow-y:auto; overscroll-behavior:contain; }
+  .ch-list:empty{ display:none; }
+  .ch-b{ max-width:84%; padding:8px 12px; border-radius:16px; font-size:14.5px; line-height:1.4; overflow-wrap:anywhere; }
+  .ch-b small{ display:block; margin-top:2px; font-size:11.5px; opacity:.7; }
+  .ch-b.k{ align-self:flex-start; background:var(--white); color:var(--black); border-bottom-left-radius:4px; }
+  .ch-b.g{ align-self:flex-end; background:var(--panel-2); color:var(--white); border-bottom-right-radius:4px; }
+  .ch-b.new{ animation:chpop .35s ease; }
+  @keyframes chpop{ from{ transform:translateY(6px); opacity:0; } to{ transform:none; opacity:1; } }
+  @media (prefers-reduced-motion: reduce){ .ch-b.new{ animation:none; } }
+  .ch-quick{ display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .ch-quick button{ border:1px solid var(--line); background:var(--black); color:var(--white); border-radius:999px; padding:7px 12px; font-size:13.5px; font-weight:600; }
+  .ch-quick button.here{ background:var(--green); border-color:var(--green); color:var(--green-ink); }
+  .ch-form{ display:flex; gap:8px; margin-top:10px; }
+  .ch-form input{ flex:1; min-width:0; min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:999px; background:var(--black); font-size:16px; }
+  .ch-form button{ min-height:44px; padding:0 18px; border-radius:999px; background:var(--gold); color:var(--gold-ink); font-weight:800; }
+  .ch-msg{ font-size:13px; color:var(--red); min-height:0; margin-top:6px; }
+  .ch-msg:empty{ display:none; }
   .card{ background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:18px; margin-top:14px; }
   .card h2{ font-family:var(--display); font-weight:800; font-size:24px; color:var(--white); margin-bottom:10px; line-height:1.1; }
 
@@ -247,6 +270,21 @@
         </div>
         <button type="button" class="row-link" id="changeSpotBtn">Wrong spot? Change it</button>
       </div>
+    </section>
+
+    <section class="card chat hidden" id="chatCard" aria-label="Chat with the kitchen">
+      <div class="ch-head">
+        <div><h2>Chat with the kitchen</h2><p class="note" id="chEta" style="margin-top:2px">Questions about this order? Ask here.</p></div>
+        <span class="ch-badge hidden" id="chBadge">0</span>
+      </div>
+      <div class="ch-list" id="chList" role="log" aria-live="polite"></div>
+      <div class="ch-quick" id="chQuick"></div>
+      <form class="ch-form" id="chForm" novalidate>
+        <input type="text" id="chInput" maxlength="280" autocomplete="off" placeholder="Message the kitchen" aria-label="Message the kitchen">
+        <button type="submit" id="chSend" aria-label="Send">Send</button>
+      </form>
+      <p class="ch-msg" id="chMsg" role="status"></p>
+      <p class="note ch-closed hidden" id="chClosed">This chat is closed. Thanks for coming!</p>
     </section>
 
     <section class="card" id="alertCard">
@@ -932,6 +970,103 @@
         doClaim();
       }).catch(function(){ btn.disabled = false; $('rwProfileErr').textContent = 'We couldn\u2019t save that. Check your connection.'; });
     });
+
+    // ---------- chat with the kitchen (order-chat.sql) ----------
+    (function(){
+      var card = $('chatCard'), lastId = 0, seenId = 0, unread = 0, open = false, busy = false, timer = null, baseTitle = document.title, quickDone = false, driveUp = false, arrived = false, promised = null;
+      var myIds = {};
+      function fmtTime(t){ return new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+      function bubble(m, isNew){
+        var d = document.createElement('div');
+        d.className = 'ch-b ' + (m.who === 'kitchen' ? 'k' : 'g') + (isNew ? ' new' : '');
+        d.innerHTML = escHtml(m.body) + '<small>' + (m.who === 'kitchen' ? 'Kitchen' + (m.by ? ' \u00b7 ' + escHtml(m.by) : '') : 'You') + ' \u00b7 ' + fmtTime(m.at) + '</small>';
+        $('chList').appendChild(d);
+      }
+      function etaLine(){
+        var el = $('chEta'); el.classList.remove('eta', 'late');
+        if (!promised) { el.textContent = 'Questions about this order? Ask here.'; return; }
+        var mins = Math.ceil((new Date(promised).getTime() - Date.now()) / 60000);
+        if (mins > 0) { el.classList.add('eta'); el.textContent = 'Kitchen says: ready around ' + fmtTime(promised) + ' (about ' + mins + ' min)'; }
+        else { el.classList.add('late'); el.textContent = 'Any minute now. Thanks for your patience!'; }
+      }
+      setInterval(function(){ if (open) etaLine(); }, 15000);
+      function attention(n){
+        unread += n;
+        $('chBadge').textContent = unread; $('chBadge').classList.toggle('hidden', !unread);
+        if (document.visibilityState !== 'visible' || !inView()) {
+          document.title = '\uD83D\uDCAC ' + unread + ' new \u00b7 ' + baseTitle;
+          if (typeof navigator.vibrate === 'function') { try { navigator.vibrate([200, 100, 200]); } catch(e){} }
+          playChime();
+        }
+      }
+      function inView(){ var r = card.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }
+      function clearUnread(){
+        if (!unread) return;
+        unread = 0; $('chBadge').classList.add('hidden'); document.title = baseTitle;
+        if (lastId > seenId) { seenId = lastId; sb.rpc('order_chat_seen', { p_order: orderId, p_id: lastId }).then(function(){}, function(){}); }
+      }
+      document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && inView()) clearUnread(); });
+      window.addEventListener('scroll', function(){ if (inView()) clearUnread(); }, { passive: true });
+      function paintQuick(list){
+        if (quickDone) return; quickDone = true;
+        var html = '<button type="button" class="here" data-here="1">I\u2019m here \uD83D\uDE97</button>' + (list || []).map(function(t){ return '<button type="button" data-q="' + escHtml(t) + '">' + escHtml(t) + '</button>'; }).join('');
+        $('chQuick').innerHTML = html;
+      }
+      function load(){
+        clearTimeout(timer);
+        sb.rpc('order_chat_get', { p_order: orderId, p_after: lastId }).then(function(res){
+          if (res.error || !res.data) { timer = setTimeout(load, 8000); return; }
+          var d = res.data;
+          if (d.why === 'off') { card.classList.add('hidden'); return; }
+          card.classList.remove('hidden');
+          driveUp = !!d.drive_up; arrived = !!d.arrived; promised = d.promised_at || null;
+          paintQuick(d.guest_quick);
+          var fresh = 0, firstLoad = !lastId && !$('chList').children.length;
+          (d.messages || []).forEach(function(m){
+            if (m.id <= lastId) return;
+            lastId = m.id;
+            if (myIds[m.id]) return;
+            bubble(m, !firstLoad);
+            if (m.who === 'kitchen' && !firstLoad && m.id > seenId) fresh++;
+          });
+          if (fresh) { attention(fresh); $('chList').scrollTop = $('chList').scrollHeight; if (inView() && document.visibilityState === 'visible') setTimeout(clearUnread, 1500); }
+          if (firstLoad) { $('chList').scrollTop = $('chList').scrollHeight; seenId = d.last_kitchen_id || 0; }
+          open = !!d.open;
+          $('chForm').classList.toggle('hidden', !open); $('chQuick').classList.toggle('hidden', !open); $('chClosed').classList.toggle('hidden', open);
+          etaLine();
+          timer = setTimeout(load, open ? (document.visibilityState === 'visible' ? 4000 : 10000) : 60000);
+        }, function(){ timer = setTimeout(load, 8000); });
+      }
+      function send(text, kind){
+        text = String(text || '').trim();
+        if (!text || busy) return;
+        if (/(https?:\/\/|www\.)/i.test(text)) { $('chMsg').textContent = 'Links can\u2019t be sent here.'; return; }
+        busy = true; $('chSend').disabled = true; $('chMsg').textContent = '';
+        try { var AC = window.AudioContext || window.webkitAudioContext; if (AC && !audioCtx) audioCtx = new AC(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); } catch(e){}
+        sb.rpc('order_chat_send', { p_order: orderId, p_body: text, p_kind: kind || 'text' }).then(function(res){
+          busy = false; $('chSend').disabled = false;
+          if (res.error) { $('chMsg').textContent = (res.error.message || 'Couldn\u2019t send. Try again.').replace(/^.*?:\s(?=[A-Z])/, ''); return; }
+          var id = res.data && res.data.id;
+          if (id) { myIds[id] = true; bubble({ who: 'guest', body: text, at: new Date().toISOString() }, true); $('chList').scrollTop = $('chList').scrollHeight; }
+          $('chInput').value = '';
+          load();
+        }, function(){ busy = false; $('chSend').disabled = false; $('chMsg').textContent = 'No connection. Try again.'; });
+      }
+      $('chForm').addEventListener('submit', function(e){ e.preventDefault(); send($('chInput').value, 'text'); });
+      $('chQuick').addEventListener('click', function(e){
+        var b = e.target.closest('button'); if (!b) return;
+        if (b.hasAttribute('data-here')) {
+          // drive-up: the real check-in (location + spot); otherwise tell the kitchen
+          if (driveUp && !arrived && $('imHereBtn') && !$('arriveCard').classList.contains('hidden')) {
+            $('arriveCard').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('imHereBtn').click(); return;
+          }
+          send(driveUp && arrived ? 'I\u2019m here, in my spot.' : 'I\u2019m here at the truck.', 'here'); return;
+        }
+        send(b.getAttribute('data-q'), 'quick');
+      });
+      if (location.hash === '#chat') setTimeout(function(){ card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 1200);
+      load();
+    })();
 
     // ---------- polling ----------
     var lastOkAt = 0, pollTimer = null, inFlight = false;
