@@ -1709,6 +1709,113 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
   <div id="lunchCols"></div>
 </div>
 
+<script id="sync-js">// ---- One request instead of many (kds-sync.sql, Dec 23 2026) ----
+// The station's boards each ask the server their own read-only questions on their own timers
+// (board, guest texts, canceled orders, spot holds, chat, ...). This wraps sb.rpc so those questions
+// are answered together by ONE call to kds_sync:
+//   * a question asked within FRESH ms of the last answer gets that answer (no request at all);
+//   * questions asked close together are sent together (BATCH ms);
+//   * questions whose own timer will fire in the next few seconds are fetched along with the batch, so
+//     when their timer fires the answer is already there;
+//   * anything that changes something (Fire, Ready, Recall, PIN, ...) clears the stored answers, so the
+//     next look at the board is fresh;
+//   * if kds_sync isn't on the server yet, everything goes back to the old separate calls.
+// Nothing else on the screen changes.
+window.kdsSyncWrap = function(sb){
+  if (!sb || sb.__kdsSync) return sb;
+  sb.__kdsSync = true;
+  var READS = ['get_kds_board_state', 'kds_guest_texts', 'get_recently_canceled_orders', 'get_spot_holds',
+    'ordering_pause_admin', 'kds_door_count', 'get_kds_event_queue', 'kds_pace_strip', 'get_scheduled_orders',
+    'kds_has_events', 'kds_cal_event_today', 'kds_kiosk_ordering_get', 'get_ordering_status', 'kds_last_orders',
+    'get_recently_picked_up_orders', 'get_kiosk_health', 'kds_manager_state', 'supplies_list', 'get_truck_location',
+    'kds_chats', 'late_open_get', 'kds_pulse'];
+  var NO_PREFETCH = { kds_pulse: 1, supplies_list: 1, kds_manager_state: 1, get_truck_location: 1 };
+  // reads that take arguments or only look: they go straight through and don't clear the stored answers
+  var LOOKS = { kds_customer_badges: 1, kds_customer_card: 1, ops_today: 1, kds_heartbeat: 1, get_pin_lockout_status: 1,
+    station_pin_status: 1, kds_today_stats: 1, kds_ad_roi: 1, kds_event_settings_get: 1, kds_timing_get: 1 };
+  var BADGE_FRESH = 60000, badges = {};   // regular-guest badges barely change: same orders within a minute = same answer
+  var FRESH = 5000, BATCH = 150, SOON = 5000;
+  var rpc = sb.rpc.bind(sb), from = sb.from ? sb.from.bind(sb) : null;
+  var cache = {}, asked = {}, waiting = {}, flushT = null, off = 0, gen = 0;
+  var stats = window.kdsSyncStats = { calls: 0, served: 0, syncs: 0, direct: 0 };
+  function isRead(name, args){ return READS.indexOf(name) >= 0 && (!args || !Object.keys(args).length); }
+  function clear(){ cache = {}; gen++; }
+  function note(name){
+    var a = asked[name] || (asked[name] = { last: 0, gap: 0 }), now = Date.now();
+    if (a.last) a.gap = a.gap ? Math.round(a.gap * 0.6 + (now - a.last) * 0.4) : now - a.last;
+    a.last = now;
+  }
+  // Fetch along with this batch every question whose own timer will fire within the next SOON ms, so it is
+  // answered from the stored copy instead of sending its own request.
+  function prefetchList(){
+    var now = Date.now(), out = [];
+    Object.keys(asked).forEach(function(n){
+      var a = asked[n], c = cache[n];
+      if (NO_PREFETCH[n] || !a.gap || a.gap > 65000) return;
+      if (now - a.last > a.gap * 2.5) return;                           // that board isn't on screen any more
+      var due = a.last + a.gap - now;
+      if (due < SOON && (!c || now - c.at > 1500)) out.push(n);
+    });
+    return out;
+  }
+  function flush(){
+    flushT = null;
+    var names = Object.keys(waiting), want = names.concat(prefetchList().filter(function(n){ return names.indexOf(n) < 0; }));
+    var cbs = waiting; waiting = {};
+    if (!want.length) return;
+    var myGen = gen; stats.syncs++;
+    rpc('kds_sync', { p_names: want }).then(function(res){
+      if (res && res.error) {
+        // not on the server yet (or the server is having trouble): fall back to the old separate calls
+        if (/PGRST202|could not find the function|does not exist|schema cache/i.test(res.error.message || '')) off = Date.now() + 600000;
+        names.forEach(function(n){ cbs[n].forEach(function(cb){ stats.direct++; rpc(n).then(cb, function(e){ cb({ data: null, error: { message: String(e && e.message || e) } }); }); }); });
+        return;
+      }
+      var d = (res && res.data) || {}, now = Date.now();
+      want.forEach(function(n){
+        var r = d[n] || { error: { message: 'No answer' } };
+        var out = r.error ? { data: null, error: r.error } : { data: r.data, error: null };
+        if (!r.error && myGen === gen) cache[n] = { at: now, res: out };
+        (cbs[n] || []).forEach(function(cb){ cb(out); });
+      });
+    }, function(e){
+      names.forEach(function(n){ cbs[n].forEach(function(cb){ stats.direct++; rpc(n).then(cb, function(){ cb({ data: null, error: { message: String(e && e.message || e) } }); }); }); });
+    });
+  }
+  sb.rpc = function(name, args, opts){
+    stats.calls++;
+    if (name === 'kds_customer_badges' && args && !opts) {
+      var key = JSON.stringify((args.p_order_ids || []).slice().sort()), hit = badges[key];
+      if (hit && Date.now() - hit.at < BADGE_FRESH) { stats.served++; return Promise.resolve(hit.res); }
+      return rpc(name, args).then(function(r){ if (r && !r.error) { badges = {}; badges[key] = { at: Date.now(), res: r }; } return r; });
+    }
+    if (!isRead(name, args) || opts || Date.now() < off) {
+      if (!isRead(name, args) && !LOOKS[name]) clear();                 // something may have changed: next look is fresh
+      return rpc(name, args, opts);
+    }
+    note(name);
+    var c = cache[name];
+    if (c && Date.now() - c.at < FRESH) { stats.served++; return Promise.resolve(c.res); }
+    return new Promise(function(resolve){
+      (waiting[name] = waiting[name] || []).push(resolve);
+      if (!flushT) flushT = setTimeout(flush, BATCH);
+    });
+  };
+  if (from) sb.from = function(){ clear(); return from.apply(null, arguments); };
+  // A live database change (new order, another screen marked something ready) means the stored answers
+  // are out of date: the board asks fresh right away, exactly as before.
+  if (sb.channel) {
+    var channel = sb.channel.bind(sb);
+    sb.channel = function(){
+      var ch = channel.apply(null, arguments), on = ch.on.bind(ch);
+      ch.on = function(type, filter, cb){ return on(type, filter, typeof cb === 'function' ? function(){ clear(); return cb.apply(this, arguments); } : cb); };
+      return ch;
+    };
+  }
+  sb.kdsSyncClear = clear;
+  return sb;
+};
+</script>
 <script>
 /* Keep scroll positions when a board redraws (every refresh rebuilds the tickets).
    Usage: var done = kdsKeepScroll(rootEl); ...redraw...; done();
@@ -1777,6 +1884,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     'sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_',
     { auth: { storageKey: 'rollin-kitchen-auth' } }
   );
+  if (window.kdsSyncWrap) sb = window.kdsSyncWrap(sb);   // one request instead of many (kds-sync.sql)
 
   // Tell the server the kitchen board is open (once a minute). QR and kiosk
   // orders outside posted hours are only taken while it is (security-pack.sql).
@@ -2618,7 +2726,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
       });
     }
 
-    window.__kdsMainRefresh = function(){ fetchAndRender(); };
+    window.__kdsMainRefresh = function(){ if (sb.kdsSyncClear) sb.kdsSyncClear(); fetchAndRender(); };
     window.kdsBoardOk = function(){ return lastFetchAt; };
     function fetchAndRender(){
       sb.rpc('get_kds_board_state').then(function(res){
