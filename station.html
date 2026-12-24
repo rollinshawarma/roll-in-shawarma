@@ -1728,7 +1728,7 @@ window.kdsSyncWrap = function(sb){
     'ordering_pause_admin', 'kds_door_count', 'get_kds_event_queue', 'kds_pace_strip', 'get_scheduled_orders',
     'kds_has_events', 'kds_cal_event_today', 'kds_kiosk_ordering_get', 'get_ordering_status', 'kds_last_orders',
     'get_recently_picked_up_orders', 'get_kiosk_health', 'kds_manager_state', 'supplies_list', 'get_truck_location',
-    'kds_chats', 'late_open_get', 'kds_pulse'];
+    'late_open_get', 'kds_pulse'];
   var NO_PREFETCH = { kds_pulse: 1, supplies_list: 1, kds_manager_state: 1, get_truck_location: 1 };
   // reads that take arguments or only look: they go straight through and don't clear the stored answers
   var LOOKS = { kds_customer_badges: 1, kds_customer_card: 1, ops_today: 1, kds_heartbeat: 1, get_pin_lockout_status: 1,
@@ -5706,18 +5706,6 @@ window.kdsSyncWrap = function(sb){
   @media (max-width:640px){ .ks-kpi{ grid-column:span 6; } .ks-list{ grid-column:span 12; } .ks-feed li{ grid-template-columns:56px minmax(0, 1fr) auto; } .ks-feed .a{ display:none; } .ks-ringrow{ flex-direction:column; } }
 </style>
 <!-- Reply to a guest's text from the kitchen (kds-reply.sql) -->
-<div id="chSheet" class="pm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="chTitle">
-  <div class="pm-box kc-card">
-    <button type="button" class="pm-x" id="chCloseK" aria-label="Close">&times;</button>
-    <h2 id="chTitle">Chat</h2>
-    <p class="kc-sub" id="chOnline"></p>
-    <div class="kc-thread" id="chThread" role="log"></div>
-    <div class="kc-mins" id="chMins"></div>
-    <div class="kc-quick" id="chQuickK"></div>
-    <div class="kc-type"><textarea id="chText" rows="2" maxlength="300" placeholder="Or type a reply" aria-label="Type a reply"></textarea><button type="button" id="chSendK">Send</button></div>
-    <div class="kc-msg" id="chMsgK" role="status"></div>
-  </div>
-</div>
 <div id="gtSheet" class="pm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="gtTitle">
   <div class="pm-box gt-card">
     <button type="button" class="pm-x" id="gtClose" aria-label="Close">&times;</button>
@@ -6209,167 +6197,7 @@ window.kdsSyncWrap = function(sb){
   beat();
 })();
 </script>
-<style id="chat-css">/* ---- Chat with the guest (order-chat.sql) ---- */
-.kc-strip{ margin:6px 0; display:flex; flex-direction:column; gap:6px; }
-.kc-line{ padding:8px 10px; border-radius:10px; font-size:15px; line-height:1.35; word-break:break-word; }
-.kc-line small{ margin-left:6px; opacity:.7; font-size:.85em; }
-.kc-guest{ background:#dbeafe; border:1px solid #60a5fa; color:#0c2d5e; }
-.kc-guest.kc-read{ background:#eef4ff; border-color:#bcd3f7; }
-.kc-strip.unread .kc-guest{ background:#ffe8a3; border-color:#f5b400; color:#3d2a00; animation:kcpulse 1.6s ease-in-out 3; }
-@keyframes kcpulse{ 50%{ box-shadow:0 0 0 4px rgba(245,180,0,.35); } }
-.kc-you{ background:#e8f5ec; border:1px solid #8fd0a6; color:#14532d; }
-.kc-eta{ font-size:14px; font-weight:700; color:#14532d; }
-.kc-eta.late{ color:#9a3412; }
-.order-card.kc-late{ box-shadow:inset 0 0 0 3px #f59e0b; }
-.kc-open{ align-self:flex-start; display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px 18px; border-radius:100px; border:0; background:#0c2d5e; color:#fff; font:inherit; font-weight:800; font-size:15px; }
-.kc-open.hot{ background:#b45309; }
-.order-card.kc-late .kc-open{ background:#b45309; }
-.kc-on{ width:9px; height:9px; border-radius:50%; background:#30d158; box-shadow:0 0 0 2px rgba(255,255,255,.6); }
-.kc-open:active{ transform:scale(.97); }
-body.tickets-mode .order-card .kc-line{ font-size:17px; }
-.kc-card{ width:min(560px, 100%); max-width:none; text-align:left; }
-.kc-sub{ margin:0 0 10px; color:#aeaeb2; font-size:14px; }
-.kc-thread{ display:flex; flex-direction:column; gap:6px; max-height:34vh; overflow-y:auto; margin-bottom:12px; padding:2px; }
-.kc-b{ max-width:85%; padding:8px 12px; border-radius:14px; font-size:16px; line-height:1.35; word-break:break-word; }
-.kc-b small{ display:block; font-size:12px; opacity:.7; margin-top:2px; }
-.kc-b.g{ align-self:flex-start; background:#dbeafe; color:#0c2d5e; }
-.kc-b.k{ align-self:flex-end; background:#30d158; color:#05210d; }
-.kc-empty{ color:#aeaeb2; margin:0; }
-.kc-mins{ display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:8px; }
-.kc-mins button{ min-height:64px; border-radius:14px; border:2px solid #30d158; background:#123d22; color:#fff; font:inherit; font-weight:800; font-size:17px; }
-.kc-mins button small{ display:block; font-weight:600; font-size:12.5px; opacity:.8; }
-.kc-quick{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
-.kc-quick button{ min-height:52px; padding:8px; border-radius:14px; border:2px solid #3a3a3c; background:#2c2c2e; color:#fff; font:inherit; font-weight:700; font-size:15px; }
-.kc-quick button.late{ border-color:#f59e0b; background:#4a2c05; }
-.kc-type{ display:flex; gap:8px; }
-.kc-type textarea{ flex:1; min-width:0; box-sizing:border-box; font:inherit; font-size:17px; padding:10px 12px; border-radius:12px; border:1px solid #3a3a3c; background:#1c1c1e; color:#fff; resize:none; }
-.kc-type button{ min-width:90px; border-radius:12px; border:0; background:#30d158; color:#05210d; font:inherit; font-weight:800; font-size:17px; }
-.kc-msg{ min-height:22px; margin-top:8px; color:#ff8a80; font-weight:700; }
-.kc-msg.ok{ color:#30d158; }
-</style>
-<script id="chat-js">// ---- Chat with the guest's tracking page (order-chat.sql) ----
-// On each queue card: the latest message, an unread count with a chime, the promised time (amber once it
-// passes), and a Chat button when the guest has the tracking page open. One-tap replies: "about 5 / 10 / 15 min"
-// sets the time the guest's page counts down to. Any staff member signed in on the station can answer.
-(function(){
-  function $(id){ return document.getElementById(id); }
-  var sheet = $('chSheet'); if (!sheet || typeof sb === 'undefined') return;
-  var PUSH = 'https://njcmcaoyzujijiyfardx.supabase.co/functions/v1/order-alerts', ANON = 'sb_publishable_KKGHpbDgmjrw0jdpxTlWKg_JzMgmCO_';
-  var data = { orders: {}, settings: null }, seenUnread = null, openId = null, busy = false, timer = null;
-  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function hm(t){ return new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
-  function ago(t){ var m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000)); return m < 1 ? 'just now' : m + ' min ago'; }
-  // Light on the server: asks only while the main board is on screen, the tablet isn't asleep and there are
-  // orders on it (every 8 s). Errors back off (16 s … 1 min); if order-chat.sql isn't run yet it stops asking for 10 min.
-  var errs = 0, MISSING = /PGRST202|could not find the function|does not exist|schema cache/i;
-  function boardOn(){ var b = $('board'); return !!(b && !b.classList.contains('hidden')); }
-  function hasOrders(){ return !!document.querySelector('#queueList .order-card[data-order-id]'); }
-  function refresh(){
-    clearTimeout(timer);
-    if (!boardOn() || document.visibilityState === 'hidden' || !hasOrders()) { timer = setTimeout(refresh, 15000); return; }
-    sb.rpc('kds_chats').then(function(res){
-      if (res.error || !res.data) {
-        errs++;
-        timer = setTimeout(refresh, res.error && MISSING.test(res.error.message || '') ? 600000 : Math.min(60000, 8000 * Math.pow(2, errs)));
-        return;
-      }
-      errs = 0; timer = setTimeout(refresh, 8000);
-      data = res.data; data.orders = data.orders || {};
-      var unread = {}, ring = false;
-      Object.keys(data.orders).forEach(function(id){ var c = data.orders[id]; unread[id] = c.last_guest_id || 0; if (seenUnread && c.unread && (seenUnread[id] || 0) < (c.last_guest_id || 0)) ring = true; });
-      if (ring && window.playOrderSound) window.playOrderSound('arrival');
-      seenUnread = unread;
-      paint();
-      if (openId) paintSheet();
-    }, function(){ errs++; timer = setTimeout(refresh, Math.min(60000, 8000 * Math.pow(2, errs))); });
-  }
-  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible' && boardOn() && hasOrders()) refresh(); });
-  function paint(){
-    document.querySelectorAll('#queueList .order-card[data-order-id]').forEach(function(card){
-      var id = card.getAttribute('data-order-id'), c = data.orders[id], old = card.querySelector('.kc-strip');
-      if (!c) { if (old) old.remove(); card.classList.remove('kc-late'); return; }
-      var msgs = c.messages || [], last = msgs[msgs.length - 1], lastGuest = msgs.filter(function(m){ return m.who === 'guest'; }).pop();
-      var late = c.promised_at && new Date(c.promised_at).getTime() < Date.now();
-      var html = '';
-      if (c.unread && lastGuest) html += '<div class="kc-line kc-guest"><b>\uD83D\uDCAC ' + (c.unread > 1 ? c.unread + ' new: ' : '') + '</b>' + esc(lastGuest.body) + '<small>' + ago(lastGuest.at) + '</small></div>';
-      else if (last) html += '<div class="kc-line ' + (last.who === 'kitchen' ? 'kc-you' : 'kc-guest kc-read') + '"><b>' + (last.who === 'kitchen' ? '\u21A9 You:' : '\uD83D\uDCAC Guest:') + '</b> ' + esc(last.body) + '<small>' + ago(last.at) + (last.who === 'kitchen' && c.guest_read_id >= last.id ? ' \u00b7 seen' : '') + '</small></div>';
-      if (c.promised_at) html += '<div class="kc-eta' + (late ? ' late' : '') + '">\u23F1 ' + (late ? 'Promised ' + hm(c.promised_at) + ' \u2014 running late' : 'Promised ' + hm(c.promised_at)) + '</div>';
-      html += '<button type="button" class="kc-open' + (c.unread ? ' hot' : '') + '" data-kc="' + esc(id) + '">' + (late ? 'Tell them it\u2019s running behind' : c.unread ? 'Reply' : msgs.length ? 'Chat' : '\uD83D\uDCAC Chat') + (c.online ? '<span class="kc-on" title="Their tracking page is open"></span>' : '') + '</button>';
-      if (!old) {
-        old = document.createElement('div'); old.className = 'kc-strip';
-        var anchor = card.querySelector('.guest-text') || card.querySelector('.curbside-badge') || card.querySelector('.order-card-head');
-        if (anchor) anchor.insertAdjacentElement('afterend', old); else card.appendChild(old);
-      }
-      if (old.innerHTML !== html) old.innerHTML = html;
-      old.classList.toggle('unread', !!c.unread);
-      card.classList.toggle('kc-late', !!late);
-    });
-  }
-  window.kdsChatPaint = paint;
-  function paintSheet(){
-    var c = data.orders[openId] || { messages: [] }, s = data.settings || {}, msgs = c.messages || [];
-    var card = document.querySelector('.order-card[data-order-id="' + openId + '"]');
-    var who = card ? ((card.querySelector('.order-name') || {}).textContent || '').trim() : '';
-    var num = card ? ((card.querySelector('.order-number, .order-ref, .ref') || {}).textContent || '').trim() : '';
-    $('chTitle').textContent = 'Chat' + (who ? ' \u00b7 ' + who.split(/\s+/)[0] : '') + (num ? ' ' + num : '');
-    $('chOnline').textContent = c.online ? 'Their tracking page is open now' : 'They\u2019ll see it next time they open their tracking page' + (c.online === false ? '' : '');
-    $('chThread').innerHTML = msgs.length ? msgs.map(function(m){ return '<div class="kc-b ' + (m.who === 'kitchen' ? 'k' : 'g') + '">' + esc(m.body) + '<small>' + (m.who === 'kitchen' ? (m.by || 'Kitchen') : 'Guest') + ' \u00b7 ' + hm(m.at) + '</small></div>'; }).join('') : '<p class="kc-empty">No messages yet. Let them know how it\u2019s going.</p>';
-    $('chThread').scrollTop = $('chThread').scrollHeight;
-    var mins = (s.minutes || [5, 10, 15]);
-    var late = c.promised_at && new Date(c.promised_at).getTime() < Date.now();
-    var quick = (s.quick || []).slice().sort(function(a, b){ return late ? (b.late ? 1 : 0) - (a.late ? 1 : 0) : 0; });
-    $('chMins').innerHTML = mins.map(function(m){ return '<button type="button" data-min="' + m + '">About ' + m + ' min<small>ready ~' + hm(Date.now() + m * 60000) + '</small></button>'; }).join('');
-    $('chQuickK').innerHTML = quick.map(function(q, i){ return '<button type="button" data-qi="' + i + '" class="' + (late && q.late ? 'late' : '') + '">' + esc(q.label) + '</button>'; }).join('');
-    $('chQuickK')._list = quick;
-  }
-  function openSheet(id){
-    openId = id; busy = false; $('chMsgK').textContent = ''; $('chMsgK').classList.remove('ok'); $('chText').value = '';
-    paintSheet(); sheet.classList.remove('hidden');
-    sb.rpc('kds_chat_read', { p_order: id }).then(function(){ if (data.orders[id]) { data.orders[id].unread = 0; paint(); } }, function(){});
-  }
-  function close(){ sheet.classList.add('hidden'); openId = null; }
-  function send(body, minutes, kind){
-    body = String(body || '').trim();
-    if (!body) { $('chMsgK').textContent = 'Type a reply or tap one above.'; return; }
-    if (busy || !openId) return; busy = true; $('chMsgK').textContent = 'Sending\u2026'; $('chMsgK').classList.remove('ok');
-    var id = openId;
-    sb.rpc('kds_chat_send', { p_order: id, p_body: body, p_minutes: minutes || null, p_kind: kind || 'text' }).then(function(res){
-      busy = false;
-      if (res.error) { $('chMsgK').textContent = res.error.message || 'Couldn\u2019t send. Try again.'; return; }
-      $('chMsgK').textContent = 'Sent \u2713'; $('chMsgK').classList.add('ok'); $('chText').value = '';
-      // buzz their phone too, if they allowed notifications on the tracking page
-      sb.auth.getSession().then(function(r){
-        var tok = r && r.data && r.data.session ? r.data.session.access_token : '';
-        if (tok) fetch(PUSH, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok, apikey: ANON }, body: JSON.stringify({ action: 'chat', order_id: id }) }).catch(function(){});
-      });
-      refresh(); setTimeout(function(){ if (openId === id) close(); }, 700);
-    }, function(){ busy = false; $('chMsgK').textContent = 'No connection. Try again.'; });
-  }
-  document.addEventListener('click', function(e){
-    var b = e.target.closest('.kc-open'); if (!b) return;
-    e.preventDefault(); e.stopPropagation(); openSheet(b.getAttribute('data-kc'));
-  }, true);
-  $('chMins').addEventListener('click', function(e){
-    var b = e.target.closest('[data-min]'); if (!b) return;
-    var m = +b.getAttribute('data-min'), t = ((data.settings || {}).eta_text || 'Working on your order. It\u2019ll be ready in about {min} min (around {time}).');
-    send(t.replace(/\{min\}/g, m).replace(/\{time\}/g, hm(Date.now() + m * 60000)), m, 'eta');
-  });
-  $('chQuickK').addEventListener('click', function(e){
-    var b = e.target.closest('[data-qi]'); if (!b) return;
-    var q = ($('chQuickK')._list || [])[+b.getAttribute('data-qi')]; if (q) send(q.text, null, q.late ? 'late' : 'quick');
-  });
-  $('chSendK').addEventListener('click', function(){ send($('chText').value, null, 'text'); });
-  $('chText').addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send($('chText').value, null, 'text'); } });
-  $('chCloseK').addEventListener('click', close);
-  sheet.addEventListener('click', function(e){ if (e.target === sheet) close(); });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !sheet.classList.contains('hidden')) close(); });
-  // the board redraws its cards: paint again right after
-  var q = $('queueList');
-  if (q) { var mo = new MutationObserver(function(){ clearTimeout(mo.t); mo.t = setTimeout(paint, 30); }); mo.observe(q, { childList: true }); }
-  setInterval(paint, 15000);   // late / "x min ago" without a refresh
-  refresh();
-})();
-</script>
+
 <style id="late-css">/* Opening late today (late-open.sql) */
 #lateModal .lo-now{ margin:0 0 8px; font-size:15px; color:#FFD27A; }
 .lt-opts{ display:grid !important; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
