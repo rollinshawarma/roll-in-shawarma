@@ -1884,32 +1884,6 @@
 .cu-stat.warn{ background:var(--ds-amber-bg); color:var(--ds-amber-ink); }
 .rv-acts > *{ flex:0 0 auto; width:auto; }
 
-/* Chat with the kitchen settings (order-chat.sql) */
-.oc-card h4{ margin:16px 0 6px; font-size:14px; }
-.oc-card h4 small{ font-weight:400; color:var(--ds-text-2); }
-.oc-row{ display:flex; gap:12px; align-items:center; justify-content:space-between; margin:8px 0; }
-.oc-kpis{ margin:10px 0; }
-.oc-mins{ display:flex; gap:12px; flex-wrap:wrap; }
-.oc-mins label{ display:inline-flex; gap:6px; align-items:center; font-size:13.5px; }
-.oc-mins input{ width:64px; font-size:16px; padding:4px 6px; }
-.oc-wide{ display:flex; flex-direction:column; gap:4px; margin-top:10px; font-size:13.5px; }
-.oc-wide small{ color:var(--ds-text-2); }
-.oc-wide input, .oc-q input[type=text], .oc-g{ font-size:16px; padding:6px 8px; border:1px solid var(--ds-border); border-radius:8px; min-width:0; }
-.oc-q{ display:grid; grid-template-columns:minmax(110px, 160px) minmax(0, 1fr) auto auto; gap:6px; align-items:center; margin-bottom:6px; }
-.oc-late{ font-size:12.5px; display:inline-flex; gap:4px; align-items:center; white-space:nowrap; }
-#ocGuest{ display:flex; gap:6px; flex-wrap:wrap; }
-.oc-g{ width:180px; max-width:100%; }
-.oc-actions{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:14px; }
-.oc-recent{ display:flex; flex-direction:column; }
-.oc-r{ border-top:1px solid var(--ds-border); }
-.oc-rh{ width:100%; display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; text-align:left; background:none; border:0; padding:8px 0; font:inherit; color:inherit; cursor:pointer; }
-.oc-rh span{ margin-left:auto; font-size:12.5px; color:var(--ds-text-2); }
-.oc-thread{ display:flex; flex-direction:column; gap:4px; padding:0 0 10px; }
-.oc-m{ max-width:85%; padding:6px 10px; border-radius:10px; font-size:13.5px; overflow-wrap:anywhere; }
-.oc-m small{ display:block; font-size:11.5px; color:var(--ds-text-2); }
-.oc-m.g{ align-self:flex-start; background:var(--ds-blue-bg); }
-.oc-m.k{ align-self:flex-end; background:var(--ds-green-bg); }
-@media (max-width: 640px){ .oc-q{ grid-template-columns:1fr; } }
 
 /* Opening late today (late-open.sql) */
 .lo-card .lo-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
@@ -7709,7 +7683,6 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     <!-- Twilio charges per day (order-alerts "costs") -->
     <div class="card" id="alCostCard"><div class="al-cost-head"><h3>Twilio charges</h3><div class="al-cost-range" role="group" aria-label="Days shown"><button type="button" data-cost-days="7">7 days</button><button type="button" data-cost-days="30" aria-pressed="true">30 days</button><button type="button" data-cost-days="90">90 days</button></div></div><div id="alCost"><p class="hint">Loading…</p></div></div>
     <!-- Order by text (sms-order.sql, 30-text-orders.js) -->
-    <div class="card oc-card" id="ocCard"><h3>Chat with the kitchen</h3><div id="ocBody"><p class="hint">Loading…</p></div></div>
     <div class="card tx-card" id="txCard"><h3>Order by text</h3><div id="txBody"><p class="hint">Loading…</p></div></div>
   </div>
 
@@ -9791,7 +9764,7 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
         if (window.trkInit) window.trkInit(isAdmin); // trucks.sql
         if (window.spotInit) window.spotInit();      // neighbor-spotlight.sql
         if (window.ggInit) window.ggInit(isAdmin);
-        if (window.alInit) window.alInit(); if (window.txInit) window.txInit(); if (window.ocInit) window.ocInit(); if (window.lateInit) window.lateInit();          // order-alerts.sql (push + text when ready)   // guest-growth.sql (refer a friend, add-ons, group orders)
+        if (window.alInit) window.alInit(); if (window.txInit) window.txInit(); if (window.lateInit) window.lateInit();          // order-alerts.sql (push + text when ready)   // guest-growth.sql (refer a friend, add-ons, group orders)
         document.querySelector('.nav-link[data-tab="community"]').addEventListener('click', cmLoad);
         if (location.hash === '#community') setTimeout(function(){ showTab('community'); cmLoad(); }, 0);
         if (location.hash === '#nextdoor') setTimeout(function(){ showTab('nextdoor'); loadDoor(); }, 0);
@@ -26186,68 +26159,6 @@ video::-webkit-media-controls, video::-webkit-media-controls-start-playback-butt
     wire();
     var pn = $('panelAlerts'), was = false;
     try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
-  };
-})();
-</script>
-<script id="oc-js">/* Chat with the kitchen (order-chat.sql): the tracking page ↔ kitchen station. Managers: wording, minute buttons, past chats. */
-(function(){
-  function $(id){ return document.getElementById(id); }
-  function e(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function when(d){ return d ? new Date(d).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; }
-  function msg(t, k){ if (typeof showMsg === 'function') showMsg('alMsg', t, k || 'ok'); }
-  var D = null, openRef = null;
-  function load(){
-    sb.rpc('chat_admin').then(function(r){
-      if (r.error) { $('ocBody').innerHTML = '<p class="hint">' + e(/does not exist|schema cache/i.test(r.error.message) ? 'Run order-chat.sql in Supabase → SQL Editor to turn this on.' : r.error.message) + '</p>'; return; }
-      D = r.data; paint();
-    });
-  }
-  function paint(){
-    var s = D.settings || {}, st = D.stats || {}, pk = D.promise_kept || {};
-    var q = (s.kitchen_quick || []), g = (s.guest_quick || []);
-    var h = '<p class="hint">Guests chat from their order’s tracking page; the kitchen answers from the order card on the station. No texts and no phone number needed.</p>' +
-      '<div class="oc-row"><span>Chat on tracking pages</span><button type="button" class="switch" role="switch" id="ocOn" aria-checked="' + (s.enabled ? 'true' : 'false') + '" aria-label="Chat on tracking pages"></button></div>' +
-      '<div class="gg-kpis oc-kpis"><div class="card gg-kpi"><small>Chats, 30 days</small><b>' + (st.chats || 0) + '</b><span>' + (st.guest_msgs || 0) + ' from guests · ' + (st.kitchen_msgs || 0) + ' from the kitchen</span></div>' +
-      '<div class="card gg-kpi"><small>Ready by the promised time</small><b>' + (pk.n ? Math.round(pk.kept / pk.n * 100) + '%' : '—') + '</b><span>' + (pk.n ? pk.kept + ' of ' + pk.n + ' “about N min” replies' : 'after the first “about N min” replies') + '</span></div></div>' +
-      '<h4>Minute buttons</h4><div class="oc-mins">' + [0, 1, 2].map(function(i){ return '<label>Button ' + (i + 1) + '<input type="number" min="1" max="90" class="oc-min" value="' + ((s.minutes || [])[i] || '') + '"> min</label>'; }).join('') + '</div>' +
-      '<label class="oc-wide">What the minute buttons say <small>{min} = minutes, {time} = the clock time</small><input type="text" id="ocEta" maxlength="300" value="' + e(s.eta_text || '') + '"></label>' +
-      '<h4>Kitchen quick replies</h4><div id="ocQuick">' + q.map(function(x, i){ return qRow(x, i); }).join('') + '</div>' +
-      (q.length < 8 ? '<button type="button" class="tv-link" id="ocAddQ">+ Add a reply</button>' : '') +
-      '<h4>Guest buttons <small>(plus “I’m here”, always first)</small></h4><div id="ocGuest">' + g.map(function(x){ return '<input type="text" class="oc-g" maxlength="40" value="' + e(x) + '">'; }).join('') + (g.length < 6 ? '<input type="text" class="oc-g" maxlength="40" placeholder="Add a button">' : '') + '</div>' +
-      '<div class="oc-actions"><button type="button" class="btn-primary" id="ocSave">Save</button>' + (s.updated_by_name ? '<span class="hint">Last changed by ' + e(s.updated_by_name) + ' · ' + when(s.updated_at) + '</span>' : '') + '</div>' +
-      '<h4>Recent chats</h4>' + ((D.recent || []).length ? '<div class="oc-recent">' + D.recent.map(function(r){
-        return '<div class="oc-r"><button type="button" class="oc-rh" data-oc="' + e(r.order_id) + '"><b>' + e(r.ref || '') + '</b> ' + e(r.name || '') + '<span>' + r.count + (r.count === 1 ? ' message · ' : ' messages · ') + when(r.last_at) + '</span></button>' +
-          (openRef === r.order_id ? '<div class="oc-thread">' + r.messages.map(function(m){ return '<div class="oc-m ' + (m.who === 'kitchen' ? 'k' : 'g') + '"><small>' + (m.who === 'kitchen' ? e(m.by || 'Kitchen') : 'Guest') + ' · ' + when(m.at) + '</small>' + e(m.body) + '</div>'; }).join('') + '</div>' : '') + '</div>';
-      }).join('') + '</div>' : '<p class="hint">No chats yet.</p>');
-    $('ocBody').innerHTML = h;
-  }
-  function qRow(x, i){ return '<div class="oc-q"><input type="text" class="oc-ql" maxlength="30" placeholder="Button" value="' + e(x.label || '') + '"><input type="text" class="oc-qt" maxlength="300" placeholder="What it says" value="' + e(x.text || '') + '"><label class="oc-late"><input type="checkbox" class="oc-qlate"' + (x.late ? ' checked' : '') + '> for running late</label><button type="button" class="tv-link oc-del" aria-label="Remove">Remove</button></div>'; }
-  function collect(){
-    return {
-      enabled: $('ocOn').getAttribute('aria-checked') === 'true',
-      minutes: [].map.call(document.querySelectorAll('.oc-min'), function(i){ return i.value; }).filter(Boolean),
-      eta_text: $('ocEta').value,
-      kitchen_quick: [].map.call(document.querySelectorAll('.oc-q'), function(r){ return { label: r.querySelector('.oc-ql').value, text: r.querySelector('.oc-qt').value, late: r.querySelector('.oc-qlate').checked }; }),
-      guest_quick: [].map.call(document.querySelectorAll('.oc-g'), function(i){ return i.value; }).filter(function(v){ return v.trim(); })
-    };
-  }
-  function save(p, b, said){
-    if (b) b.disabled = true;
-    sb.rpc('chat_settings_save', { p: p }).then(function(r){ if (b) b.disabled = false; if (r.error) return msg(r.error.message, 'error'); D = r.data; paint(); msg(said || 'Chat settings saved.'); });
-  }
-  window.ocInit = function(){
-    if (window.ocInit.done || !$('ocBody')) return; window.ocInit.done = true;
-    $('ocBody').addEventListener('click', function(ev){
-      var t = ev.target, b;
-      if (t.id === 'ocOn') { var p = collect(); p.enabled = t.getAttribute('aria-checked') !== 'true'; return save(p, t, p.enabled ? 'Chat is on for tracking pages.' : 'Chat is off. Tracking pages hide it.'); }
-      if (t.id === 'ocSave') return save(collect(), t);
-      if (t.id === 'ocAddQ') { $('ocQuick').insertAdjacentHTML('beforeend', qRow({}, 0)); return; }
-      if (t.classList.contains('oc-del')) { t.closest('.oc-q').remove(); return; }
-      if ((b = t.closest('[data-oc]'))) { var id = b.getAttribute('data-oc'); openRef = openRef === id ? null : id; paint(); }
-    });
-    var pn = $('panelAlerts'), was = false;
-    try { new MutationObserver(function(){ var on = !pn.classList.contains('hidden'); if (on && !was) load(); was = on; }).observe(pn, { attributes: true, attributeFilter: ['class'] }); } catch (er) {}
-    if (!pn.classList.contains('hidden')) load();
   };
 })();
 </script>
